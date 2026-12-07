@@ -318,6 +318,24 @@ export const ArticleOutputSchema = z.object({
     level: z.number(),
     tokenCount: z.number(),
   })),
+  /**
+   * What `query` matched, in document order: present only on a call that
+   * passed one, and empty when nothing in the article matched it — `content`
+   * is then the article, as a call without `query` gets it.
+   *
+   * `sectionId` names the section a passage sits in, so a client can ask for
+   * it whole with `section`. `url` is the passage's own citeable address and
+   * is present only where the source renders an anchor for that heading in
+   * the page it serves: support.jamf.com does, learn.jamf.com's reader (a
+   * 2.5 KB client-rendered shell) and concepts.jamf.com do not, measured
+   * 2026-12-07.
+   */
+  passages: z.array(z.object({
+    title: z.string(),
+    sectionId: z.string().optional(),
+    url: z.string().optional(),
+    tokenCount: z.number(),
+  })).optional(),
   truncated: z.boolean(),
 });
 

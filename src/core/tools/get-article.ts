@@ -6,7 +6,7 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import type { ServerContext } from '../types/context.js';
 import { appToolMeta } from '../apps/index.js';
-import { GetArticleInputSchema } from '../schemas/index.js';
+import { GetArticleInputSchema, type GetArticleInput } from '../schemas/index.js';
 import { reportProgress } from '../utils/progress.js';
 import { ArticleOutputSchema, type ArticleStructuredOutput } from '../schemas/output.js';
 import { ResponseFormat, OutputMode, TOKEN_CONFIG, CONTENT_LIMITS, DEFAULT_LOCALE, type LocaleId } from '../constants.js';
@@ -141,8 +141,37 @@ function buildArticleStructuredContent(
       level: s.level,
       tokenCount: s.tokenCount
     })),
+    // Only on a call whose `query` decided the reply. Absent, rather than
+    // empty, when there was no query: an empty array is how a query that
+    // matched nothing says so.
+    ...(article.passages !== undefined && { passages: article.passages }),
     truncated: view.truncated
   };
+}
+
+/**
+ * The markdown half of a reply, in the shape `outputMode` asks for.
+ *
+ * Its own function so that the handler stays within one reading: the three
+ * lists it decides between (the outline's own, a `query` reply's other
+ * sections, and the formatter's "Available Sections") are the same list, and
+ * printing two of them was the bug this guards against.
+ */
+function formatArticle(article: FetchArticleResult, params: GetArticleInput): string {
+  if (params.outputMode === OutputMode.COMPACT) {
+    return formatArticleCompact(article);
+  }
+  return formatArticleFull(article, {
+    breadcrumb: article.breadcrumb,
+    lastUpdated: article.lastUpdated,
+    section: params.section,
+    // An outline is already the list of sections. Cut to fit `maxTokens`, it
+    // is marked truncated, and the formatter would then print the whole list
+    // again under it. A `query` reply lists the sections its passages did not
+    // come from, for the same reason.
+    sections: params.summaryOnly || article.passages !== undefined ? undefined : article.sections,
+    relatedArticles: params.includeRelated ? article.relatedArticles : undefined,
+  });
 }
 
 /**
@@ -252,6 +281,7 @@ Args:
   - contentId (string, optional): Fluid Topics content ID, from a search result or a TOC entry. Use with mapId, instead of url or alongside it
   - language (string, optional): Documentation language/locale. Overrides the locale in url, which is used when this is omitted. A learn.jamf.com publication Jamf does not publish in it is served in ${DEFAULT_LOCALE}, and a ${STATIC_SOURCE_HOSTNAMES.join(' or ')} page with no edition in it as the url names it, both with a note; contentLocale says which language was served. No effect on a mapId + contentId pair (a map is in one language)
   - section (string, optional): Extract only a specific section by title or ID (e.g., "Prerequisites", "Configuration")
+  - query (string, optional): A question or keywords to answer from this article, at most ${CONTENT_LIMITS.MAX_QUERY_LENGTH} characters: the reply is the passages that match it plus the titles of the other sections, instead of the article from its start down to maxTokens. No effect alongside section or summaryOnly, which already say what to return
   - summaryOnly (boolean, optional): Return only article summary and outline instead of full content (default: false). Token-efficient way to preview an article and its sub-topics
   - includeRelated (boolean, optional): Include links to related articles (default: false)
   - maxTokens (number, optional): Maximum tokens in response ${TOKEN_CONFIG.MIN_TOKENS}-${TOKEN_CONFIG.MAX_TOKENS_LIMIT} (default: ${TOKEN_CONFIG.DEFAULT_MAX_TOKENS})
@@ -357,6 +387,7 @@ export function registerGetArticleTool(server: McpServer, ctx: ServerContext): v
           includeRelated: params.includeRelated,
           summaryOnly: params.summaryOnly,
           ...(params.section !== undefined && { section: params.section }),
+          ...(params.query !== undefined && { query: params.query }),
           maxTokens: params.maxTokens ?? TOKEN_CONFIG.DEFAULT_MAX_TOKENS,
           locale: params.language as LocaleId | undefined,
         };
@@ -409,20 +440,7 @@ export function registerGetArticleTool(server: McpServer, ctx: ServerContext): v
         }
 
         // Markdown format (full or compact)
-        const markdown = params.outputMode === OutputMode.COMPACT
-          ? formatArticleCompact(article)
-          : formatArticleFull(article, {
-              breadcrumb: article.breadcrumb,
-              lastUpdated: article.lastUpdated,
-              section: params.section,
-              // An outline is already the list of sections. Cut to fit
-              // `maxTokens`, it is marked truncated, and the formatter would
-              // then print the whole list again under it.
-              sections: params.summaryOnly ? undefined : sections,
-              relatedArticles: params.includeRelated
-                ? article.relatedArticles
-                : undefined,
-            });
+        const markdown = formatArticle(article, params);
 
         await reportProgress(extra, { progress: 4, total: 4 });
         return {

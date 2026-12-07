@@ -96,6 +96,16 @@ const URL_LANGUAGE_DESCRIPTION =
   'was served';
 const LANGUAGE_OPTIONS = `Options: ${SUPPORTED_LOCALE_IDS.join(', ')}`;
 
+/**
+ * `query` on the two tools that fetch articles: what it does, in the two
+ * sentences a client reads before deciding whether to send it.
+ */
+const ARTICLE_QUERY_DESCRIPTION =
+  'A question or keywords to answer from the article: returns the passages that match it, ' +
+  'in document order, with the titles of the other sections, instead of the article from its ' +
+  `start down to maxTokens. At most ${String(CONTENT_LIMITS.MAX_QUERY_LENGTH)} characters; ` +
+  'no effect alongside section or summaryOnly, which say what to return';
+
 // Common page parameter schema
 const PageSchema = z.number()
   .int()
@@ -281,6 +291,14 @@ export const GetArticleInputSchema = z.object({
       `at most ${String(CONTENT_LIMITS.MAX_SECTION_LENGTH)} characters`
     ),
 
+  query: z.string()
+    .max(
+      CONTENT_LIMITS.MAX_QUERY_LENGTH,
+      `Query must not exceed ${String(CONTENT_LIMITS.MAX_QUERY_LENGTH)} characters`
+    )
+    .optional()
+    .describe(ARTICLE_QUERY_DESCRIPTION),
+
   summaryOnly: z.boolean()
     .default(false)
     .describe('Return only article summary and outline instead of full content (token-efficient)'),
@@ -429,6 +447,14 @@ export const GetBatchArticlesInputSchema = z.object({
     z.enum(SUPPORTED_LOCALE_IDS).optional().describe(`${URL_LANGUAGE_DESCRIPTION}. ${LANGUAGE_OPTIONS}`),
     completeLanguage
   ),
+
+  query: z.string()
+    .max(
+      CONTENT_LIMITS.MAX_QUERY_LENGTH,
+      `Query must not exceed ${String(CONTENT_LIMITS.MAX_QUERY_LENGTH)} characters`
+    )
+    .optional()
+    .describe(`${ARTICLE_QUERY_DESCRIPTION}. Applied to every article in the batch`),
 
   maxTokens: MaxTokensSchema
     .optional()

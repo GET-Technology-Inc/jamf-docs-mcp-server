@@ -18,21 +18,32 @@ import {
 } from './tokenizer.js';
 import { TOKEN_CONFIG } from '../constants.js';
 import { sanitizeMarkdownText, sanitizeMarkdownUrl } from '../utils/sanitize.js';
+import { PASSAGE_MAX_TOKENS, selectPassages, splitPassages, type Passage } from './article-passages.js';
 import type {
   ArticleNavigation,
   ArticleNavigationLink,
+  ArticlePassage,
   ArticleSection,
   FetchArticleOptions,
   FetchArticleResult,
 } from '../types.js';
 
 /** What shapes the view: the caller's choice of shape, and a note to end it with. */
-export interface ArticleViewOptions extends Pick<FetchArticleOptions, 'summaryOnly' | 'section'> {
+export interface ArticleViewOptions
+  extends Pick<FetchArticleOptions, 'summaryOnly' | 'section' | 'query'> {
   /**
    * One line the reply ends with, set off like the article's other notes. It
    * is charged to `maxTokens` first, and the body gets the rest.
    */
   note?: string | undefined;
+  /**
+   * The anchor each of the page's headings has, by heading title: what makes
+   * a `query` passage citeable on its own. Set only by a source that renders
+   * them in the page it serves, which of the three is support.jamf.com
+   * (see `fetchStaticArticle`). A title the page gives two different anchors
+   * is left out, so no passage is labelled with the other one's address.
+   */
+  anchors?: Readonly<Record<string, string>> | undefined;
 }
 
 /**
@@ -62,8 +73,7 @@ export function buildArticleView(
   maxTokens: number,
   allSections: ArticleSection[],
 ): FetchArticleResult {
-  const { note } = options;
-  const block = note === undefined ? '' : noteBlock(note);
+  const block = notesBlock(options, maxTokens);
   const body = buildBody(base, content, options, maxTokens - estimateTokens(block), allSections);
   const reply = body.content + block;
   return {
@@ -71,7 +81,56 @@ export function buildArticleView(
     content: reply,
     tokenInfo: { tokenCount: estimateTokens(reply), truncated: body.truncated, maxTokens },
     ...(body.sectionNotFound === true && { sectionNotFound: true }),
+    ...(body.passages !== undefined && { passages: body.passages }),
   };
+}
+
+/**
+ * The reply's closing note: the caller's, and why a `query` did nothing,
+ * which is the second thing a reply has had to report that way after the url
+ * a mapId + contentId pair overrode.
+ *
+ * The second sentence is dropped when the two together would take more than
+ * half of `maxTokens`. It explains an argument that changed nothing, so at
+ * the schema's smallest budget the article is worth more than the
+ * explanation; the caller's own note, which says which article this is, is
+ * never dropped.
+ */
+function notesBlock(options: ArticleViewOptions, maxTokens: number): string {
+  const { note } = options;
+  const unused = unusedQueryNote(options);
+  if (unused === undefined) {
+    return note === undefined ? '' : noteBlock(note);
+  }
+  const both = noteBlock(note === undefined ? unused : `${note} ${unused}`);
+  if (estimateTokens(both) * 2 <= maxTokens) {
+    return both;
+  }
+  return note === undefined ? '' : noteBlock(note);
+}
+
+/**
+ * Why a `query` had no effect on this reply, or `undefined` when it had one.
+ *
+ * `summaryOnly` and `section` each name what the reply is, and a `query`
+ * ranks what the reply could be, so with either of them there is nothing for
+ * it to choose. Reported rather than rejected, in the note that already
+ * reports an unused argument: a client that sends a saved `query` alongside a
+ * `section` gets the section it asked for and is told the query did nothing,
+ * instead of an error for a call whose answer is right.
+ */
+function unusedQueryNote(options: ArticleViewOptions): string | undefined {
+  const { query } = options;
+  if (query === undefined || query === '') {
+    return undefined;
+  }
+  if (options.summaryOnly === true) {
+    return '`query` was not used: `summaryOnly` returns the outline, which lists every section.';
+  }
+  if (options.section !== undefined && options.section !== '') {
+    return '`query` was not used: `section` already names what to return.';
+  }
+  return undefined;
 }
 
 /**
@@ -127,6 +186,8 @@ interface ArticleBody {
   content: string;
   truncated: boolean;
   sectionNotFound?: boolean;
+  /** The passages `query` matched, empty when it matched none. */
+  passages?: ArticlePassage[];
 }
 
 function buildBody(
@@ -153,9 +214,182 @@ function buildBody(
     };
   }
 
+  // ── The passages `query` matches ──
+  const { query } = options;
+  if (query !== undefined && query !== '') {
+    return formatPassages(content, base, { ...options, query }, budget, allSections);
+  }
+
   // ── Full content with truncation ──
   const truncateResult = truncateToTokenLimit(content, budget, allSections);
   return { content: truncateResult.content, truncated: truncateResult.tokenInfo.truncated };
+}
+
+/**
+ * The `query` reply: the passages of the article that match it, within
+ * `budget`, and the titles of the sections they are not from.
+ *
+ * A query that matches nothing gets the article, as a call without `query`
+ * gets it, with one line saying so. A question the page does not answer must
+ * not cost the caller the page: it asked for this article, and the fact that
+ * it cannot answer the question is itself read off the article.
+ *
+ * Which passages were left out is said two ways, because an article has
+ * either kind: by section title where the article has headings, and by count
+ * where it has none — which is most learn.jamf.com topics (see
+ * article-passages.ts).
+ */
+function formatPassages(
+  content: string,
+  base: Omit<FetchArticleResult, 'content' | 'tokenInfo'>,
+  options: ArticleViewOptions & { query: string },
+  budget: number,
+  allSections: ArticleSection[],
+): ArticleBody {
+  const { query, anchors } = options;
+  const label = queryLabel(query);
+  const header = `*Passages matching "${label}":*\n\n`;
+  const available = budget - estimateTokens(header);
+  // Passages no larger than half of what there is to spend, so that a small
+  // `maxTokens` gets a few short passages rather than the start of one long
+  // one. At the default 5,000 this is the module's own cap.
+  const passages = splitPassages(content, Math.min(PASSAGE_MAX_TOKENS, Math.floor(available / 2)));
+  const selection = selectPassages(passages, query, available);
+
+  if (selection.chosen.length === 0) {
+    // The line goes first and is dropped first: under a budget that holds
+    // neither it nor the article, what the caller asked for is the article.
+    const reply = composeWithinBudget([
+      optionalBlock(`*Nothing in this article matches "${label}". Showing the article.*\n\n`),
+      articleBlock(content, allSections),
+    ], budget);
+    return { content: reply.content, truncated: reply.truncated, passages: [] };
+  }
+
+  const shown = new Set(selection.chosen.map(passage => passage.heading?.id));
+  const others = allSections.filter(section => !shown.has(section.id));
+  const reply = composeWithinBudget([
+    fixedBlock(header),
+    fixedBlock(renderPassages(selection.chosen, base.url, anchors)),
+    otherSectionsBlock(others),
+    moreBlock(selection.omitted, others.length > 0),
+  ], budget);
+
+  return {
+    content: reply.content.trimEnd(),
+    // The reply carries part of the article whenever a passage was left out,
+    // whether it was cut to fit or never chosen.
+    truncated: reply.truncated || selection.cut || selection.omitted > 0,
+    passages: selection.chosen.map(passage => describePassage(passage, base, anchors)),
+  };
+}
+
+/** The whole article, cut to what it is given as any other body is. */
+function articleBlock(content: string, allSections: ArticleSection[]): Block {
+  return {
+    minimal: '',
+    fit: (budget) => {
+      const whole = truncateToTokenLimit(content, Math.max(budget, 0), allSections);
+      return { text: whole.content, cut: whole.tokenInfo.truncated };
+    },
+  };
+}
+
+/** The chosen passages, with an ellipsis where the article runs on between them. */
+function renderPassages(
+  chosen: Passage[],
+  url: string,
+  anchors: Readonly<Record<string, string>> | undefined,
+): string {
+  let rendered = '';
+  chosen.forEach((passage, at) => {
+    const before = chosen[at - 1];
+    if (before !== undefined) {
+      rendered += before.index + 1 === passage.index ? '\n\n' : '\n\n*[…]*\n\n';
+    }
+    rendered += passage.text;
+    // Written as the address itself, not as a markdown link, because what a
+    // caller does with it is cite it: an anchor id is restricted to what can
+    // sit in a fragment where it is read (`headingAnchors` in
+    // intercom-service.ts), so the url needs no escaping to be safe here, and
+    // escaping it would put backslashes into the citation.
+    const link = passageUrl(passage, url, anchors);
+    const safe = link === undefined ? '#' : sanitizeMarkdownUrl(link);
+    if (safe !== '#') {
+      rendered += `\n\n*Section link: ${safe}*`;
+    }
+  });
+  return `${rendered}\n\n`;
+}
+
+/** The sections no chosen passage came from, for a follow-up `section` call. */
+function otherSectionsBlock(others: ArticleSection[]): Block {
+  if (others.length === 0) {
+    return fixedBlock('');
+  }
+  return listBlock({
+    headers: ['\n---\n**Other sections:**\n'],
+    items: others.map(section => `- ${sanitizeMarkdownText(section.title)}\n`),
+    more: omitted => (omitted > 0 ? `*...and ${omitted} more, ${NOT_LISTED}.*\n` : ''),
+    minimal: `\n**Other sections (${others.length}):** ${NOT_LISTED}.\n`,
+  });
+}
+
+/** What is left of the article, and how to ask for it. */
+function moreBlock(omitted: number, listed: boolean): Block {
+  if (omitted === 0) {
+    return fixedBlock('');
+  }
+  const passages = `${omitted} more passage${omitted === 1 ? '' : 's'} of this article`;
+  const how = listed
+    ? 'Fetch one whole section with `section`, or raise `maxTokens`.'
+    : 'Raise `maxTokens`, or fetch the article without `query`.';
+  return optionalBlock(`\n*${passages} not shown. ${how}*\n`);
+}
+
+/** One chosen passage on the structured channel. */
+function describePassage(
+  passage: Passage,
+  base: Omit<FetchArticleResult, 'content' | 'tokenInfo'>,
+  anchors: Readonly<Record<string, string>> | undefined,
+): ArticlePassage {
+  const url = passageUrl(passage, base.url, anchors);
+  return {
+    title: passage.heading?.title ?? base.title,
+    ...(passage.heading !== undefined ? { sectionId: passage.heading.id } : {}),
+    ...(url !== undefined ? { url } : {}),
+    tokenCount: passage.tokenCount,
+  };
+}
+
+/**
+ * The passage's own address: the article's, with its heading's anchor. Absent
+ * where the source renders no anchor for that heading, which is every
+ * learn.jamf.com topic and every concepts.jamf.com page.
+ */
+function passageUrl(
+  passage: Passage,
+  url: string,
+  anchors: Readonly<Record<string, string>> | undefined,
+): string | undefined {
+  const title = passage.heading?.title;
+  if (title === undefined || anchors === undefined || url === '') {
+    return undefined;
+  }
+  const anchor = anchors[title];
+  if (anchor === undefined || anchor === '') {
+    return undefined;
+  }
+  return `${url.split('#')[0] ?? url}#${anchor}`;
+}
+
+/**
+ * The query as the reply quotes it: markdown-safe, and short enough that a
+ * 200-character one does not take a quarter of the smallest `maxTokens`.
+ */
+function queryLabel(query: string): string {
+  const safe = sanitizeMarkdownText(query.trim());
+  return safe.length <= 80 ? safe : `${safe.slice(0, 79).trimEnd()}…`;
 }
 
 /**
@@ -340,6 +574,18 @@ interface Block {
 /** Text that is never cut. */
 function fixedBlock(text: string): Block {
   return { minimal: text, fit: () => ({ text, cut: false }) };
+}
+
+/**
+ * Text that is dropped whole when it does not fit, rather than cut: a line
+ * saying what the reply left out is of no use half-written, and the blocks
+ * before it reserve nothing for it.
+ */
+function optionalBlock(text: string): Block {
+  return {
+    minimal: '',
+    fit: budget => (estimateTokens(text) <= budget ? { text, cut: false } : { text: '', cut: true }),
+  };
 }
 
 /**
