@@ -457,6 +457,18 @@ describe('eval/cases.json', () => {
     }
   });
 
+  it('spends at most one wildcard per pattern, the one the bundle version needs', () => {
+    // A second wildcard gives the matcher a run of text to try every split of,
+    // so matching cost grows with each one: three wildcards over a 300-character
+    // run takes seconds, against roughly a millisecond for all of these.
+    for (const evalCase of cases) {
+      for (const gold of evalCase.gold) {
+        const wildcards = gold.pattern.split('*').length - 1;
+        expect(wildcards, `${evalCase.id}: ${gold.pattern}`).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
   it('names no tool in a question, because choosing the tool is what is measured', () => {
     for (const evalCase of cases) {
       expect(evalCase.question, evalCase.id).not.toMatch(/jamf_docs_/);
