@@ -44,6 +44,14 @@ export const CONTENT_LIMITS = {
    */
   MAX_SECTION_LENGTH: 200,
   /**
+   * The longest `query` the article tools take, in characters: 200, the bound
+   * `jamf_docs_search` has on its own query. It is a question or a few
+   * keywords, and it is read for its words (`lexicalWords`), so a longer one
+   * buys nothing — every word past the first handful matches most of the
+   * article's passages and so counts for almost nothing in the ranking.
+   */
+  MAX_QUERY_LENGTH: 200,
+  /**
    * The most array elements and object members, counted together, one
    * `tools/call` `arguments` payload may hold — the SDK's
    * `maxToolInputElements` (2.3.0). The largest valid payload any tool takes

@@ -113,6 +113,11 @@ const SHAPES: [string, string, ArticleViewOptions][] = [
   ['a found section', HEADED, { section: 'Component Group 2' }],
   ['the full article, no headings', HEADING_FREE, {}],
   ['the full article, with headings', HEADED, {}],
+  ['query passages, with headings', HEADED, { query: 'component group 7 binary' }],
+  ['query passages, no headings', HEADING_FREE, { query: 'distribute a profile in Self Service' }],
+  ['a query that matches nothing', HEADED, { query: 'FileVault recovery key escrow' }],
+  ['a query beside a section', HEADED, { section: 'Component Group 2', query: 'binary' }],
+  ['a query beside summaryOnly', HEADED, { summaryOnly: true, query: 'binary' }],
 ];
 
 describe('buildArticleView: maxTokens bounds every shape', () => {
@@ -131,7 +136,11 @@ describe('buildArticleView: maxTokens bounds every shape', () => {
         expect(result.tokenInfo.tokenCount).toBe(estimateTokens(result.content));
         expect(result.tokenInfo.tokenCount).toBeLessThanOrEqual(maxTokens);
         if (note !== undefined) {
-          expect(result.content.endsWith(`*Note: ${note}*\n`)).toBe(true);
+          // The note block is the reply's last lines. A `query` another
+          // argument overrode adds a sentence to it, so the caller's own note
+          // is not always the end of it (`notesBlock`).
+          expect(result.content).toContain(`*Note: ${note}`);
+          expect(result.content.endsWith('*\n')).toBe(true);
         }
       },
     );

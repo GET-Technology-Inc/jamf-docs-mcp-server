@@ -77,6 +77,9 @@ const WHOLE: Required<FetchArticleResult> = {
     { id: 'distribution', title: 'Distribution', level: 2, tokenCount: 14 },
   ],
   sectionNotFound: false,
+  // A provider renders its own reply, so a `query` is its own to honour: core
+  // publishes the passages it says it chose (provider-results.ts).
+  passages: [{ title: 'Distribution', sectionId: 'distribution', tokenCount: 14 }],
 };
 
 const REQUIRED = ['title', 'content', 'url', 'tokenInfo', 'sections'] as const;

@@ -44,6 +44,20 @@ export const PASSAGE_MAX_TOKENS = 1200;
 /** How many passages one reply carries at most. */
 export const MAX_PASSAGES = 3;
 
+/**
+ * How well a passage must score, as a share of the best passage's score, to
+ * be worth returning beside it.
+ *
+ * Without a floor, any passage holding one word of the query is returned
+ * whenever the budget holds it, and that is noise paid for in tokens:
+ * "OIDC SSO Jamf ID requirements" on the Compliance Benchmarks FAQ scored its
+ * answer 6.0 and the unrelated opening section 0.9, on the word "Jamf" alone.
+ * At 0.3 that section is left out and named in the other-sections list, while
+ * a second passage that genuinely covers the question — 4.0 against 4.2 for
+ * "unsupported macOS version introduced in 11.16" — is still returned.
+ */
+const MIN_SCORE_SHARE = 0.3;
+
 /** A Markdown heading, identified as the article's outline identifies it. */
 export interface PassageHeading {
   title: string;
@@ -269,7 +283,8 @@ export interface PassageSelection {
  * Up to `limit` of the article's passages that match `query`, within `budget`
  * tokens and in document order.
  *
- * Ranked by {@link rankPassages} and then filled greedily, so a smaller
+ * Ranked by {@link rankPassages}, kept only while within
+ * {@link MIN_SCORE_SHARE} of the best, and then filled greedily, so a smaller
  * passage further down is taken when the next-best one does not fit rather
  * than the budget going unused. When not even the best one fits, it is the
  * answer, cut to `budget` and marked: a caller asking a question of a
@@ -288,9 +303,10 @@ export function selectPassages(
     return { chosen: [], cut: false, omitted: passages.length };
   }
 
+  const relevant = ranked.filter(match => match.score >= best.score * MIN_SCORE_SHARE);
   const chosen: Passage[] = [];
   let used = 0;
-  for (const match of ranked) {
+  for (const match of relevant) {
     if (chosen.length === limit) {
       break;
     }

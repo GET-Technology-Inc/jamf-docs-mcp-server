@@ -195,8 +195,34 @@ export interface FetchArticleOptions {
   includeRelated?: boolean;
   section?: string;
   summaryOnly?: boolean;
+  /**
+   * A question or keywords to answer from the article: the reply is then the
+   * passages of it that match, not the article from its first line down to
+   * `maxTokens` (services/article-passages.ts). Ignored, with a note, when
+   * `summaryOnly` or `section` already names what to return.
+   */
+  query?: string;
   maxTokens?: number;
   locale?: LocaleId | undefined;
+}
+
+/**
+ * One passage a `query` matched: where in the article it is, what it costs,
+ * and its own address where the source gives its headings anchors.
+ */
+export interface ArticlePassage {
+  /** The heading it sits under, or the article's title where it has none. */
+  title: string;
+  /** That heading's id in `sections`, for a follow-up `section` call. */
+  sectionId?: string;
+  /**
+   * The passage's own citeable address: the article's url with the heading's
+   * anchor. Only on a source that renders anchors in the page it serves —
+   * support.jamf.com does, learn.jamf.com's reader and concepts.jamf.com do
+   * not (measured 2026-12-07; see `fetchStaticArticle`).
+   */
+  url?: string;
+  tokenCount: number;
 }
 
 /**
@@ -214,6 +240,13 @@ export interface FetchArticleResult extends ParsedArticle {
    * ever saw the requested name.
    */
   sectionNotFound?: boolean;
+  /**
+   * The passages `query` matched, in document order: empty when it matched
+   * none, in which case `content` is the article as a call without `query`
+   * gets it. Absent when the call passed no `query`, or when `summaryOnly` or
+   * `section` decided the reply instead.
+   */
+  passages?: ArticlePassage[];
 }
 
 /**

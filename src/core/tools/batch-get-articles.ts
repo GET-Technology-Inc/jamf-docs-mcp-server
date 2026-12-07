@@ -117,6 +117,7 @@ Args:
   - urls (string[], required): Array of 1-10 https:// article URLs on ${ALLOWED_HOSTNAME_LIST}, each at most ${CONTENT_LIMITS.MAX_URL_LENGTH} characters. Any other URL fails as its own per-article error, and a longer one fails the call's input validation
   - concurrency (number, optional): Max parallel requests 1-5 (default: 3)
   - language (string, optional): Documentation language/locale. Overrides the locale in each URL, which is used when this is omitted. A learn.jamf.com publication Jamf does not publish in it is served in ${DEFAULT_LOCALE}, and a ${STATIC_SOURCE_HOSTNAMES.join(' or ')} page with no edition in it as its URL names it, both with a note; each result's contentLocale says which language was served
+  - query (string, optional): A question or keywords to answer from each article, at most ${CONTENT_LIMITS.MAX_QUERY_LENGTH} characters: each reply is the passages that match it plus the titles of the other sections, instead of the article from its start down to its share of maxTokens
   - maxTokens (number, optional): Total token budget across all articles ${TOKEN_CONFIG.MIN_TOKENS}-${TOKEN_CONFIG.MAX_TOKENS_LIMIT} (default: ${TOKEN_CONFIG.DEFAULT_MAX_TOKENS}). Distributed evenly.
   - outputMode ('full' | 'compact'): Output detail level (default: 'full'). Use 'compact' for brief output.
   - responseFormat ('markdown' | 'json'): Output format (default: 'markdown')
@@ -181,6 +182,7 @@ export function registerBatchGetArticlesTool(server: McpServer, ctx: ServerConte
             const options: FetchArticleOptions = {
               maxTokens: perArticleTokens,
               locale,
+              ...(params.query !== undefined ? { query: params.query } : {}),
             };
 
             const article = await resolveAndFetchArticle(

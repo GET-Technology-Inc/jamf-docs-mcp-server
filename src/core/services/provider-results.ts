@@ -353,7 +353,7 @@ export function readSearchProviderResults(answer: unknown, log: Logger): SearchR
 
 const {
   title, content, url, product, version, lastUpdated, breadcrumb,
-  mapId, contentId, versionStatus, contentLocale, navigation, sections,
+  mapId, contentId, versionStatus, contentLocale, navigation, sections, passages,
 } = ArticleOutputSchema.shape;
 
 /**
@@ -364,6 +364,9 @@ const {
 const ARTICLE_FIELDS = {
   title, content, url, product, version, lastUpdated, breadcrumb,
   mapId, contentId, versionStatus, contentLocale, navigation, sections,
+  // The passages a `query` matched, which core selects for every source it
+  // parses; a provider that renders its own reply honours `query` itself.
+  passages,
   // Rendered in the markdown only.
   relatedArticles: z.array(z.object({ title: z.string(), url: z.string() })).optional(),
   sectionNotFound: z.boolean().optional(),
