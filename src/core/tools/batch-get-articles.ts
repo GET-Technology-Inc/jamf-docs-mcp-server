@@ -8,12 +8,11 @@ import type { ServerContext } from '../types/context.js';
 import { GetBatchArticlesInputSchema } from '../schemas/index.js';
 import { BatchArticlesOutputSchema } from '../schemas/output.js';
 import { reportProgress } from '../utils/progress.js';
-import { ResponseFormat, OutputMode, TOKEN_CONFIG, CONTENT_LIMITS, DEFAULT_LOCALE, type LocaleId } from '../constants.js';
+import { ResponseFormat, OutputMode, TOKEN_CONFIG, type LocaleId } from '../constants.js';
 import type { ToolResult, TokenInfo, FetchArticleResult, FetchArticleOptions } from '../types.js';
 import { failureReason } from '../services/failure-reason.js';
 import { isAllowedHostname, ALLOWED_HOSTNAME_LIST, ALLOWED_HOSTNAME_MESSAGE } from '../utils/url.js';
 import { resolveAndFetchArticle } from '../services/article-service.js';
-import { STATIC_SOURCE_HOSTNAMES } from '../constants/sources.js';
 import {
   buildArticleContentView,
   formatArticleCompact,
@@ -97,10 +96,13 @@ function servedIn(article: FetchArticleResult): { contentLocale?: string } {
 const TOOL_NAME = 'jamf_docs_batch_get_articles';
 
 /**
- * `language` was missing from Args until 2026-09-24, although the schema has
- * accepted it since the tool was added in #58. Until 2026-09-28 Args said it
- * had no effect on a concepts.jamf.com or support.jamf.com URL, which was so
- * (see `fetchStaticArticle`). The schema checks only that each url is a URL
+ * What `tools/list` tells a client about this tool. The eval dev split had
+ * agents reaching for it over `jamf_docs_get_article` 23 times to 15, single
+ * articles included, so the second paragraph says what it is for and what it
+ * is not; `BatchArticlesOutputSchema` publishes the reply and README.md
+ * explains it.
+ *
+ * The schema checks only that each url is a URL
  * of at most CONTENT_LIMITS.MAX_URL_LENGTH characters (since 2026-09-28); the
  * host check runs per article, so a URL on another host, or an http:// one,
  * comes back as that article's error ("URL must be from …") and the rest of
@@ -108,31 +110,11 @@ const TOOL_NAME = 'jamf_docs_batch_get_articles';
  * `contentLocale`, which `jamf_docs_get_article` does, so which language a
  * result was served in could be read only from the note in its content.
  */
-const TOOL_DESCRIPTION = `Retrieve multiple Jamf documentation articles in a single request.
+const TOOL_DESCRIPTION = `Retrieve up to ten Jamf documentation articles in one request, fetched in parallel.
 
-Fetches up to 10 articles in parallel with concurrency control. Useful for
-comparing articles, gathering information from multiple pages, or bulk research.
+Use this when two or more URLs are already in hand and all of them are wanted, to compare pages or gather a set. For a single article use jamf_docs_get_article, which is also the only tool that takes a mapId + contentId pair; this one takes URLs on ${ALLOWED_HOSTNAME_LIST}.
 
-Args:
-  - urls (string[], required): Array of 1-10 https:// article URLs on ${ALLOWED_HOSTNAME_LIST}, each at most ${CONTENT_LIMITS.MAX_URL_LENGTH} characters. Any other URL fails as its own per-article error, and a longer one fails the call's input validation
-  - concurrency (number, optional): Max parallel requests 1-5 (default: 3)
-  - language (string, optional): Documentation language/locale. Overrides the locale in each URL, which is used when this is omitted. A learn.jamf.com publication Jamf does not publish in it is served in ${DEFAULT_LOCALE}, and a ${STATIC_SOURCE_HOSTNAMES.join(' or ')} page with no edition in it as its URL names it, both with a note; each result's contentLocale says which language was served
-  - maxTokens (number, optional): Total token budget across all articles ${TOKEN_CONFIG.MIN_TOKENS}-${TOKEN_CONFIG.MAX_TOKENS_LIMIT} (default: ${TOKEN_CONFIG.DEFAULT_MAX_TOKENS}). Distributed evenly.
-  - outputMode ('full' | 'compact'): Output detail level (default: 'full'). Use 'compact' for brief output.
-  - responseFormat ('markdown' | 'json'): Output format (default: 'markdown')
-
-Returns:
-  An array of article results. Each article independently succeeds or fails.
-  For JSON format, returns a BatchResponse object with results, summary, and tokenInfo.
-  A result carries contentLocale, the language its content is in, where the article says.
-
-Examples:
-  - Compare two products: urls=["https://learn.jamf.com/.../page/A.html", "https://learn.jamf.com/.../page/B.html"]
-  - Bulk fetch with compact output: urls=[...], outputMode="compact", maxTokens=10000
-
-Note: Token budget is split evenly across articles. Use higher maxTokens for more articles.
-A note on an article (such as one about \`language\`) counts toward its share.
-Partial failures are reported per-article without failing the entire batch.`;
+maxTokens is the budget for the whole call, split evenly across the URLs, so raise it as the list grows. Each article succeeds or fails on its own: a failure is reported against its URL and the rest of the batch still runs.`;
 
 export function registerBatchGetArticlesTool(server: McpServer, ctx: ServerContext): void {
   server.registerTool(

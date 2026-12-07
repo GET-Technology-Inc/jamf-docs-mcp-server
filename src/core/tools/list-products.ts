@@ -50,61 +50,21 @@ function sectionIdPattern(source: StaticDocSource): string {
   return `${source.dynamicSections?.idPrefix ?? source.id}-*`;
 }
 
-const TOOL_DESCRIPTION = `List Jamf products, publications, topics, and documentation versions.
+/**
+ * What the tool is for, and how to choose it over its siblings.
+ *
+ * Deliberately not a copy of the schemas it sits beside: the parameters, their
+ * bounds and defaults come from `ListProductsInputSchema`, and the reply shape
+ * from `ProductListOutputSchema`, both published in the same `tools/list`
+ * entry as this text. README.md's "Available Tools" holds the long reference.
+ */
+const TOOL_DESCRIPTION = `List the IDs the other tools take: Jamf products, publications, topics and document types.
 
-Returns two separate catalogues:
-  - Products: the IDs the \`product\` filter in jamf_docs_search accepts, and the
-    \`product\` parameter of jamf_docs_get_toc. Jamf Pro, Jamf School, Jamf Connect,
-    Jamf Protect, Jamf Now, Jamf Safe Internet and more.
-  - Publications: every document Jamf publishes - release notes, technical papers,
-    courses, evaluation and configuration guides - grouped the way Jamf classifies
-    them. Pass one of these IDs as the \`publication\` parameter of jamf_docs_get_toc.
-    These are documents, not products, and the search \`product\` filter does not
-    take them. Each one's "locales" are the languages Jamf publishes it in.
+Products are what the \`product\` filter of jamf_docs_search and jamf_docs_get_toc accepts. Publications are the rest of what Jamf publishes - release notes, technical papers, courses, evaluation and configuration guides - addressed by jamf_docs_get_toc's \`publication\` parameter, which the \`product\` filter does not take. Each publication's locales are the languages Jamf publishes it in.
 
-Also lists available topic and docType filters for search.
+Call this to find a filter value, or after a call was refused for an unknown ID. To answer a documentation question, search first: jamf_docs_search needs no filter.
 
-Args:
-  - maxTokens (number, optional): Maximum tokens in response ${TOKEN_CONFIG.MIN_TOKENS}-${TOKEN_CONFIG.MAX_TOKENS_LIMIT} (default: ${TOKEN_CONFIG.CATALOGUE_MAX_TOKENS}, higher than other tools because this one answers with a whole catalogue)
-  - outputMode ('full' | 'compact'): Output detail level (default: 'full'). Use 'compact' for brief list
-  - responseFormat ('markdown' | 'json'): Output format (default: 'markdown')
-
-Returns:
-  For JSON format:
-  {
-    "products": [...],
-    "publications": [...],
-    "topics": [...],
-    "incomplete"?: { "unavailable": string[], "message": string },
-    "tokenInfo": {
-      "tokenCount": number,
-      "truncated": boolean,
-      "maxTokens": number
-    }
-  }
-
-  For Markdown format:
-  A formatted list of products and topics with their details.
-
-Examples:
-  - "What Jamf products are available?" → use this tool
-  - "List all Jamf documentation" → use this tool
-  - "What topics can I filter by?" → use this tool
-  - "Where are the Jamf Pro release notes?" → use this tool, then get_toc with the publication ID
-
-Note: This is a read-only operation that does not modify any state.
-
-If a source could not be read, the reply lists what it could and says so. "incomplete" then
-names each unavailable source, its "message" says what that cost, and the Markdown reply
-says the same at the top.
-"${MAPS_REGISTRY}" is the list of documentation maps, from learn.jamf.com or a configured
-maps provider, where the publication list and the product versions both come from: either
-can then be missing or a compiled-in default.
-${DYNAMIC_SECTION_SOURCES.map(source =>
-    `"${source.id}" is ${source.hostname}, whose ${sectionIdPattern(source)} publications are then missing, or, ` +
-    'when only some of its languages could not be read, leave those out of their "locales".',
-  ).join('\n')}
-The message says whether trying again may help. No "incomplete" means every source answered.`;
+A source that could not be read is named in "incomplete", with what its absence cost, so a short catalogue is never read as the whole one.`;
 
 /**
  * One publication as `list_products` reports it.

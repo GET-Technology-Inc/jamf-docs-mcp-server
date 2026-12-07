@@ -180,6 +180,9 @@ describe('the published input schemas bound every string', () => {
     }
   });
 
+  // The tool descriptions used to repeat both bounds in prose, in an Args
+  // block beside the schema that publishes them. Each bound is now stated
+  // once, on the parameter, which is what these assertions read.
   it('section: 200; version: 50, on both tools that take one, and the descriptions say so', async () => {
     const { client, close } = await connect(offline().ctx);
     try {
@@ -192,15 +195,9 @@ describe('the published input schemas bound every string', () => {
       expect(CONTENT_LIMITS.MAX_VERSION_LENGTH).toBe(VERSION_LIMIT);
       expect(property('jamf_docs_get_article', 'section')?.maxLength).toBe(SECTION_LIMIT);
       expect(property('jamf_docs_get_article', 'section')?.description).toContain(`at most ${String(SECTION_LIMIT)} characters`);
-      expect(tool('jamf_docs_get_article')?.description).toContain(
-        `Use the \`section\` parameter, at most ${String(SECTION_LIMIT)} characters, to retrieve\nspecific sections`
-      );
       for (const name of ['jamf_docs_search', 'jamf_docs_get_toc']) {
         expect(property(name, 'version')?.maxLength).toBe(VERSION_LIMIT);
         expect(property(name, 'version')?.description).toContain(`at most ${String(VERSION_LIMIT)} characters`);
-        expect(tool(name)?.description).toMatch(
-          new RegExp(`\\n {2}- version \\(string, optional\\): [^\\n]*, at most ${String(VERSION_LIMIT)} characters\\n`)
-        );
       }
     } finally {
       await close();

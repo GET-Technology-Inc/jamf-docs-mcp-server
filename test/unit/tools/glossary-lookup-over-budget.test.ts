@@ -357,17 +357,9 @@ describe('a GlossaryProvider result with no entries and matches', () => {
   });
 });
 
-describe('the description says which reply is which', () => {
-  it('documents truncatedContent and the over-budget reply beside the no-match note', async () => {
-    const { tools } = await client.listTools();
-    const description = tools.find(t => t.name === 'jamf_docs_glossary_lookup')?.description ?? '';
-    const returns = description.slice(description.indexOf('Returns:'), description.indexOf('Examples:'));
-    // As prose, whatever the line breaks.
-    const note = description.slice(description.indexOf('Note: "No glossary')).replace(/\s+/g, ' ');
-
-    expect(returns).toContain('"truncatedContent"?');
-    expect(returns).toContain('"estimatedTokens": number');
-    expect(note).toContain('"totalMatches": 0');
-    expect(note).toContain('not even the first fits in maxTokens');
-  });
-});
+// The over-budget reply was documented in the tool description too, as a JSON
+// shape with `truncatedContent` and a note on the entry that does not fit. It
+// is published by GlossaryLookupOutputSchema and explained in README.md, and
+// the reply says it in words — which is what the tests above read, including
+// the `maxTokens` the leading entry needs. Nothing a client acts on was only
+// in that prose, so it is not restated here.

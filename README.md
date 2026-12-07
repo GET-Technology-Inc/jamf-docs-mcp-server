@@ -117,6 +117,12 @@ Once configured, just ask your AI assistant:
 
 ## Available Tools
 
+This section is the reference for the tool surface. Each tool's own MCP
+`description` is kept to what an assistant needs in order to choose it and call
+it, because every byte of `tools/list` is sent before a question is asked; the
+parameters, their bounds and the reply shape are published in the
+`inputSchema` and `outputSchema` beside it, and spelled out here.
+
 | Tool | Description |
 |------|-------------|
 | `jamf_docs_list_products` | List all supported products, topics, and document type filters |
@@ -213,6 +219,17 @@ publishes in English only, so every other `language` gets the en page with a not
 | `outputMode` | `"full"` \| `"compact"` | `"full"` | Detail level; `"compact"` shows a ~500-token preview with available sections list |
 | `responseFormat` | `"markdown"` \| `"json"` | `"markdown"` | Output format |
 
+A call with neither `url` nor the full pair is an error
+(`Either url or both mapId and contentId must be provided.`), as is a `url`
+that is not `https://` on one of the four hosts, or longer than 2,048
+characters. When nothing is published at the address given, the error names
+what could not be resolved — `Topic not found`, `Cannot resolve bundleId`,
+`Cannot resolve product`, or `HTTP 404` — and carries the advice for that
+reason: a 404 for the article itself says to find the current URL with
+`jamf_docs_search`, and a URL this server cannot resolve says to find the page
+with `jamf_docs_search` or `jamf_docs_get_toc` and fetch it by the `mapId` and
+`contentId` they give for it.
+
 `maxTokens` bounds every reply: the article or one section, a `summaryOnly` outline, a missed section's reply, and any note about how the call was resolved, all counted in `tokenInfo.tokenCount`. When content exceeds `maxTokens`, the tool truncates the response and lists the remaining sections with their token counts, as many as fit. An outline or a list of sections or sub-topics cut to fit says how many it left out, and `truncated` is `true`. Use the `section` parameter on a follow-up call to retrieve a specific part.
 
 ### jamf_docs_get_toc
@@ -235,6 +252,8 @@ passing both, or neither, is an error. (Before 5.1, `product` was required and
 | `responseFormat` | `"markdown"` \| `"json"` | `"markdown"` | Output format |
 
 Pages are cut to `maxTokens`. A page holds up to 10 top-level entries, each with everything under it, as many as fit, and the next page starts at the first one that did not fit. Every top-level entry is on exactly one page, but which page depends on `maxTokens` (and on the tree, so on `version` and `language`), so keep them the same while paging. The markdown footer names `maxTokens` beside the next `page` when it is not the default, and `structuredContent` echoes back what to resend: `productId` or `publicationId`, `version`, `language` (when one was asked for) and `maxTokens`. The MCP App's "Show more" resends all of them. A top-level entry larger than `maxTokens` on its own is alone on its page, cut to the entries under it that fit. Only that page has `tokenInfo.truncated: true`, and `truncatedEntry` says how many of its entries are shown and what the whole entry costs (`estimatedTokens`); `outputMode: "full"` markdown names the `maxTokens` to repeat the call with. (`"compact"` lists top-level entries only, so a cut there hides nothing it would show.) If `maxTokens` makes more pages than `page` accepts (100), page 100 offers no next page and `paginationNote` names a `maxTokens` that reaches the rest.
+
+A `version` the source does not publish is an error (`Version "<version>" not found for <source>.`) that lists the versions it does publish, so a caller can pick one from the reply without another call. `"current"` and an omitted `version` are never rejected this way. A `product` that is not a known product ID is rejected by the schema before the tool runs.
 
 ### jamf_docs_batch_get_articles
 
