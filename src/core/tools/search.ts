@@ -416,7 +416,7 @@ export const TOOL_DESCRIPTION = `Search Jamf product documentation for articles 
 
 Start here for any documentation question, then read a result with jamf_docs_get_article. Use jamf_docs_get_toc instead to browse one product's structure, and jamf_docs_glossary_lookup for what a Jamf term means.
 
-A query plus the product and topic filters is what finds the right page:
+Narrow a query with the product and topic filters to find the right page:
 ${EXAMPLES_BLOCK}
 
 Most results carry a mapId + contentId pair; pass both to jamf_docs_get_article to fetch that article without resolving its URL. A result with "external": true is not a page of the documentation but one Jamf's search ranks beside it, such as a Jamf Training Catalog course: it has no pair, jamf_docs_get_article cannot read it, open its url in a browser, and only docType "training" returns it.

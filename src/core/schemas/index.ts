@@ -101,12 +101,12 @@ const LANGUAGE_DESCRIPTION = `Documentation locale (default: ${DEFAULT_LOCALE})`
  * Until the same day it said nothing of learn.jamf.com, where a publication
  * Jamf does not publish in the language asked for is served in en-US, and
  * the note there did not say which language was served; it now does, and
- * `contentLocale` names it. The tools' Args say the same.
+ * `contentLocale` names it.
  */
 const URL_LANGUAGE_DESCRIPTION =
   'Documentation locale. Overrides the locale in the URL, which is used when this is ' +
-  'omitted; a language the page is not published in is served as published, with a note. ' +
-  'contentLocale in the reply says which language was served';
+  'omitted. A page Jamf does not publish in it is served in the language it has, with a ' +
+  'note; contentLocale in the reply says which that was';
 
 // Common page parameter schema
 const PageSchema = z.number()

@@ -96,10 +96,13 @@ function servedIn(article: FetchArticleResult): { contentLocale?: string } {
 const TOOL_NAME = 'jamf_docs_batch_get_articles';
 
 /**
- * `language` was missing from Args until 2026-09-24, although the schema has
- * accepted it since the tool was added in #58. Until 2026-09-28 Args said it
- * had no effect on a concepts.jamf.com or support.jamf.com URL, which was so
- * (see `fetchStaticArticle`). The schema checks only that each url is a URL
+ * What `tools/list` tells a client about this tool. The eval dev split had
+ * agents reaching for it over `jamf_docs_get_article` 23 times to 15, single
+ * articles included, so the second paragraph says what it is for and what it
+ * is not; `BatchArticlesOutputSchema` publishes the reply and README.md
+ * explains it.
+ *
+ * The schema checks only that each url is a URL
  * of at most CONTENT_LIMITS.MAX_URL_LENGTH characters (since 2026-09-28); the
  * host check runs per article, so a URL on another host, or an http:// one,
  * comes back as that article's error ("URL must be from …") and the rest of
@@ -107,9 +110,9 @@ const TOOL_NAME = 'jamf_docs_batch_get_articles';
  * `contentLocale`, which `jamf_docs_get_article` does, so which language a
  * result was served in could be read only from the note in its content.
  */
-const TOOL_DESCRIPTION = `Retrieve two to ten Jamf documentation articles in one request, fetched in parallel.
+const TOOL_DESCRIPTION = `Retrieve up to ten Jamf documentation articles in one request, fetched in parallel.
 
-Use this only when the URLs are already in hand and all of them are wanted, to compare pages or gather a set. For a single article use jamf_docs_get_article, which is also the only tool that takes a mapId + contentId pair; this one takes URLs on ${ALLOWED_HOSTNAME_LIST}.
+Use this when two or more URLs are already in hand and all of them are wanted, to compare pages or gather a set. For a single article use jamf_docs_get_article, which is also the only tool that takes a mapId + contentId pair; this one takes URLs on ${ALLOWED_HOSTNAME_LIST}.
 
 maxTokens is the budget for the whole call, split evenly across the URLs, so raise it as the list grows. Each article succeeds or fails on its own: a failure is reported against its URL and the rest of the batch still runs.`;
 
