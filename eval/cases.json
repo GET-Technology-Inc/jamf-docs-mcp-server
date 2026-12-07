@@ -434,15 +434,16 @@
       ]
     },
     {
-      "id": "concepts-byod-guide",
-      "question": "Jamf publishes opinionated deployment guides under Jamf Concepts. Which one covers BYOD, and what approach does it recommend?",
+      "id": "concepts-byod-user-only",
+      "question": "A contractor's Mac is already enrolled in another organisation's MDM, so we cannot manage it, but the user needs access to one of our internal applications. Jamf Concepts has a BYOD guide for exactly this case. What does it tell us to do, and what does it warn us we are giving up?",
       "split": "heldout",
       "tags": ["concepts"],
       "expectTools": ["jamf_docs_get_toc", "jamf_docs_get_article"],
       "gold": [
         {
-          "url": "https://concepts.jamf.com/en/guides/device-trust-identity-and-deployment/byod/",
-          "pattern": "concepts.jamf.com/en/guides/device-trust-identity-and-deployment/byod"
+          "url": "https://concepts.jamf.com/en/guides/device-trust-identity-and-deployment/byod/user-only-enrollments/",
+          "pattern": "concepts.jamf.com/en/guides/device-trust-identity-and-deployment/byod/user-only-enrollments",
+          "note": "Jamf Trust activated with IdP credentials, narrow Access Policies; warns that Trusted Access efficacy drops for data opened to unmanaged devices. The parent .../byod/ page is a title and nothing else."
         }
       ]
     },

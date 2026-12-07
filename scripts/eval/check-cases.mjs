@@ -14,6 +14,16 @@
  * that this server cannot parse also counts as a failure. That is the surface
  * the agent has.
  *
+ * It also asserts that the page has a body. A gold page that resolves to its
+ * own title and nothing else answers no question, and the run scores it
+ * retrieved and cited all the same, so the case reports a number that means
+ * nothing. One such page shipped in the first draft of cases.json
+ * (concepts.jamf.com/.../byod/, 52 tokens, all of it the heading "BYOD").
+ *
+ * What it cannot check is whether the body answers the question. That is the
+ * judgment made when a case is written, and the only guard on it is reading
+ * the page.
+ *
  * Costs nothing but upstream requests. Run it before trusting any result.
  *
  * Usage:
@@ -38,6 +48,43 @@ import { ROOT, resolveServerCommand } from './server-command.mjs';
  */
 export function checkPatternAgainstUrl(gold) {
   return goldMatches(gold.url, gold.pattern);
+}
+
+/**
+ * How many tokens of the article to ask for when testing it for a body.
+ *
+ * Only the start is needed, and the reply is truncated rather than refused, so
+ * this is the smallest budget the schema takes (100) with room to spare.
+ */
+const BODY_TOKEN_BUDGET = 400;
+
+/**
+ * The fewest characters of prose a gold page may carry.
+ *
+ * Measured over the 39 gold pages on 2026-12-07: the shortest real one is a
+ * glossary entry at 161 characters (`zero_touch_deployment`, a single
+ * sentence), and the title-only page this check exists for is at 0. 80 sits
+ * between them with a factor of two either way, which is as tight as a
+ * threshold can be with a glossary in the set.
+ */
+const MIN_GOLD_PROSE_CHARS = 80;
+
+/**
+ * The prose in an article body: everything that is not a heading, a horizontal
+ * rule, or one of the italic source lines the server appends.
+ *
+ * Headings are dropped because a title-only page is all heading, which is the
+ * thing being detected. Bullets and numbered steps are kept, since a page that
+ * answers a question with a list of steps is answering it.
+ */
+export function proseChars(markdown) {
+  return markdown
+    .split('\n')
+    .map(line => line.trim())
+    .filter(line => line !== '' && !line.startsWith('#') && !/^-{3,}$/.test(line))
+    .filter(line => !(line.startsWith('*') && line.endsWith('*')))
+    .join(' ')
+    .length;
 }
 
 async function main(argv) {
@@ -82,13 +129,21 @@ async function main(argv) {
         }
         const result = await client.callTool({
           name: 'jamf_docs_get_article',
-          arguments: { url: gold.url, summaryOnly: true, maxTokens: 500, responseFormat: 'json' },
+          arguments: { url: gold.url, maxTokens: BODY_TOKEN_BUDGET, responseFormat: 'json' },
         });
         const text = result.content.map(block => block.text ?? '').join('');
         if (result.isError === true) {
           problems.push(`${evalCase.id}: ${gold.url} -> ${text.slice(0, 200)}`);
+          continue;
+        }
+        const prose = proseChars(JSON.parse(text).content ?? '');
+        if (prose < MIN_GOLD_PROSE_CHARS) {
+          problems.push(
+            `${evalCase.id}: ${gold.url} resolves but carries ${prose} characters of prose ` +
+            `(under ${MIN_GOLD_PROSE_CHARS}), so it answers nothing`,
+          );
         } else {
-          console.log(`ok  ${evalCase.id}  ${gold.url}`);
+          console.log(`ok  ${evalCase.id}  ${String(prose).padStart(5)}c  ${gold.url}`);
         }
       }
     }

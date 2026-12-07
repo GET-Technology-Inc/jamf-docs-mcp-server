@@ -71,9 +71,15 @@ reporting fewer tool calls.
 ready to be judged, or it stops being held out.
 
 Each case carries the pages that answer it. `npm run eval:cases` fetches every
-one through the server's own `jamf_docs_get_article` and asserts that each
-pattern matches the URL it was written from, which is the check that separates
-"the agent got worse" from "Jamf renamed a page".
+one through the server's own `jamf_docs_get_article` and asserts three things:
+the page still resolves, the pattern still matches the URL it was written from,
+and the page has a body of at least 80 characters of prose. The first two
+separate "the agent got worse" from "Jamf renamed a page". The third is there
+because a page that resolves to its own title and nothing else is still scored
+retrieved and cited, so the case reports a number that means nothing; one such
+page shipped in the first draft of `cases.json`. Whether the body actually
+answers the question is a judgment made when the case is written, and no
+script checks it.
 
 The set covers Jamf Pro, Jamf School, Jamf Connect, Jamf Protect, a technical
 paper, the glossary, version-pinned pages, and the two sources `jamf_docs_search`
