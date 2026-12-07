@@ -458,12 +458,14 @@ jobs:
       # This job holds `id-token: write` and a GitHub App token, so the
       # mcp-publisher binary it fetches is verified against the Sigstore
       # bundle published beside it before it is unpacked, as
-      # modelcontextprotocol.io/registry/github-actions does. The action is
-      # taken by major tag, like the others in this repository, so Dependabot
-      # keeps it current.
+      # modelcontextprotocol.io/registry/github-actions does. Unlike the other
+      # actions in this repository, sigstore/cosign-installer publishes no
+      # floating major tag (`@v4` does not resolve and failed this job at
+      # "Set up job"), so it is pinned to a full release; Dependabot still
+      # bumps it.
       - name: Install cosign
         if: steps.released.outputs.version != ''
-        uses: sigstore/cosign-installer@v4
+        uses: sigstore/cosign-installer@v4.1.4
 
       # Pinned, and bumped by hand: nothing watches this version. The
       # certificate identity below has the same version in it, because each
