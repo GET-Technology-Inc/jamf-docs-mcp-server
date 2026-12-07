@@ -1,6 +1,7 @@
 {
   "name": "@get-technology-inc/jamf-docs-mcp-server",
   "version": "6.1.1",
+  "mcpName": "io.github.GET-Technology-Inc/jamf-docs-mcp-server",
   "description": "MCP Server for accessing Jamf Documentation (learn.jamf.com)",
   "main": "dist/index.js",
   "type": "module",
