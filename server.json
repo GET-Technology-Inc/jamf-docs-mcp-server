@@ -3,7 +3,7 @@
   "name": "io.github.GET-Technology-Inc/jamf-docs-mcp-server",
   "title": "Jamf Docs MCP Server",
   "description": "MCP Server for accessing Jamf Documentation (learn.jamf.com)",
-  "version": "6.1.1",
+  "version": "6.2.0",
   "websiteUrl": "https://github.com/GET-Technology-Inc/jamf-docs-mcp-server#readme",
   "repository": {
     "url": "https://github.com/GET-Technology-Inc/jamf-docs-mcp-server",
@@ -14,7 +14,7 @@
     {
       "registryType": "npm",
       "identifier": "@get-technology-inc/jamf-docs-mcp-server",
-      "version": "6.1.1",
+      "version": "6.2.0",
       "transport": {
         "type": "stdio"
       },

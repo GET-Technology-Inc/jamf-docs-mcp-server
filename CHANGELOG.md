@@ -1,3 +1,32 @@
+## [6.2.0](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/compare/v6.1.1...v6.2.0) (2026-12-07)
+
+### Features
+
+* **registry:** publish this server to the official MCP Registry ([#428](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/issues/428)) ([30d83c1](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/commit/30d83c1bdc6e1db859a2d83a35f885d45afa8d86)), closes [modelcontextprotocol/registry#1468](https://github.com/modelcontextprotocol/registry/issues/1468)
+
+### Bug Fixes
+
+* **release:** pin cosign-installer to a tag that exists ([#435](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/issues/435)) ([ad97fe9](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/commit/ad97fe9b134f1c52112e9be94c7e46a8241d0939))
+* **topic-resolver:** open a legacy bundle url that names no locale ([#432](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/issues/432)) ([52e1528](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/commit/52e152890060629d7356ad3f6abc1acabd53e888))
+
+### Dependencies
+
+* bump @vitest/coverage-v8 ([#418](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/issues/418)) ([421fe0b](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/commit/421fe0b34de094e7dceb66c223e905c51d5b14a4))
+* bump the dev-dependencies group across 1 directory with 5 updates ([#425](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/issues/425)) ([7c3b053](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/commit/7c3b05351b485b3d136a77fc94a7c3ed257c3993))
+* bump the dev-dependencies group with 2 updates ([#420](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/issues/420)) ([2bc7689](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/commit/2bc768986586bb84b0306b48af53d6688f73afcd))
+* bump turndown from 7.2.4 to 7.2.5 ([#419](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/issues/419)) ([653ca9f](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/commit/653ca9f913c0288483bdc4a9c16bb5e406feb9d4))
+* bump vitest from 5.0.5 to 5.1.0 in the vitest group ([#417](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/issues/417)) ([1c8f213](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/commit/1c8f2139fb90ae0272aedcd106debaa9157b8efa))
+* bump vitest from 5.1.0 to 5.1.1 in the vitest group ([#421](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/issues/421)) ([7f4eb9f](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/commit/7f4eb9f6ff76bfd1b086da5844ca3853bfe04e73))
+* close dev-scope security alerts via npm bump and overrides ([#427](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/issues/427)) ([29239d6](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/commit/29239d64b415b5b38a0a5a94a389c731c2a6733d)), closes [#423](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/issues/423)
+
+### Refactoring
+
+* **tools:** trim the tools/list payload by 45% without losing agent success ([#433](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/issues/433)) ([c8e2553](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/commit/c8e255359700930a3ca7f150d11d797a0f196e15)), closes [#199](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/issues/199)
+
+### Build
+
+* **eval:** measure tool selection and retrieval against the live tool surface ([#429](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/issues/429)) ([3a53373](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/commit/3a533739a1e8df7995b7223fd6319f03fa7670d1))
+
 ## [6.1.1](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/compare/v6.1.0...v6.1.1) (2026-11-10)
 
 ### Bug Fixes
