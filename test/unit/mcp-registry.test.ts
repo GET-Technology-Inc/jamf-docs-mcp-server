@@ -42,6 +42,7 @@ import { spawnSync } from 'node:child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
+import * as yaml from 'js-yaml';
 import { ENV_DOCS, documentedEnvVars } from '../helpers/documented-env-vars.js';
 
 const ROOT = path.resolve(__dirname, '../..');
@@ -240,6 +241,85 @@ describe('the release rewrites server.json\'s version', () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+// ─── The release publishes to the registry ──────────────────────
+//
+// release.yml owns the npm publish, so it is the only place that knows a
+// version reached npm and which one. The registry publish lives there for
+// that reason, and every way of detaching it is quiet: the registry simply
+// keeps serving the version it last saw, and npm installs keep working, so
+// nothing anywhere goes red.
+
+// The index signature carries the keys with dashes in them, such as
+// `continue-on-error`, which the naming convention keeps out of a type.
+interface Step { [key: string]: unknown; id?: string; name?: string; uses?: string; run?: string; if?: string }
+
+const releaseYml = read('.github/workflows/release.yml');
+const release = yaml.load(releaseYml) as {
+  permissions?: Record<string, string>;
+  jobs: { release?: { steps?: Step[] } };
+};
+const releaseSteps: Step[] = release.jobs.release?.steps ?? [];
+
+const stepRunning = (needle: string): Step => {
+  const step = releaseSteps.find(entry => (entry.run ?? '').includes(needle));
+  if (step === undefined) { throw new Error(`no step in release.yml runs ${needle}`); }
+  return step;
+};
+
+describe('the release publishes to the MCP Registry', () => {
+  it('logs in with the Actions OIDC token, which needs id-token: write', () => {
+    expect(release.permissions?.['id-token']).toBe('write');
+    expect(stepRunning('login github-oidc').name).toBeDefined();
+  });
+
+  it('publishes after semantic-release, not before or beside it', () => {
+    const publish = releaseSteps.indexOf(stepRunning('login github-oidc'));
+    const npm = releaseSteps.findIndex(step => (step.run ?? '')
+      .split('\n').map(line => line.trim()).includes('npx semantic-release'));
+    expect(npm).toBeGreaterThanOrEqual(0);
+    expect(
+      publish,
+      'The registry entry names an npm version, so it must not be published before npm has it.',
+    ).toBeGreaterThan(npm);
+  });
+
+  it('only when this run released something', () => {
+    // `steps.release.outcome == 'success'` is not enough: the Release step
+    // exits 0 and publishes nothing on a run with no releasable commits.
+    for (const needle of ['login github-oidc', 'cosign verify-blob']) {
+      expect(stepRunning(needle).if, `the step running ${needle}`).toContain("steps.released.outputs.version != ''");
+    }
+    const released = releaseSteps.find(step => step.id === 'released');
+    expect(released?.if).toBe("steps.release.outcome == 'success'");
+    expect(released?.run).toContain('git describe --tags');
+  });
+
+  it('verifies the publisher binary it downloads and runs', () => {
+    // This job holds id-token: write and a GitHub App token.
+    const download = stepRunning('cosign verify-blob');
+    expect(download.run).toContain('--certificate-oidc-issuer "https://token.actions.githubusercontent.com"');
+    expect(releaseSteps.some(step => (step.uses ?? '').startsWith('sigstore/cosign-installer@'))).toBe(true);
+
+    // The CLI is signed by the tag that built it, so the version downloaded
+    // and the tag it is verified against must be one value, not two that can
+    // drift: a mismatch makes the verification fail and the release red.
+    expect((download.env as Record<string, string> | undefined)?.MCP_PUBLISHER_VERSION)
+      .toMatch(/^v\d+\.\d+\.\d+$/);
+    expect(download.run).toContain(
+      'https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}',
+    );
+    expect(download.run).toContain('mcp-publisher_${os}_${arch}.tar.gz');
+  });
+
+  it('fails the job when the registry refuses', () => {
+    // npm has the release by then and the tag is pushed, and nothing retries
+    // the registry: the next run finds nothing merged since the new tag.
+    const publish = stepRunning('"$PUBLISHER" publish');
+    expect(publish['continue-on-error']).toBeUndefined();
+    expect(publish.run).toContain('exit 1');
   });
 });
 
