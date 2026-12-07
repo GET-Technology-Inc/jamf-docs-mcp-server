@@ -30,6 +30,10 @@ npm-debug.log*
 # Test coverage
 coverage/
 
+# Eval runs: model output, costs money to produce, not a repository artifact.
+# eval/cases.json and the scripts are committed; the runs are not.
+eval/results/
+
 # What ci.yml's Test (Node 26.x) leg hands to its Codecov Upload job besides
 # coverage/: the Test Analytics report, and the app-ui script for bundle
 # analysis

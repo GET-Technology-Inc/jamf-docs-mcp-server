@@ -25,6 +25,8 @@
     "test:inspector": "npx @modelcontextprotocol/inspector node dist/index.js",
     "eval:size": "node scripts/eval/tools-size.mjs --pretty",
     "eval:cases": "node scripts/eval/check-cases.mjs",
+    "eval:run": "node scripts/eval/run.mjs",
+    "eval:compare": "node scripts/eval/run.mjs compare",
     "lint": "eslint 'src/**/*.ts' 'test/**/*.ts' 'app-ui/**/*.ts' 'scripts/**/*.mjs'",
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf dist",
