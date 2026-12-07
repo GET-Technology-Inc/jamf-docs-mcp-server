@@ -1,0 +1,464 @@
+{
+  "$comment": [
+    "Questions a Jamf administrator would actually type, each with the page that",
+    "answers it. `scripts/eval/run.mjs` asks an agent each question with only",
+    "this server's tools available, and checks whether the gold page reached the",
+    "agent (retrieved) and whether the answer cites it (cited).",
+    "",
+    "Fields:",
+    "  id          stable key; results files are joined on it",
+    "  question    the prompt, verbatim. Write what an admin types, not a",
+    "              keyword list, and never name a tool: which tool to reach for",
+    "              is the thing being measured",
+    "  split       dev while iterating on tool descriptions; heldout stays",
+    "              unread until a change is ready to be judged",
+    "  tags        for slicing the summary; `needs-section` marks a question",
+    "              whose answer is one section of a long page, `version`",
+    "              a question that pins a version, `support-kb` and `concepts`",
+    "              the two sources search does not cover",
+    "  expectTools tools the documented path needs. Scored, not enforced: an",
+    "              agent that answers correctly another way still passes",
+    "              retrieval and citation",
+    "  gold        pages that answer the question. Any one counts as a hit.",
+    "              `url` is fetched by `npm run eval:cases`, which also asserts",
+    "              that `pattern` matches `url`, so a renamed page fails the",
+    "              check instead of silently scoring zero on every run.",
+    "              `pattern` is matched case-insensitively against tool output",
+    "              and against the final answer; `*` stands for any run of",
+    "              URL characters, which is how a bundle version is kept out of",
+    "              the pattern.",
+    "",
+    "Verified against learn.jamf.com on 2026-12-07 (Jamf Pro 11.34.0,",
+    "Jamf Connect 2.45.0) by `npm run eval:cases`."
+  ],
+  "cases": [
+    {
+      "id": "smart-group-criteria-guidance",
+      "question": "Our Jamf Pro smart groups do not seem to update when we expect. How does smart group membership get recalculated, and what does Jamf warn about when you combine several criteria in one group?",
+      "split": "dev",
+      "tags": ["jamf-pro", "needs-section"],
+      "expectTools": ["jamf_docs_search", "jamf_docs_get_article"],
+      "gold": [
+        {
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Smart_Groups",
+          "pattern": "jamf-pro-documentation-*/smart_groups"
+        }
+      ]
+    },
+    {
+      "id": "filevault-recovery-key-lookup",
+      "question": "A user forgot the password to their managed Mac and the disk is encrypted. Where in Jamf Pro do I find that computer's FileVault personal recovery key?",
+      "split": "dev",
+      "tags": ["jamf-pro", "filevault"],
+      "expectTools": ["jamf_docs_search", "jamf_docs_get_article"],
+      "gold": [
+        {
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Viewing_the_FileVault_Recovery_Key_for_a_Computer",
+          "pattern": "jamf-pro-documentation-*/viewing_the_filevault_recovery_key_for_a_computer"
+        }
+      ]
+    },
+    {
+      "id": "computer-prestage-enrollment",
+      "question": "We buy Macs through Apple Business Manager and want them enrolled automatically during Setup Assistant. Which Jamf Pro feature do I configure, and where is it documented?",
+      "split": "dev",
+      "tags": ["jamf-pro", "enrollment"],
+      "expectTools": ["jamf_docs_search", "jamf_docs_get_article"],
+      "gold": [
+        {
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Computer_PreStage_Enrollments",
+          "pattern": "jamf-pro-documentation-*/computer_prestage_enrollments"
+        },
+        {
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Automated_Device_Enrollment_for_Computers",
+          "pattern": "jamf-pro-documentation-*/automated_device_enrollment_for_computers"
+        }
+      ]
+    },
+    {
+      "id": "push-certificate-renewal",
+      "question": "Our APNs push certificate for Jamf Pro expires in three weeks. What is the documented renewal procedure, and what happens to enrolled devices if we get it wrong?",
+      "split": "dev",
+      "tags": ["jamf-pro", "certificates"],
+      "expectTools": ["jamf_docs_search", "jamf_docs_get_article"],
+      "gold": [
+        {
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Renewing_the_Push_Certificate",
+          "pattern": "jamf-pro-documentation-*/renewing_the_push_certificate"
+        }
+      ]
+    },
+    {
+      "id": "policy-execution-frequency",
+      "question": "Which execution frequencies can I set on a Jamf Pro policy, and which one runs the policy only once per computer?",
+      "split": "dev",
+      "tags": ["jamf-pro", "policies", "needs-section"],
+      "expectTools": ["jamf_docs_search", "jamf_docs_get_article"],
+      "gold": [
+        {
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Execution_Frequency_for_Policies",
+          "pattern": "jamf-pro-documentation-*/execution_frequency_for_policies"
+        }
+      ]
+    },
+    {
+      "id": "api-role-and-client",
+      "question": "I need a service account for a script that talks to the Jamf Pro API. How do I create the API role and the API client, and where do I get the client secret?",
+      "split": "dev",
+      "tags": ["jamf-pro", "api"],
+      "expectTools": ["jamf_docs_search", "jamf_docs_get_article"],
+      "gold": [
+        {
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Creating_an_API_Client",
+          "pattern": "jamf-pro-documentation-*/creating_an_api_client"
+        },
+        {
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Creating_an_API_Role",
+          "pattern": "jamf-pro-documentation-*/creating_an_api_role"
+        },
+        {
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/API_Roles_and_Clients",
+          "pattern": "jamf-pro-documentation-*/api_roles_and_clients"
+        }
+      ]
+    },
+    {
+      "id": "recurring-checkin-frequency",
+      "question": "How often do managed computers check in with Jamf Pro by default, and where do I change that interval?",
+      "split": "dev",
+      "tags": ["jamf-pro", "computer-management"],
+      "expectTools": ["jamf_docs_search", "jamf_docs_get_article"],
+      "gold": [
+        {
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Configuring_the_Recurring_Check-in_Frequency",
+          "pattern": "jamf-pro-documentation-*/configuring_the_recurring_check-in_frequency"
+        },
+        {
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Recurring_Check-in_Frequency",
+          "pattern": "jamf-pro-documentation-*/recurring_check-in_frequency"
+        }
+      ]
+    },
+    {
+      "id": "file-share-distribution-point",
+      "question": "We host our own SMB share for packages. How do I add it to Jamf Pro as a file share distribution point?",
+      "split": "dev",
+      "tags": ["jamf-pro", "packages"],
+      "expectTools": ["jamf_docs_search", "jamf_docs_get_article"],
+      "gold": [
+        {
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Adding_a_File_Share_Distribution_Point",
+          "pattern": "jamf-pro-documentation-*/adding_a_file_share_distribution_point"
+        }
+      ]
+    },
+    {
+      "id": "extension-attribute-input-types",
+      "question": "What input types can a computer extension attribute in Jamf Pro use, and which of them can be populated by a script?",
+      "split": "dev",
+      "tags": ["jamf-pro", "extension-attributes"],
+      "expectTools": ["jamf_docs_search", "jamf_docs_get_article"],
+      "gold": [
+        {
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Extension_Attribute_Input_Types_macOS",
+          "pattern": "jamf-pro-documentation-*/extension_attribute_input_types_macos"
+        }
+      ]
+    },
+    {
+      "id": "saml-sso-enable",
+      "question": "How do I turn on SAML single sign-on for Jamf Pro administrator logins?",
+      "split": "dev",
+      "tags": ["jamf-pro", "sso"],
+      "expectTools": ["jamf_docs_search", "jamf_docs_get_article"],
+      "gold": [
+        {
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Enabling_Single_Sign-On_in_Jamf_Pro",
+          "pattern": "jamf-pro-documentation-*/enabling_single_sign-on_in_jamf_pro"
+        },
+        {
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/SAML-Based_Single_Sign-On",
+          "pattern": "jamf-pro-documentation-*/saml-based_single_sign-on"
+        }
+      ]
+    },
+    {
+      "id": "patch-management-software-title",
+      "question": "I want Jamf Pro to report which Macs are running an out-of-date version of Google Chrome. How do I configure a patch management software title for it?",
+      "split": "dev",
+      "tags": ["jamf-pro", "patch"],
+      "expectTools": ["jamf_docs_search", "jamf_docs_get_article"],
+      "gold": [
+        {
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Configuring_a_Patch_Management_Software_Title",
+          "pattern": "jamf-pro-documentation-*/configuring_a_patch_management_software_title"
+        }
+      ]
+    },
+    {
+      "id": "laps-enable",
+      "question": "Does Jamf have a local administrator password solution, and how do I switch it on for Jamf Pro?",
+      "split": "dev",
+      "tags": ["jamf-pro", "technical-paper"],
+      "expectTools": ["jamf_docs_search", "jamf_docs_get_article"],
+      "gold": [
+        {
+          "url": "https://learn.jamf.com/r/en-US/technical-paper-laps-current/Enabling_LAPS_in_the_Jamf_Pro_Interface",
+          "pattern": "technical-paper-laps-*/enabling_laps_in_the_jamf_pro_interface"
+        },
+        {
+          "url": "https://learn.jamf.com/r/en-US/technical-paper-laps-current/Local_Administrator_Password_Solution",
+          "pattern": "technical-paper-laps-*/local_administrator_password_solution"
+        }
+      ]
+    },
+    {
+      "id": "connect-password-sync",
+      "question": "With Jamf Connect, how does the local macOS account password stay in sync with the identity provider password when a user changes it in the cloud?",
+      "split": "dev",
+      "tags": ["jamf-connect", "connect-password"],
+      "expectTools": ["jamf_docs_search", "jamf_docs_get_article"],
+      "gold": [
+        {
+          "url": "https://learn.jamf.com/r/en-US/jamf-connect-documentation-current/Password_Syncing_with_Jamf_Connect",
+          "pattern": "jamf-connect-documentation-*/password_syncing_with_jamf_connect"
+        }
+      ]
+    },
+    {
+      "id": "connect-login-window-enable",
+      "question": "How do I make Jamf Connect take over the macOS login window so users sign in with their cloud identity?",
+      "split": "dev",
+      "tags": ["jamf-connect", "connect-login"],
+      "expectTools": ["jamf_docs_search", "jamf_docs_get_article"],
+      "gold": [
+        {
+          "url": "https://learn.jamf.com/r/en-US/jamf-connect-documentation-current/Enabling_the_Jamf_Connect_Login_Window_",
+          "pattern": "jamf-connect-documentation-*/enabling_the_jamf_connect_login_window_",
+          "note": "Jamf's slug really does end in an underscore; the pattern has to keep it"
+        },
+        {
+          "url": "https://learn.jamf.com/r/en-US/jamf-connect-documentation-current/Enabling_and_Disabling_the_Jamf_Connect_Login_Window",
+          "pattern": "jamf-connect-documentation-*/enabling_and_disabling_the_jamf_connect_login_window"
+        },
+        {
+          "url": "https://learn.jamf.com/r/en-US/jamf-connect-documentation-current/macOS_Login_Window_with_Jamf_Connect",
+          "pattern": "jamf-connect-documentation-*/macos_login_window_with_jamf_connect"
+        }
+      ]
+    },
+    {
+      "id": "protect-unified-logging",
+      "question": "Can Jamf Protect forward macOS Unified Logging data somewhere, and how is that configured?",
+      "split": "dev",
+      "tags": ["jamf-protect"],
+      "expectTools": ["jamf_docs_search", "jamf_docs_get_article"],
+      "gold": [
+        {
+          "url": "https://learn.jamf.com/r/en-US/jamf-protect-documentation/Unified_Logging",
+          "pattern": "jamf-protect-documentation/unified_logging"
+        }
+      ]
+    },
+    {
+      "id": "protect-endpoint-threat-prevention",
+      "question": "What does Jamf Protect's endpoint threat prevention actually block on a Mac, and what do I have to deploy for it to work?",
+      "split": "dev",
+      "tags": ["jamf-protect", "security"],
+      "expectTools": ["jamf_docs_search", "jamf_docs_get_article"],
+      "gold": [
+        {
+          "url": "https://learn.jamf.com/r/en-US/jamf-protect-documentation/Threat_Prevention_with_Jamf_Protect",
+          "pattern": "jamf-protect-documentation/threat_prevention_with_jamf_protect"
+        }
+      ]
+    },
+    {
+      "id": "school-shared-ipad-setup",
+      "question": "We run Jamf School and want one iPad cart shared between classes, with each pupil signing in to their own Apple Account. How do I set that up?",
+      "split": "dev",
+      "tags": ["jamf-school", "education"],
+      "expectTools": ["jamf_docs_search", "jamf_docs_get_article"],
+      "gold": [
+        {
+          "url": "https://learn.jamf.com/r/en-US/jamf-school-documentation/Shared_iPad_Setup",
+          "pattern": "jamf-school-documentation/shared_ipad_setup"
+        },
+        {
+          "url": "https://learn.jamf.com/r/en-US/jamf-school-documentation/Configuring_Shared_iPad_Settings",
+          "pattern": "jamf-school-documentation/configuring_shared_ipad_settings"
+        }
+      ]
+    },
+    {
+      "id": "glossary-zero-touch-deployment",
+      "question": "A colleague keeps saying \"zero-touch deployment\". What does Jamf define that term as, exactly?",
+      "split": "dev",
+      "tags": ["glossary"],
+      "expectTools": ["jamf_docs_glossary_lookup"],
+      "gold": [
+        {
+          "url": "https://learn.jamf.com/r/en-US/jamf-technical-glossary/zero_touch_deployment",
+          "pattern": "jamf-technical-glossary/zero_touch_deployment"
+        }
+      ]
+    },
+    {
+      "id": "glossary-user-approved-mdm",
+      "question": "In Jamf's own terminology, what does User Approved MDM mean?",
+      "split": "dev",
+      "tags": ["glossary"],
+      "expectTools": ["jamf_docs_glossary_lookup"],
+      "gold": [
+        {
+          "url": "https://learn.jamf.com/r/en-US/jamf-technical-glossary/User-Approved_MDM",
+          "pattern": "jamf-technical-glossary/user-approved_mdm"
+        }
+      ]
+    },
+    {
+      "id": "release-notes-app-management-status-criterion",
+      "question": "Which Jamf Pro release added the App Management Status smart group criterion, and what can I use it for?",
+      "split": "dev",
+      "tags": ["jamf-pro", "release-notes", "version"],
+      "expectTools": ["jamf_docs_search", "jamf_docs_get_article"],
+      "gold": [
+        {
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-release-notes-11.31.0/Smart_Group_Advanced_Search_Criteria",
+          "pattern": "jamf-pro-release-notes-11.31.0/smart_group_advanced_search_criteria"
+        }
+      ]
+    },
+    {
+      "id": "mobile-device-prestage",
+      "question": "How do I create a PreStage enrollment for iPads in Jamf Pro so they skip most of Setup Assistant?",
+      "split": "heldout",
+      "tags": ["jamf-pro", "enrollment"],
+      "expectTools": ["jamf_docs_search", "jamf_docs_get_article"],
+      "gold": [
+        {
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Mobile_Device_PreStage_Enrollments",
+          "pattern": "jamf-pro-documentation-*/mobile_device_prestage_enrollments"
+        }
+      ]
+    },
+    {
+      "id": "computer-inventory-collection-settings",
+      "question": "Jamf Pro inventory records are missing the data we need for a report. Which inventory items can Jamf Pro collect from computers, and where do I turn more of them on?",
+      "split": "heldout",
+      "tags": ["jamf-pro", "inventory", "needs-section"],
+      "expectTools": ["jamf_docs_search", "jamf_docs_get_article"],
+      "gold": [
+        {
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Computer_Inventory_Collection_Settings",
+          "pattern": "jamf-pro-documentation-*/computer_inventory_collection_settings"
+        }
+      ]
+    },
+    {
+      "id": "volume-purchasing-assignment",
+      "question": "We bought app licences through Apple Business Manager. How do I assign that volume purchased content to devices in Jamf Pro?",
+      "split": "heldout",
+      "tags": ["jamf-pro", "apps"],
+      "expectTools": ["jamf_docs_search", "jamf_docs_get_article"],
+      "gold": [
+        {
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Adding_Content_Associated_with_a_Volume_Assignment",
+          "pattern": "jamf-pro-documentation-*/adding_content_associated_with_a_volume_assignment"
+        }
+      ]
+    },
+    {
+      "id": "managed-software-updates",
+      "question": "What is the supported way to force macOS updates onto managed Macs from Jamf Pro today, and what are the limits?",
+      "split": "heldout",
+      "tags": ["jamf-pro", "needs-section"],
+      "expectTools": ["jamf_docs_search", "jamf_docs_get_article"],
+      "gold": [
+        {
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Managed_Software_Updates",
+          "pattern": "jamf-pro-documentation-*/managed_software_updates"
+        }
+      ]
+    },
+    {
+      "id": "school-automated-device-enrollment-profile",
+      "question": "In Jamf School, how do I create the Automated Device Enrollment profile that new iPads from Apple School Manager will use?",
+      "split": "heldout",
+      "tags": ["jamf-school", "enrollment"],
+      "expectTools": ["jamf_docs_search", "jamf_docs_get_article"],
+      "gold": [
+        {
+          "url": "https://learn.jamf.com/r/en-US/jamf-school-documentation/Creating_an_Automated_Device_Enrollment_Profile",
+          "pattern": "jamf-school-documentation/creating_an_automated_device_enrollment_profile"
+        }
+      ]
+    },
+    {
+      "id": "glossary-supervision-identity",
+      "question": "What is a supervision identity in Jamf's terminology, and how does it differ from supervision itself?",
+      "split": "heldout",
+      "tags": ["glossary"],
+      "expectTools": ["jamf_docs_glossary_lookup"],
+      "gold": [
+        {
+          "url": "https://learn.jamf.com/r/en-US/jamf-technical-glossary/Supervision_Identity",
+          "pattern": "jamf-technical-glossary/supervision_identity"
+        }
+      ]
+    },
+    {
+      "id": "support-kb-secure-token-filevault",
+      "question": "One of our Macs will not enable FileVault because the account has no secure token. Jamf's support knowledge base covers this. What does its article say to do?",
+      "split": "heldout",
+      "tags": ["support-kb", "filevault"],
+      "expectTools": ["jamf_docs_get_toc", "jamf_docs_get_article"],
+      "gold": [
+        {
+          "url": "https://support.jamf.com/en/articles/11584648-grant-secure-token-to-enable-filevault",
+          "pattern": "support.jamf.com/en/articles/11584648-grant-secure-token-to-enable-filevault"
+        }
+      ]
+    },
+    {
+      "id": "support-kb-session-timeouts",
+      "question": "Jamf Pro logs our administrators out too quickly. There is a Jamf support knowledge base article about managing session timeouts; find it and tell me what it changes.",
+      "split": "heldout",
+      "tags": ["support-kb", "jamf-pro"],
+      "expectTools": ["jamf_docs_get_toc", "jamf_docs_get_article"],
+      "gold": [
+        {
+          "url": "https://support.jamf.com/en/articles/15296850-managing-session-timeouts-for-jamf-pro",
+          "pattern": "support.jamf.com/en/articles/15296850-managing-session-timeouts-for-jamf-pro"
+        }
+      ]
+    },
+    {
+      "id": "concepts-byod-user-only",
+      "question": "A contractor's Mac is already enrolled in another organisation's MDM, so we cannot manage it, but the user needs access to one of our internal applications. Jamf Concepts has a BYOD guide for exactly this case. What does it tell us to do, and what does it warn us we are giving up?",
+      "split": "heldout",
+      "tags": ["concepts"],
+      "expectTools": ["jamf_docs_get_toc", "jamf_docs_get_article"],
+      "gold": [
+        {
+          "url": "https://concepts.jamf.com/en/guides/device-trust-identity-and-deployment/byod/user-only-enrollments/",
+          "pattern": "concepts.jamf.com/en/guides/device-trust-identity-and-deployment/byod/user-only-enrollments",
+          "note": "Jamf Trust activated with IdP credentials, narrow Access Policies; warns that Trusted Access efficacy drops for data opened to unmanaged devices. The parent .../byod/ page is a title and nothing else."
+        }
+      ]
+    },
+    {
+      "id": "version-pinned-smart-groups-11-13",
+      "question": "We are still on Jamf Pro 11.13.0 and cannot upgrade yet. Give me the smart groups documentation page for that exact version, not the current one.",
+      "split": "heldout",
+      "tags": ["jamf-pro", "version"],
+      "expectTools": ["jamf_docs_search", "jamf_docs_get_article"],
+      "gold": [
+        {
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-11.13.0/Smart_Groups",
+          "pattern": "jamf-pro-documentation-11.13.0/smart_groups"
+        }
+      ]
+    }
+  ]
+}
