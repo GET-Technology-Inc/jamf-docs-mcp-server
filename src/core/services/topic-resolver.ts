@@ -3,7 +3,8 @@
  *
  * Supports three input formats:
  * 1. Direct IDs: {mapId, contentId} passthrough (from search/TOC results)
- * 2. Legacy bundle URL: /bundle/{bundleId}/page/{page}.html
+ * 2. Legacy bundle URL: /{locale}/bundle/{bundleId}/page/{page}.html, and the
+ *    same path with no locale, which is Jamf's own `legacy_url`
  * 3. FT prettyUrl: /r/{locale}/{product}/{page}
  *
  * A url's page is looked up in its map's topic index (`readOrBuildIndex`).
@@ -81,7 +82,17 @@ export class TopicNotFoundError extends JamfDocsError {
 
 interface ParsedLegacyUrl {
   type: 'legacy';
-  locale: string;
+  /**
+   * The locale the url names, or undefined for one that names none, which
+   * Jamf's legacy addresses do not. Not DEFAULT_LOCALE in their place: a url
+   * that names no locale asks for no language, and what reads this reads it
+   * to say which language was asked for (article-service's `languageNote`,
+   * `labelUrl` and `articleUrlNamesTopic`) or which locale's copy of a topic
+   * a result is (`addressOf` in search-result-versions). Only
+   * {@link TopicResolver.resolveLegacy} needs a locale to look a page up in,
+   * and it is the one the site itself serves such a url from, en-US.
+   */
+  locale: string | undefined;
   bundleId: string;
   pageSlug: string;
 }
@@ -120,14 +131,36 @@ function decodePage(segment: string): string {
 /**
  * Parse a legacy bundle URL:
  * /en-US/bundle/jamf-pro-documentation-current/page/MDM_Profile_Settings.html
+ *
+ * The locale is optional, because Jamf's own legacy address for a topic has
+ * none. `/bundle/technical-articles/page/Setting_Up_a_File_Share_Distribution_Point.html`
+ * is the `legacy_url` metadata of that Technical Articles topic, and live on
+ * 2026-12-07 it answered 302 to `/access?legacy_url=…` and then 303 to
+ * `/r/ZlB_0jgM2084m7JxZgV1KQ/RJZVOK4_1DeUViUi~xjeFQ`, whose map is the en-US
+ * "Technical Articles" — the locale `resolveLegacy` gives it. Jamf writes the
+ * shape into the content it serves, too: the related-links nav of the live
+ * Computer Configuration Profiles topic links a technical-articles page that
+ * way, so this server prints such urls in `relatedArticles` and in the
+ * related links of a formatted article. Until 2026-12-07 it could not then
+ * open one: every one came back "Unrecognized URL format", the url the
+ * `jamf_docs_get_article` Examples name being the only legacy spelling it
+ * read (measured by the eval case file-share-distribution-point).
+ *
+ * A trailing `/` is allowed as `.html` is, neither being part of the page
+ * name. The live site serves neither variant — `…/page/{page}` and
+ * `…/page/{page}.html/` each answered 200 with the reader shell and no
+ * redirect that day, where `…/page/{page}.html` redirects — so this is
+ * tolerance for what a caller hands over, not a Jamf address. `.html` has
+ * been optional since this parser was written; the slash joins it rather
+ * than leaving one spelling of one page working and the other not.
  */
 function parseLegacyUrl(pathname: string): ParsedLegacyUrl | null {
-  const match = /^\/([a-z]{2}-[A-Z]{2})\/bundle\/([^/]+)\/page\/([^/?#]+?)(?:\.html)?$/.exec(pathname);
+  const match = /^(?:\/([a-z]{2}-[A-Z]{2}))?\/bundle\/([^/]+)\/page\/([^/?#]+?)(?:\.html)?\/?$/
+    .exec(pathname);
   if (match === null) {return null;}
   const locale = match[1];
   const bundleId = match[2];
   const pageSlug = match[3];
-  if (locale === undefined || locale === '') {return null;}
   if (bundleId === undefined || bundleId === '') {return null;}
   if (pageSlug === undefined || pageSlug === '') {return null;}
   return {
@@ -399,7 +432,10 @@ export class TopicResolver {
     parsed: ParsedLegacyUrl,
     localeOverride?: LocaleId,
   ): Promise<ResolvedTopic> {
-    const locale = localeOverride ?? toValidLocale(parsed.locale);
+    // A url that names no locale is looked up in the DEFAULT_LOCALE map, which
+    // is where learn.jamf.com serves one from (see {@link parseLegacyUrl}).
+    const locale = localeOverride
+      ?? (parsed.locale !== undefined ? toValidLocale(parsed.locale) : DEFAULT_LOCALE);
 
     const mapId = await this.registry.resolveFromBundleId(parsed.bundleId, locale);
     if (mapId === null) {

@@ -74,14 +74,22 @@ interface Address {
  * `/r/{locale}/{bundle}/{slug}` (a topic's reader address),
  * `/{locale}/bundle/{bundle}/page/{slug}.html` (its legacy address, which
  * learn.jamf.com redirects to the reader address) and `/r/{locale}/{bundle}`
- * (a publication). Jamf's `legacy_url` metadata, `/bundle/{bundle}/page/…`
- * with no locale, is not read: one such path is shared by every locale's
- * copy of a topic.
+ * (a publication).
+ *
+ * A fourth shape has no address here. `parseUrl` reads Jamf's `legacy_url`
+ * metadata, `/bundle/{bundle}/page/…` with no locale, so that
+ * `jamf_docs_get_article` can open one, and reports no locale for it. This
+ * function returns null for that shape rather than filling the locale in:
+ * one such path is shared by every locale's copy of a topic, so keying it as
+ * the locale the article is served in, en-US, would let a ja-JP result be
+ * collapsed into an en-US one as a version of it.
  */
 function addressOf(url: URL): Address | null {
   const topic = parseUrl(url.href);
   if (topic?.type === 'legacy') {
-    return { locale: topic.locale, bundle: topic.bundleId, slug: topic.pageSlug };
+    return topic.locale === undefined
+      ? null
+      : { locale: topic.locale, bundle: topic.bundleId, slug: topic.pageSlug };
   }
   if (topic?.type === 'pretty') {
     return { locale: topic.locale, bundle: topic.productSlug, slug: topic.topicSlug };
