@@ -58,6 +58,22 @@ export function sanitizeMarkdownUrl(url: string): string {
 }
 
 /**
+ * Whether `value` can sit in a url fragment, and in Markdown as it stands.
+ *
+ * The shape every live support.jamf.com heading anchor has (`h_` and ten hex
+ * digits, on all 8 headings of the sampled article, 2026-12-07). What reads
+ * this is a heading anchor, on both sides of the passage pipeline: where one
+ * is collected, so a page cannot put Markdown of its own into a reply through
+ * it, and where a passage publishes its address, which goes out on the
+ * structured channel too and is escaped as Markdown on neither.
+ */
+export function isUrlFragment(value: string): boolean {
+  return URL_FRAGMENT.test(value);
+}
+
+const URL_FRAGMENT = /^[A-Za-z0-9_.:-]{1,64}$/;
+
+/**
  * Extract and sanitize an error message from an unknown thrown value.
  */
 export function getSafeErrorMessage(error: unknown): string {
