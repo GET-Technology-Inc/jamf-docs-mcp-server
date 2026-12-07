@@ -230,6 +230,14 @@ concepts.jamf.com 路徑開頭沒有語系代碼的網址，網站只會回應�
 | `outputMode` | string | 否 | 輸出詳細程度: `"full"` 或 `"compact"`；compact 模式顯示約 500 token 預覽加上段落清單 (預設: `"full"`) |
 | `responseFormat` | string | 否 | 輸出格式: `"markdown"` 或 `"json"` (預設: `"markdown"`) |
 
+`url` 與完整的 `mapId` + `contentId` 都沒提供時會回傳錯誤
+(`Either url or both mapId and contentId must be provided.`)；`url` 不是上述四個網域的
+`https://` 網址，或超過 2,048 個字元時也一樣。指定的位置沒有任何文件時，錯誤會指出是哪一層
+無法解析 — `Topic not found`、`Cannot resolve bundleId`、`Cannot resolve product` 或
+`HTTP 404` — 並附上對應的建議：文章本身回應 404 時，建議用 `jamf_docs_search` 找出目前的
+網址；本伺服器無法解析的網址，則建議用 `jamf_docs_search` 或 `jamf_docs_get_toc` 找到該
+頁面，再以它們提供的 `mapId` 與 `contentId` 取得。
+
 `maxTokens` 涵蓋每一種回應：整篇文章或單一段落、`summaryOnly` 大綱、找不到段落時的回應，以及說明請求如何解析的附註，全部計入 `tokenInfo.tokenCount`。內容超過 `maxTokens` 時會被截斷，並在放得下的範圍內列出剩餘段落及其 token 數。大綱、段落清單或子主題清單被截短時，會註明還有幾項沒列出，`truncated` 也會是 `true`。之後可以用 `section` 參數取得特定段落。
 
 ### jamf_docs_get_toc

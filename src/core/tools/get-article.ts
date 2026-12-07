@@ -190,7 +190,7 @@ function notFoundAdvice(failure: unknown): string {
   return '';
 }
 
-/** Returned when neither addressing form is complete. Quoted in the description. */
+/** Returned when neither addressing form is complete. Quoted in README.md. */
 const MISSING_ADDRESS_MESSAGE = 'Either url or both mapId and contentId must be provided.';
 
 /**

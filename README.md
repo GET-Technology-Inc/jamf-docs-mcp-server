@@ -219,6 +219,17 @@ publishes in English only, so every other `language` gets the en page with a not
 | `outputMode` | `"full"` \| `"compact"` | `"full"` | Detail level; `"compact"` shows a ~500-token preview with available sections list |
 | `responseFormat` | `"markdown"` \| `"json"` | `"markdown"` | Output format |
 
+A call with neither `url` nor the full pair is an error
+(`Either url or both mapId and contentId must be provided.`), as is a `url`
+that is not `https://` on one of the four hosts, or longer than 2,048
+characters. When nothing is published at the address given, the error names
+what could not be resolved — `Topic not found`, `Cannot resolve bundleId`,
+`Cannot resolve product`, or `HTTP 404` — and carries the advice for that
+reason: a 404 for the article itself says to find the current URL with
+`jamf_docs_search`, and a URL this server cannot resolve says to find the page
+with `jamf_docs_search` or `jamf_docs_get_toc` and fetch it by the `mapId` and
+`contentId` they give for it.
+
 `maxTokens` bounds every reply: the article or one section, a `summaryOnly` outline, a missed section's reply, and any note about how the call was resolved, all counted in `tokenInfo.tokenCount`. When content exceeds `maxTokens`, the tool truncates the response and lists the remaining sections with their token counts, as many as fit. An outline or a list of sections or sub-topics cut to fit says how many it left out, and `truncated` is `true`. Use the `section` parameter on a follow-up call to retrieve a specific part.
 
 ### jamf_docs_get_toc
