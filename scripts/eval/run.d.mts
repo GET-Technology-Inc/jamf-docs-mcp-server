@@ -113,10 +113,25 @@ export interface CaseRecord extends CaseScore {
   malformedLines: number;
 }
 
+/** The tool surface one run measured, as `tools/list` published it. */
+export interface ToolSurface {
+  fingerprint: string;
+  totalChars: number;
+  toolCount: number;
+  descriptionChars: number;
+  inputSchemaChars: number;
+  outputSchemaChars: number;
+  tools: { name: string; jsonChars: number }[];
+}
+
 export interface ResultsFile {
   label: string;
   summary: Record<string, Summary>;
   records: CaseRecord[];
+  /** Absent in files written before the harness recorded it. */
+  harness?: { sha: string | null; dirty: boolean | null };
+  /** Absent in files written before the harness recorded it. */
+  toolSurface?: ToolSurface;
 }
 
 export declare function compileGoldPattern(pattern: string): RegExp;
@@ -137,10 +152,21 @@ export declare function formatTable(header: string[], rows: string[][]): string;
 
 export declare function formatSummary(summaries: Record<string, Summary>): string;
 
+export declare function fingerprintToolsList(result: unknown): string;
+
+export declare function describeToolSurface(serverCommand: string): Promise<ToolSurface>;
+
+export declare function describeHarness(): { sha: string | null; dirty: boolean | null };
+
+export declare function compareToolSurfaces(
+  baseline: ResultsFile,
+  candidate: ResultsFile,
+): string;
+
 export declare function compareResults(
   baseline: ResultsFile,
   candidate: ResultsFile,
-): { metrics: string; flips: string };
+): { provenance: string; metrics: string; flips: string };
 
 export declare function buildAgentArgs(input: {
   question: string;

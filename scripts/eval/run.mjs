@@ -43,12 +43,14 @@
  *   node scripts/eval/run.mjs compare eval/results/baseline.json eval/results/trimmed.json
  */
 
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT, resolveServerCommand } from './server-command.mjs';
+import { measureTools, readToolsList } from './tools-size.mjs';
 
 /** The name the MCP server is registered under, and so the tool-name prefix. */
 const SERVER_KEY = 'jamfdocs';
@@ -389,6 +391,78 @@ export function formatSummary(summaries) {
   return formatTable(['metric', ...columns], rows);
 }
 
+// ---------------------------------------------------------------------------
+// What a results file measured
+// ---------------------------------------------------------------------------
+
+/**
+ * A short digest of a `tools/list` response.
+ *
+ * This is the identity of the thing under test. Two results files that differ
+ * only in `--label` are otherwise indistinguishable from two runs of the same
+ * build, and `compare` prints a delta table either way, so a sweep can end in
+ * a number that is pure run-to-run noise presented as an effect.
+ */
+export function fingerprintToolsList(result) {
+  return createHash('sha256').update(JSON.stringify(result)).digest('hex').slice(0, 12);
+}
+
+/**
+ * Start the server under test, and record what tool surface it publishes.
+ *
+ * Run before the trials, so a stale or broken `dist` costs a second rather
+ * than a whole sweep's worth of agent time.
+ */
+export async function describeToolSurface(serverCommand) {
+  const result = await readToolsList(serverCommand);
+  const measured = measureTools(result);
+  return {
+    fingerprint: fingerprintToolsList(result),
+    totalChars: measured.totalChars,
+    toolCount: measured.toolCount,
+    descriptionChars: measured.descriptionChars,
+    inputSchemaChars: measured.inputSchemaChars,
+    outputSchemaChars: measured.outputSchemaChars,
+    // Per tool, only the size: enough to see which description moved between
+    // two files without re-running eval:size against a build that is gone.
+    tools: measured.tools.map(tool => ({ name: tool.name, jsonChars: tool.jsonChars })),
+  };
+}
+
+/** The harness commit a results file was produced by, when git can say. */
+export function describeHarness() {
+  const git = args => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim();
+  try {
+    return { sha: git(['rev-parse', 'HEAD']), dirty: git(['status', '--porcelain']).length > 0 };
+  } catch {
+    return { sha: null, dirty: null };
+  }
+}
+
+/**
+ * Whether two results files measured different tool surfaces.
+ *
+ * The question `compare` exists to answer is "did this tool-surface change
+ * move the numbers", and the one way it can be answered wrongly is by
+ * comparing a build against itself. So this goes above the delta table, and
+ * says plainly when the two arms are the same build or when the files cannot
+ * say.
+ */
+export function compareToolSurfaces(baseline, candidate) {
+  const before = baseline.toolSurface;
+  const after = candidate.toolSurface;
+  if (before === undefined || after === undefined) {
+    return 'WARNING: a results file here carries no tool-surface fingerprint, so nothing '
+      + 'says these two runs measured different builds. Re-run both arms to find out.';
+  }
+  if (before.fingerprint === after.fingerprint) {
+    return `WARNING: both runs measured the same tool surface (${before.fingerprint}, `
+      + `${before.totalChars} chars). Every delta below is run-to-run noise.`;
+  }
+  return `tool surface ${before.fingerprint} (${before.totalChars} chars) -> `
+    + `${after.fingerprint} (${after.totalChars} chars)`;
+}
+
 /**
  * Diff two results files.
  *
@@ -440,6 +514,7 @@ export function compareResults(baseline, candidate) {
   flips.sort((a, b) => a[0].localeCompare(b[0]));
 
   return {
+    provenance: compareToolSurfaces(baseline, candidate),
     metrics: formatTable(['metric', baseline.label, candidate.label, 'delta'], metricRows),
     flips:
       flips.length === 0
@@ -676,6 +751,8 @@ async function main(argv) {
       throw new Error('compare needs two results files');
     }
     const report = compareResults(readJson(baselineFile), readJson(candidateFile));
+    console.log(report.provenance);
+    console.log('');
     console.log(report.metrics);
     console.log('');
     console.log(report.flips);
@@ -706,9 +783,14 @@ async function main(argv) {
     return;
   }
 
+  const toolSurface = await describeToolSurface(options.server);
   console.error(
     `${trials.length} runs (${selected.length} cases x ${options.trials}), ` +
     `concurrency ${options.concurrency}, server: ${options.server}`,
+  );
+  console.error(
+    `tool surface ${toolSurface.fingerprint}: ` +
+    `${toolSurface.toolCount} tools, ${toolSurface.totalChars} chars`,
   );
   const startedAt = new Date();
   let done = 0;
@@ -732,7 +814,13 @@ async function main(argv) {
     // --concurrency rather than with the change under test.
     startedAt: startedAt.toISOString(),
     wallClockMs: Date.now() - startedAt.getTime(),
+    // What was measured, so that two files can be told apart later: the
+    // harness commit that scored the runs, the exact command that served the
+    // tools, and the tool surface itself.
+    harness: describeHarness(),
     server: options.server,
+    serverCommand: resolveServerCommand(options.server),
+    toolSurface,
     cases: options.cases,
     split: options.split,
     trials: options.trials,

@@ -24,6 +24,7 @@ import * as path from 'node:path';
 import {
   buildAgentArgs,
   compareResults,
+  fingerprintToolsList,
   goldMatches,
   scoreCase,
   selectCases,
@@ -32,6 +33,7 @@ import {
   type EvalCase,
   type ResultsFile,
   type RunTrace,
+  type ToolSurface,
 } from '../../../scripts/eval/run.mjs';
 
 const ROOT = path.join(import.meta.dirname, '..', '..', '..');
@@ -300,6 +302,64 @@ describe('compareResults', () => {
       records: [record({ retrieved: true, cited: true })],
     };
     expect(compareResults(file, { ...file, label: 'y' }).flips).toBe('No case changed.');
+  });
+});
+
+describe('compareToolSurfaces', () => {
+  const surface = (fingerprint: string, totalChars: number): ToolSurface => ({
+    fingerprint,
+    totalChars,
+    toolCount: 6,
+    descriptionChars: 24_694,
+    inputSchemaChars: 12_535,
+    outputSchemaChars: 8_735,
+    tools: [{ name: 'jamf_docs_search', jsonChars: 13_842 }],
+  });
+  const file = (label: string, toolSurface?: ToolSurface): ResultsFile => ({
+    label,
+    summary: { all: summarize([record({ retrieved: true, cited: true })]) },
+    records: [record({ retrieved: true, cited: true })],
+    ...(toolSurface === undefined ? {} : { toolSurface }),
+  });
+
+  it('warns when both arms measured the same build, so a delta is only noise', () => {
+    const report = compareResults(
+      file('baseline', surface('abc123abc123', 48_668)),
+      file('trimmed', surface('abc123abc123', 48_668)),
+    );
+    expect(report.provenance).toContain('WARNING');
+    expect(report.provenance).toContain('same tool surface');
+    expect(report.provenance).toContain('abc123abc123');
+  });
+
+  it('warns when a file cannot say what it measured', () => {
+    const report = compareResults(file('old-baseline'), file('trimmed', surface('def456', 41_000)));
+    expect(report.provenance).toContain('WARNING');
+    expect(report.provenance).toContain('no tool-surface fingerprint');
+  });
+
+  it('reports the size of both surfaces when they differ', () => {
+    const report = compareResults(
+      file('baseline', surface('abc123abc123', 48_668)),
+      file('trimmed', surface('def456def456', 41_000)),
+    );
+    expect(report.provenance).not.toContain('WARNING');
+    expect(report.provenance).toContain('48668');
+    expect(report.provenance).toContain('41000');
+  });
+});
+
+describe('fingerprintToolsList', () => {
+  it('changes when a single description character changes', () => {
+    const tools = (description: string): { tools: { name: string; description: string }[] } => ({
+      tools: [{ name: 'jamf_docs_search', description }],
+    });
+    expect(fingerprintToolsList(tools('Search the docs.'))).toBe(
+      fingerprintToolsList(tools('Search the docs.')),
+    );
+    expect(fingerprintToolsList(tools('Search the docs.'))).not.toBe(
+      fingerprintToolsList(tools('Search the docs!')),
+    );
   });
 });
 

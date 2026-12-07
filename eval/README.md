@@ -51,6 +51,24 @@ Useful flags on `eval:run`:
 | `--save-raw <dir>` | | keep each run's raw stream-json |
 | `--dry-run` | | print the commands and stop |
 
+## What a results file says it measured
+
+Before the first agent starts, `eval:run` asks the server under test for its
+tools and stamps the results file with what came back: `toolSurface`, holding a
+`fingerprint` (a digest of the whole `tools/list` response), the total
+character count, and the size of each tool; plus `harness`, the commit that
+scored the runs, and `serverCommand`, the resolved command that served the
+tools.
+
+That stamp is the only thing that distinguishes a baseline from a candidate.
+Two files that differ only in `--label` are otherwise two runs of the same
+build, and a delta table reads the same either way, so `eval:compare` prints
+the comparison of the two surfaces above the metrics and says `WARNING` when
+they are the same build or when a file cannot say.
+
+Measuring the surface first also means a stale `dist` costs a second instead of
+a sweep.
+
 ## Cost
 
 Measured 2026-12-07 on the dev split (20 cases, one trial each, the CLI's
@@ -118,6 +136,11 @@ one flipped case is 5 points.
 
 2026-12-07, dev split, 20 cases, one trial, CLI default model (Opus),
 server at 6.1.1, `tools/list` 48,668 characters.
+
+Read this table as a reference point, not as an arm of a comparison. It was
+taken before the provenance stamp above existed, and in any case the model
+moves under you, so a candidate is measured against a baseline re-run in the
+same sitting.
 
 | metric | value |
 | --- | --- |
