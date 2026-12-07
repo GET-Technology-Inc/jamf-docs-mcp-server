@@ -217,6 +217,7 @@ concepts.jamf.com 路徑開頭沒有語系代碼的網址，網站只會回應�
 | `url` | string | 擇一 | 文章完整 `https://` URL (須來自 `learn.jamf.com`、`docs.jamf.com`、`concepts.jamf.com` 或 `support.jamf.com`，最長 2,048 個字元) |
 | `mapId` | string | 擇一 | Fluid Topics map ID (取自搜尋結果或目錄)，須與 `contentId` 一起提供，可取代 `url` 或與其並用 |
 | `contentId` | string | 擇一 | Fluid Topics content ID (取自搜尋結果或目錄)，須與 `mapId` 一起提供，可取代 `url` 或與其並用 |
+| `query` | string | 否 | 要從這篇文章找答案的問題或關鍵字，最長 200 個字元：回應改為文章中符合的段落 (依原文順序)，並列出未取回的段落標題，而不是從文章開頭截到 `maxTokens`。support.jamf.com 的文章還會附上每個段落自己的 `url#anchor`，可直接連到該段落；learn.jamf.com 與 concepts.jamf.com 不會在子標題上輸出 anchor，因此沒有連結。與 `section` 或 `summaryOnly` 並用時不會生效 (兩者已指定要回傳什麼)，回應的附註會說明 |
 | `section` | string | 否 | 依標題或 ID 擷取特定段落 (例如 `"Prerequisites"`)，最長 200 個字元。找不到符合的標題不算錯誤：回應會列出文章的段落，或說明文章沒有段落，並附上子主題及其網址；learn.jamf.com 頁面上看到的段落大多其實是子主題 |
 | `summaryOnly` | boolean | 否 | 只回傳文章摘要與大綱 (文章有子主題時一併列出)，節省 token (預設: `false`) |
 | `includeRelated` | boolean | 否 | 回應中包含相關文章連結 (預設: `false`) |
@@ -225,7 +226,7 @@ concepts.jamf.com 路徑開頭沒有語系代碼的網址，網站只會回應�
 | `outputMode` | string | 否 | 輸出詳細程度: `"full"` 或 `"compact"`；compact 模式顯示約 500 token 預覽加上段落清單 (預設: `"full"`) |
 | `responseFormat` | string | 否 | 輸出格式: `"markdown"` 或 `"json"` (預設: `"markdown"`) |
 
-`maxTokens` 涵蓋每一種回應：整篇文章或單一段落、`summaryOnly` 大綱、找不到段落時的回應，以及說明請求如何解析的附註，全部計入 `tokenInfo.tokenCount`。內容超過 `maxTokens` 時會被截斷，並在放得下的範圍內列出剩餘段落及其 token 數。大綱、段落清單或子主題清單被截短時，會註明還有幾項沒列出，`truncated` 也會是 `true`。之後可以用 `section` 參數取得特定段落。
+`maxTokens` 涵蓋每一種回應：整篇文章或單一段落、`query` 選出的段落、`summaryOnly` 大綱、找不到段落時的回應，以及說明請求如何解析的附註，全部計入 `tokenInfo.tokenCount`。內容超過 `maxTokens` 時會被截斷，並在放得下的範圍內列出剩餘段落及其 token 數。大綱、段落清單或子主題清單被截短時，會註明還有幾項沒列出，`truncated` 也會是 `true`。之後可以用 `section` 參數取得特定段落。
 
 ### jamf_docs_get_toc
 
@@ -254,6 +255,7 @@ concepts.jamf.com 路徑開頭沒有語系代碼的網址，網站只會回應�
 |------|------|------|------|
 | `urls` | string[] | 是 | Jamf 文件 URL 陣列 (1-10 筆，網域限制同 `jamf_docs_get_article`，每筆最長 2,048 個字元) |
 | `concurrency` | number | 否 | 最大平行請求數 1-5 (預設: 3) |
+| `query` | string | 否 | 要從每篇文章找答案的問題或關鍵字，最長 200 個字元，用法同 `jamf_docs_get_article`：每篇回應改為符合的段落，計入該篇分到的 `maxTokens` |
 | `language` | string | 否 | 文件語系 (預設: 各網址本身的語系)。會覆寫每個網址中的語系。learn.jamf.com 上 Jamf 未以該語系發布的出版品，會回傳 en-US 版本；concepts.jamf.com、support.jamf.com 上沒有該語系版本的頁面，會回傳該網址所指的頁面；兩者皆附註說明，每筆結果的 `contentLocale` 會標明實際回傳的語系 |
 | `maxTokens` | number | 否 | 所有文章的總 token 預算 100-50000 (預設: 5000) |
 | `outputMode` | string | 否 | 每篇文章的輸出詳細程度: `"full"` 或 `"compact"` (預設: `"full"`) |

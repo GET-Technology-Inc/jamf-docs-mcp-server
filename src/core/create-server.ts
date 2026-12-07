@@ -132,6 +132,7 @@ const SERVER_INSTRUCTIONS = `This server provides access to Jamf official docume
 - Use the maxTokens parameter to control response size (default: ${TOKEN_CONFIG.DEFAULT_MAX_TOKENS} unless a tool's own description names a different one, max: ${TOKEN_CONFIG.MAX_TOKENS_LIMIT}).
 - Start with a lower maxTokens value and increase only when more detail is needed.
 - Use summaryOnly: true on jamf_docs_get_article to get an article outline before fetching full content.
+- Pass query on jamf_docs_get_article with the question you are answering to get only the passages that match it, instead of the article's first maxTokens.
 
 ## Product Filtering
 - When the target Jamf product is known, filter by product ID to narrow results: ${PRODUCT_ID_LIST}.
