@@ -367,3 +367,25 @@ describe('server.json documents the environment variables the server reads', () 
     ).toEqual([]);
   });
 });
+
+describe('the READMEs send a reader to the registry entry', () => {
+  /**
+   * The registry serves one page, and it reads the search box from the `q`
+   * query parameter on load (`params.get('q')` in its own ui_index.html),
+   * then calls `/v0.1/servers?search=…` itself. So this is the only URL that
+   * puts a human in front of the entry. A link to the JSON API answers a
+   * click with a JSON body instead.
+   */
+  const entryUrl = `https://registry.modelcontextprotocol.io/?q=${server.name ?? ''}`;
+
+  it.each(ENV_DOCS)('%s links it by the URL that renders a page', doc => {
+    expect(read(doc)).toContain(entryUrl);
+  });
+
+  it.each(ENV_DOCS)('%s links no registry API path, which serves JSON to a reader', doc => {
+    const apiLinks = [...read(doc).matchAll(
+      /https:\/\/registry\.modelcontextprotocol\.io\/v[\d.]+\S*/g,
+    )].map(m => m[0]);
+    expect(apiLinks).toEqual([]);
+  });
+});

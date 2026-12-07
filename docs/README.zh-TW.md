@@ -13,6 +13,11 @@
 
 ## 安裝
 
+本伺服器已登錄在[官方 MCP Registry](https://registry.modelcontextprotocol.io)，
+名稱為 `io.github.GET-Technology-Inc/jamf-docs-mcp-server`，因此有提供伺服器清單的
+客戶端可以直接從那裡安裝。每次釋出都會重新發佈這筆登錄，它描述的就是本節所說的同一個
+npm 套件；發佈的內容來自專案根目錄的 `server.json`。
+
 `@modelcontextprotocol/server` 是 **peer dependency**，而 CLI 在啟動時就會載入它
 (`dist/index.js` → `@modelcontextprotocol/server/stdio`)。若安裝樹中沒有它，程式會
 立刻以 `ERR_MODULE_NOT_FOUND` 結束——安裝本身是成功的，問題只在實際執行時才浮現。
@@ -522,3 +527,4 @@ MIT - Copyright (c) 2025 GET Technology Inc.
 
 - [Jamf Documentation](https://learn.jamf.com)
 - [MCP Specification](https://spec.modelcontextprotocol.io/)
+- [本伺服器在 MCP Registry 的登錄](https://registry.modelcontextprotocol.io/?q=io.github.GET-Technology-Inc/jamf-docs-mcp-server)
