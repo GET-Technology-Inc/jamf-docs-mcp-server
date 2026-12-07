@@ -17,21 +17,55 @@ Thank you for your interest in contributing! This document provides guidelines f
 # Build the project
 npm run build
 
-# Run tests
+# Run the unit tests — fast, and the only tier that needs no network
+npm run test:unit
+
+# Run unit -> integration -> e2e
 npm test
 
-# Run tests with coverage
+# Run unit -> integration -> contract -> e2e
+npm run test:all
+
+# Run unit tests with coverage
 npm run test:coverage
 
 # Lint code
 npm run lint
 
-# Type check
+# Type check (src, then the app-ui and test projects CI also checks)
 npm run typecheck
+npm run typecheck:app-ui
+npm run typecheck:test
 
 # Test with MCP Inspector
 npm run test:inspector
 ```
+
+Note two things about the tiers above `test:unit`:
+
+- `test:integration`, `test:contract` and `test:e2e` run with
+  `ALLOW_LIVE_REQUESTS=1` and hit live upstreams, so they are slow and they can
+  go red because upstream changed rather than because you did. The integration
+  and e2e tiers reach learn.jamf.com; the contract tier covers three sources,
+  learn.jamf.com, support.jamf.com and concepts.jamf.com, one suite each.
+- The integration and e2e tiers have suites that spawn `dist/index.js`, so run
+  `npm run build` before them. A stale `dist/` fails with assertions that read
+  like product bugs. The contract tier spawns nothing and drives HTTP
+  in-process.
+
+What CI does with them, on a pull request against `main`:
+
+- The two `Test (Node …)` legs are the only checks that gate the merge. The
+  24.x leg runs the three type checks, the lint, the build and the unit tier;
+  the 26.x leg runs the build and the unit tier with coverage, plus the
+  advisory audit and licence check.
+- `Integration Test` is a job of its own, pull requests only, and it never
+  blocks a merge.
+- The contract tier runs out of band in `upstream-contract.yml`, on a Monday
+  cron and on demand, and opens or comments on an `upstream-drift` issue when
+  it fails. It is deliberately not a merge gate, so a contract break surfaces
+  as that issue rather than on your PR.
+- No workflow runs `test:e2e`. Run it locally when you touch what it covers.
 
 ## Code Style
 
@@ -43,7 +77,9 @@ npm run test:inspector
 ## Pull Request Process
 
 1. Ensure all tests pass: `npm test`
-2. Ensure type checking passes: `npm run typecheck`
+2. Ensure type checking passes: `npm run typecheck`, `npm run typecheck:app-ui`
+   and `npm run typecheck:test` — CI runs all three, and the last two catch what
+   `tsconfig.json` alone does not cover
 3. Ensure code is linted: `npm run lint`
 4. Update documentation if needed
 5. Create a pull request with a clear description
@@ -129,10 +165,19 @@ how to recover a version that was tagged but never reached npm.
 
 When adding a new tool:
 
-1. Create the tool file in `src/tools/`
-2. Define Zod schema in `src/schemas/`
-3. Register the tool in `src/tools/index.ts`
-4. Add tests in `test/`
+1. Create the tool file in `src/core/tools/`, exporting one
+   `registerXxxTool(server, ctx)` function
+2. Define the input schema in `src/core/schemas/index.ts` and the output schema
+   in `src/core/schemas/output.ts`. Every tool here declares an `outputSchema`,
+   and the SDK rejects a successful result that carries no matching
+   `structuredContent`
+3. Register the tool in `src/core/create-server.ts`: add its name to
+   `TOOL_ORDER` and its `name → registerXxxTool` entry to `TOOL_REGISTRY`.
+   There is no `src/core/tools/index.ts`. `TOOL_ORDER` is what fixes the
+   `tools/list` order, which protocol revision 2026-07-28 asks servers to keep
+   stable; the registry is keyed by a type derived from it, so missing or extra
+   entries are compile errors
+4. Add tests in `test/unit/tools/`
 5. Update README.md with usage examples
 
 ## Reporting Issues
