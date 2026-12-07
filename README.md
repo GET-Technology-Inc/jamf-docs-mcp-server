@@ -117,6 +117,12 @@ Once configured, just ask your AI assistant:
 
 ## Available Tools
 
+This section is the reference for the tool surface. Each tool's own MCP
+`description` is kept to what an assistant needs in order to choose it and call
+it, because every byte of `tools/list` is sent before a question is asked; the
+parameters, their bounds and the reply shape are published in the
+`inputSchema` and `outputSchema` beside it, and spelled out here.
+
 | Tool | Description |
 |------|-------------|
 | `jamf_docs_list_products` | List all supported products, topics, and document type filters |

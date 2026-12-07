@@ -254,16 +254,15 @@ describe('a glossary that was read keeps today\'s replies', () => {
 });
 
 describe('the description says which reply is which', () => {
-  it('lists a failed read under Errors and "No glossary entries found" as not an error', async () => {
+  // One sentence each, since that is the whole of what a client decides on:
+  // whether the glossary answered. The message, the hosts behind it and the
+  // shape of a partial reply are in the error the tool returns, which the
+  // tests above read, in GlossaryLookupOutputSchema, and in README.md.
+  it('tells a failed read from a read that found nothing', async () => {
     const { tools } = await client.listTools();
     const description = tools.find(t => t.name === 'jamf_docs_glossary_lookup')?.description ?? '';
-    const errors = description.slice(description.indexOf('Errors:'), description.indexOf('Note: "No glossary'));
-    const returns = description.slice(description.indexOf('Returns:'), description.indexOf('Examples:'));
 
-    expect(errors).toContain('Glossary lookup for "<term>" failed');
-    expect(errors).toContain('(isError)');
-    expect(errors).not.toContain('No glossary entries found');
-    expect(description).toContain('Note: "No glossary entries found" is not an error.');
-    expect(returns).toContain('"incomplete"');
+    expect(description).toContain('"No glossary entries found" is not an error');
+    expect(description).toContain('A glossary that could not be read is an error (isError)');
   });
 });

@@ -213,13 +213,15 @@ describe('a product filter that could not be applied is still reported', () => {
   });
 });
 
-describe('the description documents the JSON no-results body', () => {
-  it('lists suggestions in the JSON shape', async () => {
+describe('the description documents the no-results reply', () => {
+  // It says there are queries to try instead, which is what a client does
+  // next. Where they sit in each channel was a JSON shape in the description
+  // until 2026-12-07; SearchOutputSchema publishes it, README.md explains it,
+  // and the tests above read it off the replies themselves.
+  it('says a no-results reply carries queries to try instead', async () => {
     const { ctx } = searchUpstream();
     const { description } = await callSearch(ctx, { query: 'xqzvbnmplk' });
 
-    const shape = description.slice(description.indexOf('For JSON format:'), description.indexOf('For Markdown format:'));
-    expect(shape).toContain('"suggestions"?: [string]');
-    expect(description).toContain('in JSON that is "total": 0');
+    expect(description).toContain('the reply carries queries to try instead');
   });
 });

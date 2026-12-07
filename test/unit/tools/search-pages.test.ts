@@ -273,22 +273,17 @@ describe('more pages than `page` accepts', () => {
 });
 
 describe('the description', () => {
-  it('says how pages are cut, and what truncatedResult is', async () => {
+  // What a caller cannot work out from a reply, and so has to be told before
+  // it pages: that the page a result lands on depends on `limit` and
+  // `maxTokens`, so a next-page call that changes either skips or repeats
+  // results. The notes and `truncatedResult` a reply may carry were listed
+  // here as a JSON shape as well; they are published by SearchOutputSchema
+  // and documented in README.md, and the reply carries them in full.
+  it('says how pages are cut, so that paging holds limit and maxTokens still', async () => {
     const { ctx } = searchUpstream();
     const { description } = await callSearch(ctx, { query: 'enrollment' });
     expect(description).toContain('A page holds up to limit results, as many as fit maxTokens');
-    expect(description).toContain('"truncatedResult"?: { "title": string, "estimatedTokens": number }');
+    expect(description).toContain('hold limit and maxTokens still while paging');
     expect(description).not.toContain('Use a smaller `limit`');
-  });
-
-  it('lists in the JSON shape the notes a JSON reply can carry, paginationNote among them', async () => {
-    // The Note on paging says paginationNote says what reaches the rest; the
-    // JSON shape listed none of the notes until 2026-09-28.
-    const { ctx } = searchUpstream();
-    const { description } = await callSearch(ctx, { query: 'enrollment' });
-    const shape = description.slice(description.indexOf('For JSON format:'), description.indexOf('For Markdown format:'));
-    for (const note of ['filterRelaxation', 'queryNote', 'versionNote', 'paginationNote', 'relevanceNote', 'localeNote']) {
-      expect(shape).toMatch(new RegExp(`^ {4}"${note}"\\?: `, 'm'));
-    }
   });
 });

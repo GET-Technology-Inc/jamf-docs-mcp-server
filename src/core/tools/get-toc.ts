@@ -10,7 +10,7 @@ import { GetTocInputSchema, type GetTocInput } from '../schemas/index.js';
 import { reportProgress } from '../utils/progress.js';
 import { TocOutputSchema } from '../schemas/output.js';
 import type { ProductId, LocaleId } from '../constants.js';
-import { ResponseFormat, OutputMode, JAMF_PRODUCTS, PRODUCT_ID_LIST, TOKEN_CONFIG, PAGINATION_CONFIG, DEFAULT_LOCALE, CONTENT_LIMITS } from '../constants.js';
+import { ResponseFormat, OutputMode, JAMF_PRODUCTS, TOKEN_CONFIG, PAGINATION_CONFIG, DEFAULT_LOCALE } from '../constants.js';
 import type { ToolResult, TocResponse, TocEntry, TocTruncatedEntry, PaginationInfo, TokenInfo, FetchTocOptions, FetchTocResult } from '../types.js';
 import { fetchTableOfContents, type TocSource } from '../services/toc-service.js';
 import { fetchStaticToc } from '../services/sitemap-service.js';
@@ -300,96 +300,15 @@ const TOOL_NAME = 'jamf_docs_get_toc';
  * said to read "any URL above" with it. It reads one now, as the list of the
  * collection's articles, so the footer holds and the Note says so.
  */
-const TOOL_DESCRIPTION = `Get the table of contents for Jamf documentation.
+const TOOL_DESCRIPTION = `Browse the table of contents of one Jamf product, or of one Jamf publication - release notes, technical papers, courses, evaluation and configuration guides live on the publication axis rather than the product one.
 
-Browse the navigation structure of either a Jamf product or any single Jamf
-publication - release notes, technical papers, courses, evaluation guides and
-configuration guides all live on the publication axis rather than the product
-one. Exactly one of \`product\` and \`publication\` is required.
+Exactly one of \`product\` and \`publication\` is required; jamf_docs_list_products lists the ids of both. Use this to see what a product documents, or to find an article whose wording is hard to guess. To answer a question, search with jamf_docs_search first.
 
-Args:
-  - product (string): Product ID - one of: ${PRODUCT_ID_LIST}
-  - publication (string): Bundle family id of any single publication, e.g.
-    "technical-paper-laps" or "jamf-pro-release-notes". Call
-    jamf_docs_list_products for the available ids
-  - version (string, optional): Specific version (e.g., "11.13.0") or "current" (defaults to latest), at most ${CONTENT_LIMITS.MAX_VERSION_LENGTH} characters
-  - language (string, optional): Documentation language/locale (default: ${DEFAULT_LOCALE}). A product or
-    publication Jamf does not publish in it is served as its ${DEFAULT_LOCALE} edition, and localeNote says so
-  - page (number, optional): Page number for pagination 1-${PAGINATION_CONFIG.MAX_PAGE} (default: ${PAGINATION_CONFIG.DEFAULT_PAGE})
-  - maxTokens (number, optional): Maximum tokens in response ${TOKEN_CONFIG.MIN_TOKENS}-${TOKEN_CONFIG.MAX_TOKENS_LIMIT} (default: ${TOKEN_CONFIG.DEFAULT_MAX_TOKENS})
-  - outputMode ('full' | 'compact'): Output detail level (default: 'full'). Use 'compact' for flat list without nested children
-  - responseFormat ('markdown' | 'json'): Output format (default: 'markdown')
+A page holds up to ${PAGINATION_CONFIG.DEFAULT_PAGE_SIZE} top-level entries, each with everything under it, as many as fit maxTokens, so hold maxTokens still while paging.
 
-Returns:
-  For JSON format:
-  {
-    "product": string,
-    "version": string,
-    "mapId": string,   // absent for a concepts.jamf.com or support.jamf.com TOC,
-                       // and when a TOC provider names no map
-    "toc": [...],      // each entry: title, url, and contentId when from a map
-    "tokenInfo": {
-      "tokenCount": number,
-      "truncated": boolean,
-      "maxTokens": number
-    },
-    "pagination": {
-      "page": number,
-      "pageSize": number,
-      "totalPages": number,
-      "totalItems": number,
-      "hasNext": boolean,
-      "hasPrev": boolean
-    },
-    "truncatedEntry"?: {  // only on a page cut to fit; see the Note
-      "title": string,
-      "shownEntries": number,
-      "totalEntries": number,
-      "estimatedTokens": number
-    }
-  }
+The reply's mapId and an entry's contentId are the pair jamf_docs_get_article fetches by; responseFormat="json" and structuredContent carry both, full markdown the mapId only, compact markdown neither. A concepts.jamf.com or support.jamf.com TOC has neither: it names no map, and its entries carry only title, url and children. Read any of its entries by url with jamf_docs_get_article; a support.jamf.com subcollection's url is its collection page, which reads as the list of its articles.
 
-  For Markdown format:
-  A hierarchical list of documentation topics with pagination and token info.
-
-Examples:
-  - Browse Jamf Pro documentation: product="jamf-pro"
-  - Get page 2 of TOC: product="jamf-pro", page=2
-  - Limit response size: product="jamf-pro", maxTokens=2000
-
-Errors:
-  - "Invalid option: expected one of ..." (an input validation error) if product is not a known product ID
-  - 'Version "<version>" not found', followed by the available versions, if that version is not published
-
-Note: Use this to discover what topics are available before searching
-or retrieving specific articles. Large TOCs are paginated by top-level
-entry: a page holds up to 10 of them, each with everything under it, as many
-as fit maxTokens, and the next page starts at the first that did not fit.
-Every top-level entry is on exactly one page, but which page depends on
-maxTokens, so keep maxTokens the same while paging; the markdown footer names
-it beside the next page when it is not the default. A top-level entry larger
-than maxTokens on its own is alone on its page, cut to the entries under it
-that fit; only that page has tokenInfo.truncated, and
-truncatedEntry.estimatedTokens is what the whole entry costs. If maxTokens
-makes more pages than page accepts (${PAGINATION_CONFIG.MAX_PAGE}), page ${PAGINATION_CONFIG.MAX_PAGE} offers no next
-page and paginationNote names a maxTokens that reaches the rest.
-The response-level mapId and an entry's contentId together form the pair
-jamf_docs_get_article accepts for a direct fetch. Full markdown shows the
-mapId only, and compact markdown shows neither; use responseFormat="json" (or
-read structuredContent) for both. A concepts.jamf.com or support.jamf.com TOC
-has neither: it names no map, and its entries carry only title, url and
-children. Read any of its entries by url with jamf_docs_get_article; a
-support.jamf.com subcollection's url is its collection page, which reads as
-the list of its articles.
-structuredContent also carries what to send back for the next page:
-productId (or publicationId), version, language (when one was asked for) and
-maxTokens. The JSON text has no id or language, and has the budget as
-tokenInfo.maxTokens.
-structuredContent.entries is the TOC flattened in document order and always
-carries every descendant; each entry's depth (0 for top level) is what
-restores the nesting. The markdown is not the same view: outputMode="full"
-shows that nesting as indentation, while outputMode="compact" lists only the
-top-level entries and shows no nesting at all.`;
+structuredContent.entries is the whole tree flattened in document order, each entry with the depth that restores the nesting. outputMode="full" markdown shows that nesting as indentation; outputMode="compact" lists the top-level entries only.`;
 
 /**
  * Determine the version transparency note if a specific version was requested.

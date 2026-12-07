@@ -366,10 +366,12 @@ describe('the tool description', () => {
     const prose = await description();
 
     expect(prose).not.toContain('could not be resolved');
+    // The pair, and which TOC has it. The JSON shape that said the same by
+    // annotating `"mapId": string` is gone: TocOutputSchema publishes the
+    // fields, README.md explains them.
     expect(prose).toContain(
-      '"mapId": string, // absent for a concepts.jamf.com or support.jamf.com TOC, // and when a TOC provider names no map',
+      "The reply's mapId and an entry's contentId are the pair jamf_docs_get_article fetches by",
     );
-    expect(prose).toContain('"toc": [...], // each entry: title, url, and contentId when from a map');
   });
 
   it('says which markdown shows the mapId, and what an entry of a TOC with no map carries', async () => {
@@ -377,7 +379,7 @@ describe('the tool description', () => {
 
     // Compact markdown shows neither half, as the Fluid Topics tests above check.
     expect(prose).not.toContain('Markdown output shows the mapId only');
-    expect(prose).toContain('Full markdown shows the mapId only, and compact markdown shows neither;');
+    expect(prose).toContain('full markdown the mapId only, compact markdown neither');
     // That any of its entries is read by url, a support.jamf.com
     // subcollection's too, is checked in get-article-support-collection.test.ts.
     expect(prose).toContain(

@@ -171,6 +171,11 @@ npx @modelcontextprotocol/inspector npx -y @get-technology-inc/jamf-docs-mcp-ser
 
 ## 提供的工具
 
+本節是工具介面的完整參考。每個工具的 MCP `description` 只保留助理「選用」與
+「呼叫」所需的內容，因為 `tools/list` 的每個字元都會在使用者提問之前送給模型；
+參數、邊界值與回傳結構由同一筆資料中的 `inputSchema`、`outputSchema` 發佈，
+並在本節詳述。
+
 ### jamf_docs_search
 
 搜尋 Jamf 文件中符合查詢條件的文章。
