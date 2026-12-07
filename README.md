@@ -205,6 +205,7 @@ publishes in English only, so every other `language` gets the en page with a not
 | `url` | string | — | Full `https://` URL on `learn.jamf.com`, `docs.jamf.com`, `concepts.jamf.com` or `support.jamf.com`, at most 2,048 characters |
 | `mapId` | string | — | Fluid Topics map ID (from search results or the TOC). Use with `contentId`, instead of `url` or alongside it |
 | `contentId` | string | — | Fluid Topics content ID (from search results or the TOC). Use with `mapId`, instead of `url` or alongside it |
+| `query` | string (at most 200 chars) | — | A question or keywords to answer from this article: the reply is the passages that match it, in document order, plus the titles of the sections they did not come from — instead of the article from its start down to `maxTokens`. On a support.jamf.com article each passage also carries its own `url#anchor`, which lands on that section; learn.jamf.com and concepts.jamf.com render no sub-heading anchors, so passages from them carry none. No effect alongside `section` or `summaryOnly`, which already name what to return; the reply's note says so |
 | `section` | string (at most 200 chars) | — | Extract only a named section (e.g., `"Prerequisites"`). A section that matches no heading is not an error: the reply lists the article's sections, or says it has none, and lists its sub-topics with their URLs — on learn.jamf.com, what a page shows as sections are mostly sub-topics |
 | `summaryOnly` | boolean | `false` | Return only article outline, and the article's sub-topics when it has any — token-efficient way to preview before fetching full content |
 | `includeRelated` | boolean | `false` | Include links to related articles |
@@ -213,7 +214,7 @@ publishes in English only, so every other `language` gets the en page with a not
 | `outputMode` | `"full"` \| `"compact"` | `"full"` | Detail level; `"compact"` shows a ~500-token preview with available sections list |
 | `responseFormat` | `"markdown"` \| `"json"` | `"markdown"` | Output format |
 
-`maxTokens` bounds every reply: the article or one section, a `summaryOnly` outline, a missed section's reply, and any note about how the call was resolved, all counted in `tokenInfo.tokenCount`. When content exceeds `maxTokens`, the tool truncates the response and lists the remaining sections with their token counts, as many as fit. An outline or a list of sections or sub-topics cut to fit says how many it left out, and `truncated` is `true`. Use the `section` parameter on a follow-up call to retrieve a specific part.
+`maxTokens` bounds every reply: the article or one section, the passages a `query` matched, a `summaryOnly` outline, a missed section's reply, and any note about how the call was resolved, all counted in `tokenInfo.tokenCount`. When content exceeds `maxTokens`, the tool truncates the response and lists the remaining sections with their token counts, as many as fit. An outline or a list of sections or sub-topics cut to fit says how many it left out, and `truncated` is `true`. Use the `section` parameter on a follow-up call to retrieve a specific part.
 
 ### jamf_docs_get_toc
 
@@ -244,6 +245,7 @@ Fetches multiple documentation articles in a single call. Each URL is fetched co
 |-----------|------|---------|-------------|
 | `urls` | string[] (1–10) | required | Array of Jamf documentation URLs (same hosts as `jamf_docs_get_article`), each at most 2,048 characters |
 | `concurrency` | number (1–5) | `3` | Maximum parallel requests |
+| `query` | string (at most 200 chars) | — | A question or keywords to answer from each article, as on `jamf_docs_get_article`: each reply is the passages that match it instead of the article's start, within its share of `maxTokens` |
 | `language` | string | locale in each URL | Documentation language/locale. Overrides the locale in each URL. A learn.jamf.com publication Jamf does not publish in it is served in en-US, and a concepts.jamf.com or support.jamf.com page with no edition in it as its URL names it, both with a note; each result's `contentLocale` says which language was served |
 | `maxTokens` | number (100–50000) | `5000` | Total token budget across all articles |
 | `outputMode` | `"full"` \| `"compact"` | `"full"` | Detail level per article |
