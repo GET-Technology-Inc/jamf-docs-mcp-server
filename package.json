@@ -24,6 +24,7 @@
     "test:coverage": "vitest run test/unit --coverage",
     "test:inspector": "npx @modelcontextprotocol/inspector node dist/index.js",
     "eval:size": "node scripts/eval/tools-size.mjs --pretty",
+    "eval:cases": "node scripts/eval/check-cases.mjs",
     "lint": "eslint 'src/**/*.ts' 'test/**/*.ts' 'app-ui/**/*.ts' 'scripts/**/*.mjs'",
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf dist",
