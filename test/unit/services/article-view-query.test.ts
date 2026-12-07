@@ -99,6 +99,89 @@ describe('a query picks the passages that answer it', () => {
   });
 });
 
+describe('what the reply tells the caller to do about the passages it left out', () => {
+  /**
+   * Twelve sections, every one of which matches the query: the shape where
+   * `MAX_PASSAGES`, and not `maxTokens`, is what bounds the reply.
+   */
+  const FILLER = 'filler words here '.repeat(60);
+  const EVERY_SECTION_MATCHES = Array.from(
+    { length: 12 },
+    (_, at) => `## Section ${at}\n\nsmart groups policies profiles detail ${at} ${FILLER}`,
+  ).join('\n\n');
+  const MATCHES_ALL = 'smart groups policies profiles';
+
+  it('does not offer a larger maxTokens when a larger one answers the same', () => {
+    const whole = view({ query: MATCHES_ALL }, 50_000, EVERY_SECTION_MATCHES);
+
+    for (const maxTokens of [1_000, 5_000, 20_000]) {
+      const result = view({ query: MATCHES_ALL }, maxTokens, EVERY_SECTION_MATCHES);
+
+      expect(result.content, `maxTokens ${maxTokens}`).toBe(whole.content);
+      expect(result.content).toMatch(/9 more passages of this article not shown/);
+      expect(result.content).not.toContain('raise `maxTokens`');
+    }
+  });
+
+  it('names dropping the query, the one remedy that always returns the rest', () => {
+    const result = view({ query: MATCHES_ALL }, 5_000, EVERY_SECTION_MATCHES);
+
+    expect(result.content).toContain('Fetch one whole section with `section`');
+    expect(result.content).toContain('fetch the article without `query`');
+  });
+
+  it('offers a larger maxTokens only where a larger one returns more', () => {
+    const shapes = [
+      { content: EVERY_SECTION_MATCHES, query: MATCHES_ALL },
+      { content: ARTICLE, query: 'unsupported macOS version' },
+      { content: ARTICLE, query: 'benchmark compliance macOS requirements administrators' },
+    ];
+    let offered = 0;
+
+    for (const { content, query } of shapes) {
+      const whole = view({ query }, 50_000, content).content;
+      for (const maxTokens of [120, 300, 1_000, 5_000]) {
+        const result = view({ query }, maxTokens, content);
+        if (result.content.includes('raise `maxTokens`')) {
+          offered++;
+          // Advice that cannot work costs a tool call for the reply in hand.
+          expect(result.content, `maxTokens ${maxTokens}`).not.toBe(whole);
+        }
+      }
+    }
+
+    // Not a test that passes because nothing ever offers it.
+    expect(offered).toBeGreaterThan(0);
+  });
+
+  it('lists a section it showed only part of, so `section` can get the rest', () => {
+    // One section larger than three passages: the reply shows three of them
+    // and the rest of that same section is what `section` would fetch.
+    const paragraphs = Array.from(
+      { length: 500 },
+      (_, at) => `alpha paragraph ${at} filevault escrow key detail ${at}`,
+    ).join('\n\n');
+    const split = `## Alpha\n\n${paragraphs}\n\n## Beta\n\nbeta body`;
+
+    const result = view({ query: 'filevault escrow key' }, 5_000, split);
+
+    expect(result.passages?.map(passage => passage.title)).toEqual(['Alpha', 'Alpha', 'Alpha']);
+    expect(result.content).toContain('- Alpha *(partly shown above)*');
+    expect(result.content).toContain('- Beta\n');
+    expect(result.content).toContain('Fetch one whole section with `section`');
+  });
+
+  it('lists the section of a passage it had to cut', () => {
+    const long = `## Alpha\n\n${'filevault escrow key recovery detail '.repeat(200)}\n\n## Beta\n\nbeta body`;
+
+    const result = view({ query: 'filevault escrow key' }, 300, long);
+
+    expect(result.tokenInfo.truncated).toBe(true);
+    expect(result.content).toContain('- Alpha *(partly shown above)*');
+    expect(result.content).toContain('raise `maxTokens`');
+  });
+});
+
 describe('a query that matches nothing', () => {
   it('still answers with the article, and says the query did not match', () => {
     const result = view({ query: 'FileVault recovery key escrow' });
@@ -153,6 +236,20 @@ describe('a passage of a source that renders heading anchors', () => {
   it('has no address where the source renders none', () => {
     const result = view({ query: 'unsupported macOS version' });
 
+    expect(result.passages?.[0]?.url).toBeUndefined();
+    expect(result.content).not.toContain('Section link');
+  });
+
+  it('publishes nothing an anchor could not put in a fragment, on either channel', () => {
+    // The structured channel carries `url` as it stands, with no markdown
+    // escaping between it and the client, so the anchor is held to what can
+    // sit in a fragment where both channels read it.
+    const result = view({
+      query: 'unsupported macOS version',
+      anchors: { 'Known Issues': 'x) [evil](http://e.com' },
+    });
+
+    expect(result.passages?.[0]?.title).toBe('Known Issues');
     expect(result.passages?.[0]?.url).toBeUndefined();
     expect(result.content).not.toContain('Section link');
   });

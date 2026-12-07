@@ -19,7 +19,7 @@ import { canonicalStaticUrl, type StaticDocSource } from '../constants/sources.j
 import type { ServerContext } from '../types/context.js';
 import { JamfDocsError, JamfDocsErrorCode, type FetchTocOptions, type FetchTocResult, type TocEntry } from '../types.js';
 import { DEFAULT_LOCALE, PAGINATION_CONFIG, TOKEN_CONFIG } from '../constants.js';
-import { listedTitle, sanitizeMarkdownText, sanitizeMarkdownUrl } from '../utils/sanitize.js';
+import { isUrlFragment, listedTitle, sanitizeMarkdownText, sanitizeMarkdownUrl } from '../utils/sanitize.js';
 import { parseHeadingLine } from './tokenizer.js';
 
 // ─── __NEXT_DATA__ ──────────────────────────────────────────────
@@ -425,14 +425,6 @@ export function renderBlocks(blocks: IntercomBlock[], depth = 0): string {
 }
 
 /**
- * What can sit in a url fragment and in Markdown: the shape every live
- * `idAttribute` has (`h_` and ten hex digits, all 8 headings of the sampled
- * article on 2026-12-07). Anything else is not used, so that a page cannot
- * put Markdown of its own into a reply through an anchor.
- */
-const ANCHOR = /^[A-Za-z0-9_.:-]{1,64}$/;
-
-/**
  * The anchor each of an article's headings has on the page, by the heading's
  * title as the reply's own outline titles it.
  *
@@ -482,7 +474,7 @@ export function headingAnchors(blocks: IntercomBlock[]): Record<string, string> 
 function anchoredHeading(block: IntercomBlock): { title: string; anchor: string } | undefined {
   const prefix = HEADING_PREFIX[block.type ?? ''];
   const anchor = block.idAttribute;
-  if (prefix === undefined || anchor === undefined || !ANCHOR.test(anchor)) {
+  if (prefix === undefined || anchor === undefined || !isUrlFragment(anchor)) {
     return undefined;
   }
   const title = parseHeadingLine(`${prefix} ${inlineText(block.text ?? '')}`)?.title;

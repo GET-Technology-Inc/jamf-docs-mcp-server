@@ -888,6 +888,23 @@ describe('formatArticleCompact()', () => {
       expect(output).not.toContain('Available Sections');
     });
 
+    it('should leave the list to a query reply, which names its own sections', () => {
+      // Arrange — a `query` reply already lists the sections its passages did
+      // not come from. Printing this list under it is the same list twice,
+      // which is the duplicate full mode keeps out (get-article.ts).
+      const article = makeArticle({
+        content: makeLongContent(),
+        sections: makeSections(3),
+        passages: [{ title: 'Section 2', sectionId: 'section-1', tokenCount: 120 }],
+      });
+
+      // Act
+      const output = formatArticleCompact(article);
+
+      // Assert
+      expect(output).not.toContain('Available Sections');
+    });
+
     it('should not make compact output longer than full output for a short article', () => {
       // Arrange — regression: the unconditional sections list made compact
       // *bigger* than full whenever the body was short enough to send whole.

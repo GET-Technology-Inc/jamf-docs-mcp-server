@@ -17,8 +17,14 @@ import {
   titleMatchesSection,
 } from './tokenizer.js';
 import { TOKEN_CONFIG } from '../constants.js';
-import { sanitizeMarkdownText, sanitizeMarkdownUrl } from '../utils/sanitize.js';
-import { PASSAGE_MAX_TOKENS, selectPassages, splitPassages, type Passage } from './article-passages.js';
+import { isUrlFragment, sanitizeMarkdownText, sanitizeMarkdownUrl } from '../utils/sanitize.js';
+import {
+  PASSAGE_MAX_TOKENS,
+  selectPassages,
+  splitPassages,
+  type Passage,
+  type PassageSelection,
+} from './article-passages.js';
 import type {
   ArticleNavigation,
   ArticleNavigationLink,
@@ -266,13 +272,12 @@ function formatPassages(
     return { content: reply.content, truncated: reply.truncated, passages: [] };
   }
 
-  const shown = new Set(selection.chosen.map(passage => passage.heading?.id));
-  const others = allSections.filter(section => !shown.has(section.id));
+  const others = otherSections(allSections, passages, selection);
   const reply = composeWithinBudget([
     fixedBlock(header),
     fixedBlock(renderPassages(selection.chosen, base.url, anchors)),
     otherSectionsBlock(others),
-    moreBlock(selection.omitted, others.length > 0),
+    moreBlock(selection.omitted, others.length > 0, selection.budgetLimited),
   ], budget);
 
   return {
@@ -322,29 +327,99 @@ function renderPassages(
   return `${rendered}\n\n`;
 }
 
-/** The sections no chosen passage came from, for a follow-up `section` call. */
-function otherSectionsBlock(others: ArticleSection[]): Block {
+/** A section the reply did not show whole, and whether part of it is above. */
+interface OtherSection {
+  title: string;
+  /** Whether a passage of this section is in the reply already. */
+  partly: boolean;
+}
+
+/**
+ * The sections the reply did not show whole, for a follow-up `section` call.
+ *
+ * A section the splitter broke into several passages, one of which is shown,
+ * belongs in this list too, marked: the rest of it is in no passage above,
+ * and this list is where the reply says what `section` would get. Until
+ * 2026-12-07 any section with a passage in the reply was left out of it, so a
+ * reply could advise "fetch one whole section with `section`" while naming
+ * every section except the one that advice was about. The single passage of a
+ * cut reply shows part of its section, so that section is listed as well.
+ */
+function otherSections(
+  allSections: ArticleSection[],
+  passages: Passage[],
+  selection: PassageSelection,
+): OtherSection[] {
+  const inArticle = countBySection(passages);
+  const inReply = countBySection(selection.chosen);
+  // A cut passage shows part of its section while covering none of it, so it
+  // marks that section partly shown and still leaves it to be fetched.
+  const shownWhole = selection.cut ? new Map<string, number>() : inReply;
+  return allSections
+    // A section the splitter counted under no id this outline has — which
+    // takes the two disagreeing — is listed, as it was before any passage of
+    // it could be shown.
+    .filter(section => (shownWhole.get(section.id) ?? 0) < (inArticle.get(section.id) ?? 1))
+    .map(section => ({ title: section.title, partly: (inReply.get(section.id) ?? 0) > 0 }));
+}
+
+/** How many of `passages` sit under each section, by the section's id. */
+function countBySection(passages: Passage[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const passage of passages) {
+    const id = passage.heading?.id;
+    if (id !== undefined) {
+      counts.set(id, (counts.get(id) ?? 0) + 1);
+    }
+  }
+  return counts;
+}
+
+/** {@link otherSections} as the reply's own list. */
+function otherSectionsBlock(others: OtherSection[]): Block {
   if (others.length === 0) {
     return fixedBlock('');
   }
   return listBlock({
     headers: ['\n---\n**Other sections:**\n'],
-    items: others.map(section => `- ${sanitizeMarkdownText(section.title)}\n`),
+    items: others.map(section => `- ${sanitizeMarkdownText(section.title)}`
+      + `${section.partly ? ' *(partly shown above)*' : ''}\n`),
     more: omitted => (omitted > 0 ? `*...and ${omitted} more, ${NOT_LISTED}.*\n` : ''),
     minimal: `\n**Other sections (${others.length}):** ${NOT_LISTED}.\n`,
   });
 }
 
-/** What is left of the article, and how to ask for it. */
-function moreBlock(omitted: number, listed: boolean): Block {
+/**
+ * What is left of the article, and the ways of asking for it that work.
+ *
+ * `maxTokens` is named only when the budget is what held a passage back
+ * ({@link PassageSelection.budgetLimited}). With `MAX_PASSAGES` or the
+ * relevance floor as the limiter, a larger budget answers with the identical
+ * reply, and a caller that follows the advice has spent a tool call for the
+ * text already in its hands: measured on a 12-section article every section
+ * of which matched the query, `maxTokens` of 1,000, 5,000, 20,000 and 50,000
+ * each answered byte for byte the same three passages, under a line advising
+ * a larger one.
+ * Dropping `query` is named in every case, because it is the one remedy that
+ * always returns the rest of the article; until 2026-12-07 the branch for an
+ * article with headings was the only one that left it out.
+ */
+function moreBlock(omitted: number, listed: boolean, budgetLimited: boolean): Block {
   if (omitted === 0) {
     return fixedBlock('');
   }
   const passages = `${omitted} more passage${omitted === 1 ? '' : 's'} of this article`;
-  const how = listed
-    ? 'Fetch one whole section with `section`, or raise `maxTokens`.'
-    : 'Raise `maxTokens`, or fetch the article without `query`.';
-  return optionalBlock(`\n*${passages} not shown. ${how}*\n`);
+  const alternatives = [
+    ...(listed ? ['fetch one whole section with `section`'] : []),
+    ...(budgetLimited ? ['raise `maxTokens`'] : []),
+  ];
+  const how = capitalise(joinOr(alternatives, 'fetch the article without `query`'));
+  return optionalBlock(`\n*${passages} not shown. ${how}.*\n`);
+}
+
+/** "a", "a, or b", "a, b, or c": each of `before`, then `last`. */
+function joinOr(before: string[], last: string): string {
+  return before.length === 0 ? last : `${before.join(', ')}, or ${last}`;
 }
 
 /** One chosen passage on the structured channel. */
@@ -366,6 +441,13 @@ function describePassage(
  * The passage's own address: the article's, with its heading's anchor. Absent
  * where the source renders no anchor for that heading, which is every
  * learn.jamf.com topic and every concepts.jamf.com page.
+ *
+ * The anchor is held to what can sit in a fragment here, where both channels
+ * read it, and not only on the markdown one: `url` goes out on the structured
+ * channel as it is written, with no markdown escaping between it and the
+ * client. The source that sets `anchors` today checks the same thing on the
+ * way in ({@link isUrlFragment}), so this changes no reply; it is what keeps
+ * the next source that sets them from having to.
  */
 function passageUrl(
   passage: Passage,
@@ -377,7 +459,7 @@ function passageUrl(
     return undefined;
   }
   const anchor = anchors[title];
-  if (anchor === undefined || anchor === '') {
+  if (anchor === undefined || !isUrlFragment(anchor)) {
     return undefined;
   }
   return `${url.split('#')[0] ?? url}#${anchor}`;

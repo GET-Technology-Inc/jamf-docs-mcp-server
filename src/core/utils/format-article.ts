@@ -257,13 +257,29 @@ function truncateContentForPreview(content: string, maxTokens: number): string {
 }
 
 /**
+ * The sections a compact preview lists, which is none of them when the body
+ * it previews is a `query` reply.
+ *
+ * That reply names the sections its passages did not come from, in its own
+ * words and with what it left out marked, so this list under it is the same
+ * list twice — the duplicate `formatArticle` keeps out of full mode
+ * (get-article.ts). Previewing the reply to ~500 tokens can cut its own list
+ * off, and the answer to that is a bigger budget or `outputMode: 'full'`, not
+ * a second list the preview was not charged for.
+ */
+function compactSections(article: FetchArticleResult): ArticleSection[] {
+  return article.passages === undefined ? article.sections : [];
+}
+
+/**
  * Shown when the preview withheld content, so the AI knows what it can fetch.
  *
  * Emitting it unconditionally made compact output *longer* than full output for
  * any article short enough to be sent whole — there was nothing left to fetch,
  * so the list was pure overhead on top of an identical body.
  */
-function formatCompactSectionsList(sections: ArticleSection[]): string {
+function formatCompactSectionsList(article: FetchArticleResult): string {
+  const sections = compactSections(article);
   if (sections.length === 0) {
     return '';
   }
@@ -298,7 +314,7 @@ export function buildCompactArticleView(article: FetchArticleResult): ArticleCon
   let preview = truncateContentForPreview(article.content, COMPACT_PREVIEW_TOKENS);
 
   if (preview.length < article.content.length) {
-    const listTokens = estimateTokens(formatCompactSectionsList(article.sections));
+    const listTokens = estimateTokens(formatCompactSectionsList(article));
     const contentBudget = Math.max(
       COMPACT_PREVIEW_TOKENS - listTokens,
       COMPACT_MIN_CONTENT_TOKENS
@@ -360,7 +376,7 @@ export function formatArticleCompact(
     markdown += '\n\n*[Showing preview. '
       + 'Use outputMode="full" for complete content, '
       + 'or section="<name>" for specific section.]*';
-    markdown += formatCompactSectionsList(article.sections);
+    markdown += formatCompactSectionsList(article);
   }
 
   markdown += formatCompactFooter(article.url, view);

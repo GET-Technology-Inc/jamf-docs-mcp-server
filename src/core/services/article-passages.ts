@@ -277,6 +277,25 @@ export interface PassageSelection {
   cut: boolean;
   /** How many passages of the article are not shown, matching or not. */
   omitted: number;
+  /**
+   * Whether `budget` is what held a passage back, so that a larger
+   * `maxTokens` returns more of this article.
+   *
+   * False when {@link MAX_PASSAGES} or the {@link MIN_SCORE_SHARE} floor is
+   * the limiter, and then no budget changes the reply: the only thing that
+   * returns more is `section`, or the article without `query`. What reads
+   * this is the line that tells the caller what to do next
+   * (`moreBlock` in article-view.ts), and advice that cannot work costs a
+   * tool call for a reply identical to the one in hand.
+   *
+   * Conservative in one direction, which that line's wording allows for: a
+   * `budget` under twice {@link PASSAGE_MAX_TOKENS} also makes the splitter's
+   * passages smaller (see `formatPassages`), so a larger one can return
+   * longer passages without any passage having been held back. That is not
+   * counted here, so this is never true of a reply a larger budget leaves
+   * unchanged.
+   */
+  budgetLimited: boolean;
 }
 
 /**
@@ -300,12 +319,16 @@ export function selectPassages(
   const ranked = rankPassages(passages, query).filter(match => match.score > 0);
   const best = ranked[0];
   if (best === undefined) {
-    return { chosen: [], cut: false, omitted: passages.length };
+    return { chosen: [], cut: false, omitted: passages.length, budgetLimited: false };
   }
 
   const relevant = ranked.filter(match => match.score >= best.score * MIN_SCORE_SHARE);
   const chosen: Passage[] = [];
   let used = 0;
+  // A relevant passage passed over for lack of room while a slot was still
+  // free is what makes `budget` the limiter: give the call a larger one and
+  // that passage is in the reply.
+  let heldBack = false;
   for (const match of relevant) {
     if (chosen.length === limit) {
       break;
@@ -313,6 +336,8 @@ export function selectPassages(
     if (used + match.passage.tokenCount <= budget) {
       chosen.push(match.passage);
       used += match.passage.tokenCount;
+    } else {
+      heldBack = true;
     }
   }
 
@@ -328,5 +353,10 @@ export function selectPassages(
   }
 
   chosen.sort((a, b) => a.index - b.index);
-  return { chosen, cut, omitted: passages.length - chosen.length };
+  return {
+    chosen,
+    cut,
+    omitted: passages.length - chosen.length,
+    budgetLimited: heldBack || cut,
+  };
 }
