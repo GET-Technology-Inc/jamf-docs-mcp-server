@@ -119,21 +119,18 @@ describe('jamf_docs_glossary_lookup', () => {
       expect(text).not.toMatch(/product/i);
     });
 
-    it('is described as accepted but not filtering, with no product field returned', async () => {
+    it('is described as accepted but not filtering, and no example passes one', async () => {
       // The description promised "Filter by product ID", a `"product": string`
       // on every entry, and an example passing product="jamf-pro". The live
       // glossary has nothing to filter by and no entry ever carried the field.
+      // The warning now lives on the parameter alone: the description's Args
+      // block, which repeated it, is gone with the rest of that copy.
       const { tools } = await client.listTools();
       const tool = tools.find((t) => t.name === 'jamf_docs_glossary_lookup');
       const description = tool?.description ?? '';
-      const returns = description.slice(description.indexOf('Returns:'), description.indexOf('Examples:'));
-      const productArg = description.split('\n').find((line) => /^\s*-\s*product\s*\(/.test(line));
       const productSchema = tool?.inputSchema.properties?.product as { description?: string } | undefined;
 
-      expect(returns).toContain('"entries"');
-      expect(returns).not.toContain('"product"');
       expect(description).not.toContain('product="');
-      expect(productArg).toContain('does not filter');
       expect(productSchema?.description).toContain('does not filter');
     });
   });

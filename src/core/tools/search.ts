@@ -9,7 +9,7 @@ import { appToolMeta } from '../apps/index.js';
 import { SearchInputSchema, type SearchInput } from '../schemas/index.js';
 import { SearchOutputSchema, type SearchStructuredOutput } from '../schemas/output.js';
 import type { ProductId, TopicId, DocTypeId, LocaleId } from '../constants.js';
-import { ResponseFormat, OutputMode, JAMF_PRODUCTS, JAMF_TOPICS, COMMON_TOPIC_IDS, TOPIC_IDS, TOKEN_CONFIG, CONTENT_LIMITS, PAGINATION_CONFIG, DEFAULT_LOCALE } from '../constants.js';
+import { ResponseFormat, OutputMode, JAMF_PRODUCTS, JAMF_TOPICS, TOKEN_CONFIG, CONTENT_LIMITS, DEFAULT_LOCALE } from '../constants.js';
 import type {
   ToolResult,
   SearchResponse,
@@ -351,13 +351,14 @@ function formatSearchResultsAsMarkdown(view: SearchPageView): string {
 
 const TOOL_NAME = 'jamf_docs_search';
 
-// Topic hint derived from COMMON_TOPIC_IDS — see constants/topics.ts. Keeping
-// this dynamic prevents the description from drifting away from the enum.
-const TOPIC_HINT = `Filter by topic. Common: ${COMMON_TOPIC_IDS.join(', ')}. See jamf_docs_list_products for the full list of ${TOPIC_IDS.length} topic IDs.`;
-
 /**
  * Worked examples surfaced in TOOL_DESCRIPTION to nudge LLMs toward
  * (query + filter) combinations that maximise recall.
+ *
+ * Four of them, one per flagship product: they are here to show the shape of a
+ * filtered call, and the fifth reader learns nothing the first four did not
+ * teach. Ten of them, with a tenth demonstrating `page`, cost 900 characters
+ * of every request that this server answers.
  *
  * Typing `product` as `ProductId` and `topic` as `TopicId` makes the compiler
  * reject any ID that does not exist in JAMF_PRODUCTS / JAMF_TOPICS. The
@@ -371,21 +372,13 @@ interface SearchExample {
   query: string;
   product?: ProductId;
   topic?: TopicId;
-  /** Optional page (used for the pagination demo) */
-  page?: number;
 }
 
 export const SEARCH_EXAMPLES: readonly SearchExample[] = [
-  { label: 'Configure SSO with Okta in Jamf Connect', query: 'SSO Okta', product: 'jamf-connect', topic: 'sso' },
-  { label: 'Set up FileVault encryption', query: 'FileVault encryption', product: 'jamf-pro', topic: 'filevault' },
-  { label: 'Patch macOS apps', query: 'patch policy', product: 'jamf-pro', topic: 'patch' },
-  { label: 'Smart group criteria', query: 'smart group criteria', product: 'jamf-pro', topic: 'reports' },
   { label: 'Automated Device Enrollment workflow', query: 'ADE prestage', product: 'jamf-pro', topic: 'enrollment' },
+  { label: 'Configure SSO with Okta in Jamf Connect', query: 'SSO Okta', product: 'jamf-connect', topic: 'sso' },
   { label: 'Shared iPad in a classroom', query: 'shared iPad classroom', product: 'jamf-school', topic: 'education' },
   { label: 'Jamf Protect custom analytic', query: 'custom analytic', product: 'jamf-protect', topic: 'protect-analytics' },
-  { label: 'Jamf Pro REST API authentication', query: 'API role bearer token', product: 'jamf-pro', topic: 'api' },
-  { label: 'Extension attribute scripts', query: 'extension attribute script', product: 'jamf-pro', topic: 'extension-attributes' },
-  { label: 'Paginate through results', query: 'policy', page: 2 },
 ];
 
 function formatSearchExample(ex: SearchExample): string {
@@ -396,169 +389,41 @@ function formatSearchExample(ex: SearchExample): string {
   if (ex.topic !== undefined) {
     parts.push(`topic="${ex.topic}"`);
   }
-  if (ex.page !== undefined) {
-    parts.push(`page=${ex.page}`);
-  }
   return `  - "${ex.label}" → ${parts.join(', ')}`;
 }
 
 const EXAMPLES_BLOCK = SEARCH_EXAMPLES.map(formatSearchExample).join('\n');
 
 /**
- * The `version` example is one learn.jamf.com serves. The two it replaced, both
- * from the initial release, did not work: VersionSchema rejects "10.x", and
- * "11.5.0" passes the schema but finds nothing, because Jamf Pro documentation
- * is published for 11.13.0 through 11.32.0 only. Live on 2026-09-24,
- * `query: "policy"` returned 0 results with 11.5.0 and 50 with 11.13.0. The
- * schema's own `.describe()` was fixed in #246; this copy was missed, and
- * `language` never had a bullet. The "Invalid product ID" error listed here is
- * the handler's, which the schema's enum pre-empts: a client sees the SDK's
- * "Invalid option: expected one of".
+ * What the tool is for, how to choose it over its siblings, and the handful of
+ * facts about a reply that a caller has to act on.
  *
- * `otherSources` joined the JSON shape on 2026-09-26, when the JSON text began
- * to carry it. The comment on it is the caveat the markdown prints under the
- * same matches (see renderOtherSources): the JSON reply's relevanceNote
- * speaks of "Results", and these are not ranked with them.
+ * Not a copy of the schemas beside it. The parameters, their bounds and their
+ * defaults are published in the same `tools/list` entry by
+ * `SearchInputSchema`, and the structured reply by `SearchOutputSchema`;
+ * README.md's "Available Tools" holds the full reference, including the shape
+ * of the `responseFormat: "json"` body. Repeating any of it here is a tax on
+ * every request to the server, and the copy drifted from the schema whenever a
+ * bound moved (#199, #246).
  *
- * "No results found" is listed as a note, not an error, because it never was
- * one: `isError` was always unset. Until 2026-09-28 it was also the reply to a
- * search that failed, so a client concluded the documentation had nothing on a
- * query that was never checked; a failed search is now the error above it, as
- * the glossary's failed read is (#324). `suggestions` joined the JSON shape
- * the same day, when a no-results reply's JSON text became JSON.
- *
- * Also until 2026-09-28, a page was `limit` results cut to `maxTokens`
- * afterwards, and the results the cut dropped were on no page (see
- * `paginateSearchResults`). The Note on paging and `truncatedResult` in the
- * JSON shape describe the pages that replaced them. That Note sends the reader
- * to `paginationNote`, which the JSON shape did not list, so the notes a JSON
- * reply can carry were listed the same day; each was already sent.
- *
- * `query` took 2-200 characters until 2026-09-28. One Chinese, Japanese or
- * Korean character is now enough, since one Han character can be a word (see
- * SearchInputSchema); the bullet says so, as the schema's description does.
- * The same day, `localeNote` began to be set in en-US too, for a query with
- * words in a script the documentation searched is not written in (see
- * `noResultsLocaleNote`), and its comment says so. Thai is such a script
- * since 2026-09-28 as well, when a Thai query began to be sent to th-TH, and
- * the comment names it.
- *
- * The Note on `external` is from 2026-09-28 too. Until then the Jamf Training
- * Catalog courses that Jamf's search ranks among the documentation were
- * dropped without a word (see transformDocumentEntry in search-service.ts),
- * so every result was a page `jamf_docs_get_article` could read, by its pair
- * or its URL, as the Note before it says; that Note now names the exception.
- * `docType: "training"` has returned the courses since then too, as a filter
- * on Jamf's "Training Content" does (see trainingContentFilters).
- *
- * `queryNote` joined the JSON shape on 2026-09-28, when the search began to
- * send 「」, 『』, ｢｣ and « » as straight quotes, and to search a phrase in
- * them again as loose words when no page has it (see resolveSearchResults).
+ * What stays is what a client cannot read off a schema: which sibling to reach
+ * for, that `limit` and `maxTokens` have to be held still while paging, that a
+ * mapId + contentId pair fetches an article directly, that an `external`
+ * result is not a page of the documentation, and that no results is an answer
+ * rather than a failure.
  */
-export const TOOL_DESCRIPTION = `Search Jamf documentation for articles matching your query.
+export const TOOL_DESCRIPTION = `Search Jamf product documentation for articles matching a query, across every Jamf product.
 
-This tool searches across all Jamf product documentation including Jamf Pro,
-Jamf School, Jamf Connect, Jamf Protect, Jamf Now, Jamf Safe Internet, and more.
-Results include article titles, snippets, and direct links.
+Start here for any documentation question, then read a result with jamf_docs_get_article. Use jamf_docs_get_toc instead to browse one product's structure, and jamf_docs_glossary_lookup for what a Jamf term means.
 
-Args:
-  - query (string, required): Search keywords (2-200 characters, or one Chinese, Japanese or Korean character)
-  - product (string, optional): Filter by product ID (use jamf_docs_list_products to see all)
-  - topic (string, optional): ${TOPIC_HINT}
-  - docType (string, optional): Filter by document type: documentation, release-notes, training, solution-guide, glossary, getting-started
-  - version (string, optional): Filter by version (e.g., "11.13.0") or "current", at most ${CONTENT_LIMITS.MAX_VERSION_LENGTH} characters
-  - language (string, optional): Documentation language/locale (default: ${DEFAULT_LOCALE})
-  - limit (number, optional): Maximum results per page 1-${CONTENT_LIMITS.MAX_SEARCH_RESULTS} (default: ${CONTENT_LIMITS.DEFAULT_SEARCH_RESULTS})
-  - page (number, optional): Page number for pagination 1-${PAGINATION_CONFIG.MAX_PAGE} (default: ${PAGINATION_CONFIG.DEFAULT_PAGE})
-  - maxTokens (number, optional): Maximum tokens in response ${TOKEN_CONFIG.MIN_TOKENS}-${TOKEN_CONFIG.MAX_TOKENS_LIMIT} (default: ${TOKEN_CONFIG.DEFAULT_MAX_TOKENS})
-  - outputMode ('full' | 'compact'): Output detail level (default: 'full'). Use 'compact' for brief, token-efficient output
-  - responseFormat ('markdown' | 'json'): Output format (default: 'markdown')
-
-Returns:
-  For JSON format:
-  {
-    "total": number,
-    "query": string,
-    "results": [...],
-    "tokenInfo": {
-      "tokenCount": number,
-      "truncated": boolean,
-      "maxTokens": number
-    },
-    "pagination": {
-      "page": number,
-      "pageSize": number,
-      "totalPages": number,
-      "totalItems": number,
-      "hasNext": boolean,
-      "hasPrev": boolean
-    },
-    // Set when a filter matched nothing and was removed, or could not be applied.
-    "filterRelaxation"?: { "removed": [string], "original": { "<filter>": string }, "message": string },
-    // Set when a result is at a version other than the one asked for.
-    "versionNote"?: string,
-    // Set when no page has a phrase the query quotes in 「」, 『』, ｢｣ or « » as written:
-    // the query was searched again with those marks read as no quotes, and "results" are
-    // what that found. Also set, with no results, when that found nothing either.
-    "queryNote"?: string,
-    // Set when page was past the last page, and the last is shown instead, or when
-    // limit and maxTokens make more pages than page accepts: it then says what
-    // reaches the rest.
-    "paginationNote"?: string,
-    // How "results" are ordered, and by whom. Absent when "results" is empty.
-    "relevanceNote"?: string,
-    // Pages outside the product documentation, matched on title and ranked
-    // separately from "results", which carry no score to rank them against.
-    // Omitted when none matched.
-    "otherSources"?: [{ "title": string, "url": string, "source": string }],
-    // Queries to try instead, when "results" is empty.
-    "suggestions"?: [string],
-    // When "results" is empty and language is not ${DEFAULT_LOCALE}, as not all documentation is
-    // in it, or the query has Chinese, Japanese, Korean or Thai words and the documentation in
-    // language is not written in them: which documentation to search instead, and how.
-    "localeNote"?: string,
-    // Only on a page that is one result cut to fit; see the Note on paging.
-    "truncatedResult"?: { "title": string, "estimatedTokens": number }
-  }
-
-  For Markdown format:
-  A formatted list of search results with pagination and token info.
-
-Examples (common query → recommended filters):
+Narrow a query with the product and topic filters to find the right page:
 ${EXAMPLES_BLOCK}
 
-Errors:
-  - "Search for "<query>" failed: ..." (isError) if the search could not be completed:
-    learn.jamf.com could not be reached, timed out or answered with an error, or a configured
-    search backend failed. This is not a "no results": the search did not complete, so the reply
-    cannot say whether anything matches. The message says whether trying again may help. Pages
-    outside the product documentation that did match follow it, in a second text block.
-  - "Invalid option: expected one of ..." (an input validation error) if product, topic, docType or language is not one of the values the input schema lists
+Most results carry a mapId + contentId pair; pass both to jamf_docs_get_article to fetch that article without resolving its URL. A result with "external": true is not a page of the documentation but one Jamf's search ranks beside it, such as a Jamf Training Catalog course: it has no pair and jamf_docs_get_article cannot read it, so open its url in a browser. An unfiltered search returns it, and so does docType "training"; any other docType, or a specific version, leaves it out.
 
-Note: "No results found" is not an error. It means the search ran and nothing in the product
-documentation matched; in JSON that is "total": 0, with "suggestions" and any "otherSources".
+A page holds up to limit results, as many as fit maxTokens, and the next page starts at the first that did not fit, so hold limit and maxTokens still while paging.
 
-Note: Results are ranked by relevance. Use filters and pagination to navigate large result sets.
-A page holds up to limit results, as many as fit maxTokens, and the next page starts at the
-first that did not fit. Every result is on exactly one page, but which page depends on limit
-and maxTokens, so keep both the same while paging; the markdown footer names them beside the
-next page when they are not the default, and structuredContent carries limit and maxTokens.
-A result larger than maxTokens on its own is alone on its page with its snippet cut to fit;
-only that page has tokenInfo.truncated, and truncatedResult.estimatedTokens is what the whole
-result costs. If limit and maxTokens make more pages than page accepts (${PAGINATION_CONFIG.MAX_PAGE}), page ${PAGINATION_CONFIG.MAX_PAGE}
-offers no next page and paginationNote says what reaches the rest.
-Most results carry a mapId + contentId pair; pass both to jamf_docs_get_article
-to fetch that article directly instead of resolving its URL. The pair is omitted
-when a result comes from a source that does not resolve one — fall back to the
-URL in that case, unless the result is external (see the next Note).
-
-Note: A result with "external": true is not a page of the documentation but one
-Jamf's search lists beside it, such as a course in the Jamf Training Catalog
-(trainingcatalog.jamf.com), at the rank the search gave it. jamf_docs_get_article
-cannot read it: open its url in a browser. It has no mapId + contentId pair. Jamf
-classifies a Training Catalog course as training content, so its docType is
-"training" and docType "training" returns it; any other docType, or a specific
-version, leaves it out.`;
+"No results found" is not an error: the search ran, nothing in the documentation matched, and the reply carries queries to try instead, or advice to change the query when its own words find nothing. A search that could not run is an error (isError) that says so, and whether trying again may help.`;
 
 /**
  * The filters a result set was produced under.

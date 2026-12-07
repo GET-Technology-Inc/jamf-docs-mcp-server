@@ -722,22 +722,18 @@ describe('a MapsProvider\'s reason, as a reply quotes it', () => {
 
 // ── Descriptions ────────────────────────────────────────────────────────────
 
-describe('the descriptions name a configured maps provider beside learn.jamf.com', () => {
-  it('jamf_docs_glossary_lookup lists a failed maps provider under Errors', async () => {
-    const text = await description('jamf_docs_glossary_lookup');
-    const errors = text.slice(text.indexOf('Errors:'), text.indexOf('Note: "No glossary')).replace(/\s+/g, ' ');
-
-    expect(errors).toContain('a configured maps provider failed');
-    expect(errors).toContain('The message says whether trying again may help.');
-  });
-
-  it('jamf_docs_list_products says maps-registry is the maps list, from learn.jamf.com or a maps provider', async () => {
+describe('the descriptions leave the attribution to the reply that makes it', () => {
+  // Both tools used to spell out in their description which source
+  // "maps-registry" is and that a provider can be the one that failed. Every
+  // reply above says it in words, in the message beside `incomplete` or in
+  // the error itself, where it can name the provider that actually failed —
+  // which a fixed sentence cannot. README.md holds the written account. What
+  // the descriptions still owe a client is that a short catalogue may not be
+  // the whole one.
+  it('jamf_docs_list_products says a source that could not be read is named in "incomplete"', async () => {
     const text = (await description('jamf_docs_list_products')).replace(/\s+/g, ' ');
 
-    expect(text).toContain(
-      '"maps-registry" is the list of documentation maps, from learn.jamf.com or a configured maps provider,',
-    );
-    expect(text).toContain('The message says whether trying again may help.');
+    expect(text).toContain('A source that could not be read is named in "incomplete"');
     expect(text).not.toContain('This may be temporary');
   });
 });

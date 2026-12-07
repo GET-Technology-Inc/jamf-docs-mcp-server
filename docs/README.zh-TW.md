@@ -171,6 +171,11 @@ npx @modelcontextprotocol/inspector npx -y @get-technology-inc/jamf-docs-mcp-ser
 
 ## 提供的工具
 
+本節是工具介面的完整參考。每個工具的 MCP `description` 只保留助理「選用」與
+「呼叫」所需的內容，因為 `tools/list` 的每個字元都會在使用者提問之前送給模型；
+參數、邊界值與回傳結構由同一筆資料中的 `inputSchema`、`outputSchema` 發佈，
+並在本節詳述。
+
 ### jamf_docs_search
 
 搜尋 Jamf 文件中符合查詢條件的文章。
@@ -225,6 +230,14 @@ concepts.jamf.com 路徑開頭沒有語系代碼的網址，網站只會回應�
 | `outputMode` | string | 否 | 輸出詳細程度: `"full"` 或 `"compact"`；compact 模式顯示約 500 token 預覽加上段落清單 (預設: `"full"`) |
 | `responseFormat` | string | 否 | 輸出格式: `"markdown"` 或 `"json"` (預設: `"markdown"`) |
 
+`url` 與完整的 `mapId` + `contentId` 都沒提供時會回傳錯誤
+(`Either url or both mapId and contentId must be provided.`)；`url` 不是上述四個網域的
+`https://` 網址，或超過 2,048 個字元時也一樣。指定的位置沒有任何文件時，錯誤會指出是哪一層
+無法解析 — `Topic not found`、`Cannot resolve bundleId`、`Cannot resolve product` 或
+`HTTP 404` — 並附上對應的建議：文章本身回應 404 時，建議用 `jamf_docs_search` 找出目前的
+網址；本伺服器無法解析的網址，則建議用 `jamf_docs_search` 或 `jamf_docs_get_toc` 找到該
+頁面，再以它們提供的 `mapId` 與 `contentId` 取得。
+
 `maxTokens` 涵蓋每一種回應：整篇文章或單一段落、`summaryOnly` 大綱、找不到段落時的回應，以及說明請求如何解析的附註，全部計入 `tokenInfo.tokenCount`。內容超過 `maxTokens` 時會被截斷，並在放得下的範圍內列出剩餘段落及其 token 數。大綱、段落清單或子主題清單被截短時，會註明還有幾項沒列出，`truncated` 也會是 `true`。之後可以用 `section` 參數取得特定段落。
 
 ### jamf_docs_get_toc
@@ -245,6 +258,8 @@ concepts.jamf.com 路徑開頭沒有語系代碼的網址，網站只會回應�
 | `responseFormat` | string | 否 | 輸出格式: `"markdown"` 或 `"json"` (預設: `"markdown"`) |
 
 目錄依 `maxTokens` 分頁。每頁最多 10 個頂層項目，每個都包含其下所有子項目，放得下多少就放多少，下一頁從第一個放不下的項目開始。每個頂層項目都恰好出現在某一頁，但在第幾頁取決於 `maxTokens`（也取決於目錄本身，因此與 `version`、`language` 有關），所以翻頁時請維持這些參數不變。當 `maxTokens` 不是預設值時，markdown 頁尾會在下一個 `page` 旁註明 `maxTokens`；`structuredContent` 會回傳翻頁時該重送的參數：`productId` 或 `publicationId`、`version`、`language`（有指定時）與 `maxTokens`。MCP App 的「Show more」會全部重送。若某個頂層項目本身就超過 `maxTokens`，它會獨佔一頁，只列出其下放得下的項目。只有這種頁面的 `tokenInfo.truncated` 為 `true`，`truncatedEntry` 會說明列出了其中幾個項目，以及整個項目需要多少 token (`estimatedTokens`)；`outputMode: "full"` 的 markdown 會註明重新呼叫時該用多少 `maxTokens`。(`"compact"` 只列出頂層項目，所以這種截短不會藏起它原本會列出的內容。) 若 `maxTokens` 使頁數超過 `page` 可接受的上限 (100)，第 100 頁不會再提供下一頁，`paginationNote` 會註明能讀到其餘項目的 `maxTokens`。
+
+指定該來源未發布的 `version` 會回傳錯誤 (`Version "<version>" not found for <source>.`)，並列出實際可用的版本，呼叫端可直接從回應中挑一個，不必再查一次。`"current"` 與未指定 `version` 都不會被這樣拒絕。不在支援清單中的 `product` 會在工具執行前先由 schema 擋下。
 
 ### jamf_docs_batch_get_articles
 

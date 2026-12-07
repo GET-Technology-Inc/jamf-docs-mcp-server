@@ -50,6 +50,8 @@ interface ListedTool {
   description: string;
   properties: string[];
   required: string[];
+  /** Each property's own `.describe()` text, by property name. */
+  describedAs: Record<string, string | undefined>;
 }
 
 const listedTools: ListedTool[] = [];
@@ -82,6 +84,12 @@ beforeAll(async () => {
       description: tool.description ?? '',
       properties: Object.keys(properties),
       required: inputSchema.required ?? [],
+      describedAs: Object.fromEntries(
+        Object.entries(properties).map(([name, schema]) => [
+          name,
+          typeof schema?.description === 'string' ? schema.description : undefined,
+        ]),
+      ),
     });
     for (const [param, schema] of Object.entries(properties)) {
       const description = schema?.description;
@@ -292,12 +300,13 @@ describe('description accuracy: numeric bounds', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Argument lists
+// Argument documentation
 // ---------------------------------------------------------------------------
 
 /**
- * The bullets of a tool description's "Args:" block, which runs to the first
- * blank line. Wrapped continuation lines carry no dash and are skipped.
+ * The bullets of an "Args:" block — `name (type, optional): prose`, one per
+ * parameter — which runs to the first blank line. Wrapped continuation lines
+ * carry no dash and are skipped.
  */
 function argsBullets(description: string): { name: string; declared: string }[] {
   const lines = description.split('\n');
@@ -319,37 +328,46 @@ function argsBullets(description: string): { name: string; declared: string }[] 
 }
 
 /**
- * Background: until 2026-09-24 `jamf_docs_get_article` declared
- * `url (string, required)` although its schema has had `url` optional since
- * the mapId + contentId pair was added (#78), and its Args named neither half
- * of that pair. `language` was missing from the Args of four tools whose
- * schemas accept it. A client reading the prose was told the one way to call
- * get_article that the search results in front of it could not provide.
+ * Background: every tool description used to carry an Args block, a second
+ * copy of the input schema published beside it — and the copy is what drifted.
+ * `jamf_docs_get_article` declared `url (string, required)` after the schema
+ * made `url` optional (#78) and named neither half of the mapId + contentId
+ * pair a client was holding; `language` was missing from the Args of four
+ * tools whose schemas accept it; "10.x" stayed on offer as a version after
+ * VersionSchema stopped parsing it (#246). Three tests here compared the copy
+ * back to the schema it duplicated.
+ *
+ * The copy is gone. A parameter is documented once, in its own `.describe()`,
+ * which `tools/list` publishes inside `inputSchema` beside the name, the type,
+ * the bounds and the `required` list — all generated from the same Zod schema
+ * the handler validates with, so none of them can drift from it. README.md's
+ * "Available Tools" holds the human-facing reference.
+ *
+ * What is pinned is the structure that removed the drift: no Args block, and a
+ * description on every parameter. The "required" claim needs no test any more,
+ * since JSON Schema's own `required` is the only place it is now stated.
  */
-describe('description accuracy: argument lists', () => {
-  it('every tool description has an Args block', () => {
+describe('description accuracy: argument documentation', () => {
+  it('no tool description re-declares the arguments its input schema publishes', () => {
     expect(listedTools.length, 'tools/list returned no tools').toBeGreaterThan(0);
     for (const tool of listedTools) {
-      expect(argsBullets(tool.description).length, `${tool.name} has no Args bullets`).toBeGreaterThan(0);
+      expect(tool.description, `${tool.name} has an Args block`).not.toMatch(/^Args:$/m);
+      expect(
+        argsBullets(tool.description).map(bullet => bullet.name),
+        `${tool.name} declares arguments in prose`,
+      ).toEqual([]);
     }
   });
 
-  it('every Args block names exactly the arguments the input schema accepts', () => {
+  it('every argument the input schema accepts describes itself', () => {
+    let described = 0;
     for (const tool of listedTools) {
-      const documented = argsBullets(tool.description).map(bullet => bullet.name).sort();
-      expect(documented, `${tool.name} Args vs inputSchema.properties`).toEqual([...tool.properties].sort());
+      const undescribed = tool.properties.filter(name => (tool.describedAs[name] ?? '').trim() === '');
+      expect(undescribed, `${tool.name} parameters with no .describe()`).toEqual([]);
+      described += tool.properties.length;
     }
-  });
-
-  it('an argument is called required exactly when the input schema requires it', () => {
-    for (const tool of listedTools) {
-      for (const { name, declared } of argsBullets(tool.description)) {
-        expect(
-          /\brequired\b/.test(declared),
-          `${tool.name} declares "${name} (${declared})"; inputSchema.required is [${tool.required.join(', ')}]`
-        ).toBe(tool.required.includes(name));
-      }
-    }
+    // Not vacuous: all six tools' parameters were walked.
+    expect(described).toBeGreaterThanOrEqual(40);
   });
 });
 

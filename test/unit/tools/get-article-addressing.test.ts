@@ -485,14 +485,14 @@ describe('get_article with a section the article does not have', () => {
     expect(items[0]).toContain('matches');
   });
 
-  it('and the description agrees: a missed section is not filed under Errors', async () => {
+  it('and the description agrees: a missed section is not an error', async () => {
     const { tools } = await client.listTools();
     const description = tools.find(t => t.name === 'jamf_docs_get_article')?.description ?? '';
-    const errors = /\nErrors:\n([\s\S]*?)\n\n/.exec(description)?.[1] ?? '';
 
-    expect(errors).not.toBe('');
-    expect(errors).not.toContain('Section');
     expect(description).toContain('matches no heading is not an error');
+    // There is no Errors block for it to be filed under any more: each of
+    // those messages is returned by the tool, which the tests above read.
+    expect(description).not.toMatch(/^Errors:$/m);
   });
 });
 

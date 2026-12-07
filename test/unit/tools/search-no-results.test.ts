@@ -213,13 +213,34 @@ describe('a product filter that could not be applied is still reported', () => {
   });
 });
 
-describe('the description documents the JSON no-results body', () => {
-  it('lists suggestions in the JSON shape', async () => {
+describe('the description documents the no-results reply', () => {
+  // It says what a client does next. Where the queries sit in each channel
+  // was a JSON shape in the description until 2026-12-07;
+  // SearchOutputSchema publishes it, README.md explains it, and the tests
+  // above read it off the replies themselves.
+  //
+  // Both branches are asserted because the first condensation claimed the
+  // queries unconditionally. The baseline hedged by publishing
+  // `"suggestions"?: [string]` as an optional field; a prose sentence has to
+  // carry the hedge itself, or it promises a client something the
+  // no-suggestion reply below does not deliver.
+  it('says a reply whose query has near neighbours carries queries to try instead', async () => {
     const { ctx } = searchUpstream();
-    const { description } = await callSearch(ctx, { query: 'xqzvbnmplk' });
 
-    const shape = description.slice(description.indexOf('For JSON format:'), description.indexOf('For Markdown format:'));
-    expect(shape).toContain('"suggestions"?: [string]');
-    expect(description).toContain('in JSON that is "total": 0');
+    const reply = await callSearch(ctx, { query: 'automated device enrolment policy' });
+
+    expect((reply.structuredContent?.suggestions as string[]).length).toBeGreaterThan(0);
+    expect(reply.description).toContain('the reply carries queries to try instead');
+  });
+
+  it('and says it is advice, not queries, when the query\'s own words find nothing', async () => {
+    const { ctx } = searchUpstream();
+
+    const reply = await callSearch(ctx, { query: 'xqzvbnmplk' });
+
+    expect(reply.structuredContent?.suggestions).toEqual([]);
+    expect(reply.text).toContain('Check the spelling, or try other terms');
+    expect(reply.description)
+      .toContain('or advice to change the query when its own words find nothing');
   });
 });

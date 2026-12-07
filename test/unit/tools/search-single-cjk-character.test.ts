@@ -86,10 +86,10 @@ describe('the published input schema', () => {
       // one can be enough.
       expect(query).toMatchObject({ type: 'string', minLength: 1, maxLength: 200 });
       // And the rule it cannot, in words.
+      // Said once, on the parameter: the tool description no longer carries a
+      // second copy of the input schema for it to disagree with.
       expect(query?.description).toContain('2-200 characters, or one Chinese, Japanese or Korean character');
-      expect(tool?.description).toContain(
-        'query (string, required): Search keywords (2-200 characters, or one Chinese, Japanese or Korean character)',
-      );
+      expect(tool?.description).not.toMatch(/^Args:$/m);
     } finally {
       await client.close();
       await server.close();

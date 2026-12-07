@@ -349,22 +349,11 @@ describe('what is not a url the resolver finds no topic for gets no such advice'
   });
 });
 
-describe('what the tool says of these failures', () => {
-  it('its description lists every reason, and that each comes with advice', async () => {
-    const { client, close } = await connect(upstream().ctx);
-    try {
-      const { tools } = await client.listTools();
-      const description = tools.find(tool => tool.name === 'jamf_docs_get_article')?.description ?? '';
-
-      expect(description).toContain(
-        '- "Topic not found", "Cannot resolve bundleId", "Cannot resolve product" or "HTTP 404" '
-        + 'if no article is found at that address, with advice on finding it'
-      );
-    } finally {
-      await close();
-    }
-  });
-});
+// The tool description listed these four reasons as well, under Errors. Each
+// is a message the tool returns, with the advice attached, and the tests above
+// read every one off a real reply — so the list is pinned where it is spoken
+// rather than in a second copy that every request pays for. README.md keeps
+// the human-facing account.
 
 describe('the resolver\'s failure is still the JamfDocsError it was', () => {
   it.each([

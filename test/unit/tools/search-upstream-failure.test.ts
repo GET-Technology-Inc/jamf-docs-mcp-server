@@ -473,14 +473,18 @@ describe('searchDocumentation says what failed, for the caller', () => {
 });
 
 describe('the description says which reply is which', () => {
-  it('lists a failed search under Errors, and "No results found" as not an error', async () => {
+  // The two replies are told apart in one sentence each. The former Errors
+  // block, which listed the message and the hosts and backends behind it, is
+  // gone: every word of it is in the error the tool actually returns, which
+  // the tests above read, and in README.md.
+  it('tells a failed search from a search that found nothing', async () => {
     const { ctx } = searchUpstream();
     const { description } = await callSearch(ctx, { query: 'xqzvbnmplk' });
 
-    const errors = description.slice(description.indexOf('Errors:'), description.indexOf('Note: "No results found"'));
-    expect(errors).toContain('"Search for "<query>" failed: ..." (isError)');
-    expect(errors).toContain('This is not a "no results"');
-    expect(errors).not.toMatch(/- "No results found"/);
-    expect(description).toContain('Note: "No results found" is not an error.');
+    expect(description).toContain('"No results found" is not an error');
+    expect(description).toContain('A search that could not run is an error (isError)');
+    // The failure is not filed as a kind of no-results, which is what sent
+    // clients off saying the documentation has nothing on an unasked query.
+    expect(description).not.toMatch(/- "No results found"/);
   });
 });

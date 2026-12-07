@@ -596,9 +596,10 @@ describe('the JSON text carries the other-source matches that structuredContent 
       source: 'Jamf Concepts',
     }]);
     expect(json.otherSources).toEqual(sc.otherSources);
-    // With the shape it has: the JSON shape in the description is where the
-    // caveat the markdown prints under these matches lives.
-    expect(description).toContain('"otherSources"?: [{ "title": string, "url": string, "source": string }]');
+    // The shape is published by SearchOutputSchema, not spelled out a second
+    // time in the description; what the description still owns is that such a
+    // match is not a page of the documentation.
+    expect(description).toContain('A result with "external": true is not a page of the documentation');
   });
 
   it('and neither carries an empty list when nothing did', async () => {

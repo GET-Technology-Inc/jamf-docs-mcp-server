@@ -183,7 +183,13 @@ const asProviderResults = (entries: FtSearchEntry[]): SearchResult[] =>
 
 interface TextContent { type: 'text'; text: string }
 
-interface Called { isError: boolean; text: string; structuredContent: Record<string, unknown> }
+interface Called {
+  isError: boolean;
+  text: string;
+  structuredContent: Record<string, unknown>;
+  /** The tool's description, as `tools/list` serves it. */
+  description: string;
+}
 
 async function callTool(ctx: ServerContext, name: string, args: Record<string, unknown>): Promise<Called> {
   const server = new McpServer({ name: 'test-server', version: '0.0.1' });
@@ -194,12 +200,13 @@ async function callTool(ctx: ServerContext, name: string, args: Record<string, u
   await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
   try {
     // Listed first, so the client checks structuredContent against the outputSchema.
-    await client.listTools();
+    const { tools } = await client.listTools();
     const result = await client.callTool({ name, arguments: args });
     return {
       isError: result.isError === true,
       text: (result.content as TextContent[]).map(c => c.text).join('\n'),
       structuredContent: result.structuredContent as Record<string, unknown>,
+      description: tools.find(t => t.name === name)?.description ?? '',
     };
   } finally {
     await client.close();
@@ -213,6 +220,8 @@ interface Reply {
   results: Record<string, unknown>[];
   /** The results in the JSON text, every field the result carries. */
   textResults: Record<string, unknown>[];
+  /** The search tool's description, as `tools/list` serves it. */
+  description: string;
 }
 
 async function search(ctx: ServerContext, g: Group, args: Record<string, unknown> = {}): Promise<Reply> {
@@ -222,6 +231,7 @@ async function search(ctx: ServerContext, g: Group, args: Record<string, unknown
     sc: reply.structuredContent,
     results: reply.structuredContent.results as Record<string, unknown>[],
     textResults: (JSON.parse(reply.text) as { results: Record<string, unknown>[] }).results,
+    description: reply.description,
   };
 }
 
@@ -605,5 +615,34 @@ describe('where a course is read from', () => {
     expect(reply.text).not.toContain('javascript:');
     expect(reply.text).not.toContain('attacker');
     expect(reply.structuredContent.totalResults).toBe(0);
+  });
+});
+
+describe('the description says when a course is among the results', () => {
+  // The baseline description said docType "training" returns a course "and
+  // any other docType, or a specific version, leaves it out". Condensing it
+  // to "only docType \"training\" returns it" dropped the unfiltered case,
+  // which is the one most searches run: a reader concluded a course can only
+  // ever be reached by asking for docType "training". The cases above
+  // measure all four arms, so the claim is read back against them here.
+  it('an unfiltered search among them, since nothing filters a course out of one', async () => {
+    const { ctx } = backends(ENTRA_ID.entries);
+
+    const { results, description } = await search(ctx, ENTRA_ID);
+
+    expect(results[0]).toMatchObject({ external: true, docType: 'training' });
+    expect(description).toContain('An unfiltered search returns it, and so does docType "training"');
+    expect(description).not.toContain('only docType "training" returns it');
+  });
+
+  it('and not a search under another docType, which leaves a course out', async () => {
+    // The same arm as "docType: no other" above: the glossary topic survives
+    // the filter, so it is not relaxed away and the courses stay out.
+    const { ctx } = backends(FILEVAULT.entries);
+
+    const { results, description } = await search(ctx, FILEVAULT, { docType: 'release-notes' });
+
+    expect(results.map(r => r.title)).toEqual(['FileVault']);
+    expect(description).toContain('any other docType, or a specific version, leaves it out');
   });
 });

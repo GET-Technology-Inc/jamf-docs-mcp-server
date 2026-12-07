@@ -9,7 +9,7 @@ import { appToolMeta } from '../apps/index.js';
 import { GetArticleInputSchema } from '../schemas/index.js';
 import { reportProgress } from '../utils/progress.js';
 import { ArticleOutputSchema, type ArticleStructuredOutput } from '../schemas/output.js';
-import { ResponseFormat, OutputMode, TOKEN_CONFIG, CONTENT_LIMITS, DEFAULT_LOCALE, type LocaleId } from '../constants.js';
+import { ResponseFormat, OutputMode, TOKEN_CONFIG, type LocaleId } from '../constants.js';
 import type {
   ToolResult,
   ArticleResponse,
@@ -21,7 +21,7 @@ import type {
 import { failureReason } from '../services/failure-reason.js';
 import { HttpError } from '../http-client.js';
 import { ProviderError } from '../services/provider-error.js';
-import { ALLOWED_HOSTNAME_LIST, ALLOWED_HOSTNAME_MESSAGE } from '../utils/url.js';
+import { ALLOWED_HOSTNAME_LIST } from '../utils/url.js';
 import { STATIC_SOURCE_HOSTNAMES, staticSourceForUrl } from '../constants/sources.js';
 import { resolveAndFetchArticle } from '../services/article-service.js';
 import { isTopicRequestUrl } from '../services/ft-client.js';
@@ -190,127 +190,41 @@ function notFoundAdvice(failure: unknown): string {
   return '';
 }
 
-/** Returned when neither addressing form is complete. Quoted in the description. */
+/** Returned when neither addressing form is complete. Quoted in README.md. */
 const MISSING_ADDRESS_MESSAGE = 'Either url or both mapId and contentId must be provided.';
 
 /**
- * What `tools/list` tells a client about this tool.
+ * What `tools/list` tells a client about this tool: what it is for, which
+ * sibling to reach for instead, and the facts about a reply a caller has to
+ * act on.
  *
- * Until 2026-09-24 this said `url (string, required)` and left `mapId`,
- * `contentId` and `language` out of Args altogether, while the schema has had
- * `url` optional since the mapId + contentId pair was added in #78. So a
- * client holding the pair a search result hands it was told it could not use
- * it. The READMEs had the same drift and were corrected in #303;
- * `description-accuracy.test.ts` now checks every Args list against its
- * schema's properties and `required` array.
+ * Not a second copy of the schemas published beside it — see the note on
+ * `TOOL_DESCRIPTION` in search.ts, and `description-accuracy.test.ts`, which
+ * pins that there is one copy. README.md's "Available Tools" is the
+ * reference, including every error this tool can return and the advice each
+ * one carries.
  *
  * Both addressing forms at once is allowed and described, not rejected. A
  * search result carries url, mapId and contentId together, so a client passes
  * all three; 46 of 48 sampled results' urls resolve to their own pair, and the
  * other two (the LAPS technical paper, where two topics share each of the
  * slugs `Using_LAPS` and `Implementing_LAPS`) are only right because the pair
- * decides. What was wrong was the label: until 2026-09-24 a Policies.html url
- * with the Computer Configuration Profiles pair returned the latter under the
- * former's link, and a concepts.jamf.com url dropped the pair without a word.
- * The article is now labelled with its own address, a note names an argument
- * that went unused, and the description says which one wins.
+ * decides. So the description says which one wins: the article is labelled
+ * with its own address, and a note names an argument that went unused.
  *
- * A missed `section` is likewise not an error, and the description no longer
- * files it under Errors: it never returned `isError`, and the reply is still
- * the article's metadata and navigation. What it lists changed — see
- * `formatSectionNotFound` in services/article-view.ts.
- *
- * The example URL changed at the same time: `.../page/Configuration_Profiles.html`
- * answered "Topic not found" (live, 2026-09-24); the page Jamf publishes is
- * `Computer_Configuration_Profiles`.
- *
- * Until 2026-09-28 `language` was documented as having no effect on a
- * concepts.jamf.com or support.jamf.com url, and a support.jamf.com
- * collection url, 24 of which `jamf_docs_get_toc` lists for Jamf Pro alone,
- * was an error. See `fetchStaticArticle` for both. Until the same date the
- * note on a learn.jamf.com article in another language than `language` did
- * not say which it was in, and nothing gave `contentLocale` for it (see
- * `languageNote` in services/article-service.ts).
+ * A missed `section` is not an error and is not described as one: it never
+ * returned `isError`, and the reply is still the article's metadata and
+ * navigation. What it lists is `formatSectionNotFound` in
+ * services/article-view.ts; most learn.jamf.com topics have no headings, so
+ * what it lists is usually sub-topics.
  */
-const TOOL_DESCRIPTION = `Retrieve the full content of a specific Jamf documentation article.
+const TOOL_DESCRIPTION = `Retrieve one Jamf documentation article as markdown or JSON, from ${ALLOWED_HOSTNAME_LIST}.
 
-This tool fetches and parses a Jamf documentation article, converting it to
-a clean, readable format. Works with any article from ${ALLOWED_HOSTNAME_LIST}.
+This is the tool for a single article, and the only one that takes the mapId + contentId pair a jamf_docs_search result or jamf_docs_get_toc entry carries. Reach for jamf_docs_batch_get_articles only when two or more article URLs are already in hand.
 
-Address the article either by \`url\`, or by the \`mapId\` + \`contentId\` pair
-that search results and TOC entries carry. One of the two is required. Passing
-both, as a search result allows, is fine: on learn.jamf.com the pair decides
-which article is fetched, and the result's url is that article's own address
-(a note says so if the url you passed does not match it). A
-${STATIC_SOURCE_HOSTNAMES.join(' or ')} url is fetched by url, and a note says
-the pair was ignored. A support.jamf.com collection url, which a TOC lists
-each subcollection by, returns the collection's list of articles.
+Address the article by \`url\`, or by \`mapId\` + \`contentId\`; one of the two is required. Passing both is fine: on learn.jamf.com the pair decides which article is fetched, and the reply's url is that article's own address. A ${STATIC_SOURCE_HOSTNAMES.join(' or ')} url is fetched by url, and the pair is ignored. A support.jamf.com collection url, which a TOC lists each subcollection by, returns the collection's list of articles.
 
-Args:
-  - url (string, optional): Full https:// URL of the article, on ${ALLOWED_HOSTNAME_LIST}, at most ${CONTENT_LIMITS.MAX_URL_LENGTH} characters. Required unless mapId and contentId are given
-  - mapId (string, optional): Fluid Topics map ID, from a search result or a TOC. Use with contentId, instead of url or alongside it
-  - contentId (string, optional): Fluid Topics content ID, from a search result or a TOC entry. Use with mapId, instead of url or alongside it
-  - language (string, optional): Documentation language/locale. Overrides the locale in url, which is used when this is omitted. A learn.jamf.com publication Jamf does not publish in it is served in ${DEFAULT_LOCALE}, and a ${STATIC_SOURCE_HOSTNAMES.join(' or ')} page with no edition in it as the url names it, both with a note; contentLocale says which language was served. No effect on a mapId + contentId pair (a map is in one language)
-  - section (string, optional): Extract only a specific section by title or ID (e.g., "Prerequisites", "Configuration")
-  - summaryOnly (boolean, optional): Return only article summary and outline instead of full content (default: false). Token-efficient way to preview an article and its sub-topics
-  - includeRelated (boolean, optional): Include links to related articles (default: false)
-  - maxTokens (number, optional): Maximum tokens in response ${TOKEN_CONFIG.MIN_TOKENS}-${TOKEN_CONFIG.MAX_TOKENS_LIMIT} (default: ${TOKEN_CONFIG.DEFAULT_MAX_TOKENS})
-  - outputMode ('full' | 'compact'): Output detail level (default: 'full'). Use 'compact' for brief output
-  - responseFormat ('markdown' | 'json'): Output format (default: 'markdown')
-
-Returns:
-  For JSON format:
-  {
-    "title": string,
-    "content": string,
-    "url": string,
-    "product": string,
-    "version": string,
-    "contentLocale": string,  // the language content is in, where the article says
-    "breadcrumb": string[],
-    "relatedArticles": [...],
-    "tokenInfo": {
-      "tokenCount": number,
-      "truncated": boolean,
-      "maxTokens": number
-    },
-    "sections": [
-      {
-        "id": string,
-        "title": string,
-        "level": number,
-        "tokenCount": number
-      }
-    ]
-  }
-
-  For Markdown format:
-  The article content with token info and available sections.
-
-Examples:
-  - Get full article: url="https://learn.jamf.com/en-US/bundle/jamf-pro-documentation/page/Computer_Configuration_Profiles.html"
-  - Fetch a search result directly: mapId="...", contentId="..." (both from the result)
-  - Get specific section: url="...", section="Prerequisites"
-  - Limit response size: url="...", maxTokens=2000
-
-Errors:
-  - "${MISSING_ADDRESS_MESSAGE}" if neither url nor the full pair is given
-  - "${ALLOWED_HOSTNAME_MESSAGE}" (an input validation error) if url is not https:// on one of those hosts
-  - "URL must not exceed ${CONTENT_LIMITS.MAX_URL_LENGTH} characters" (an input validation error) if url is longer
-  - "Topic not found", "Cannot resolve bundleId", "Cannot resolve product" or "HTTP 404" if no article is found at that address, with advice on finding it
-
-Note: \`maxTokens\` bounds every reply: the article or one section, a
-\`summaryOnly\` outline, a missed section's reply, and any note about how the
-call was resolved, all counted in \`tokenInfo.tokenCount\`. Large articles are
-intelligently truncated with remaining sections listed, as many as fit; a list
-cut to fit says how many it left out, and \`truncated\` is true.
-Use the \`section\` parameter, at most ${CONTENT_LIMITS.MAX_SECTION_LENGTH} characters, to retrieve
-specific sections for long articles.
-A \`section\` that matches no heading is not an error: the reply says
-'Section "<section>" not found' and lists the article's sections, or says it has
-none. Most learn.jamf.com topics have no headings; what the website shows as
-their sections are sub-topics, which the reply lists with their urls, a matching
-one first.`;
+On a long article, \`summaryOnly\` returns the outline first and \`section\` then pulls one part out. A \`section\` that matches no heading is not an error: the reply lists the article's sections, or, where it has none, the sub-topics the website shows as its sections, with their urls and a matching one first.`;
 
 export function registerGetArticleTool(server: McpServer, ctx: ServerContext): void {
   server.registerTool(
