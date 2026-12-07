@@ -13,7 +13,7 @@
 
 import { TopicResolver } from '../../src/core/services/topic-resolver.js';
 import type { CacheProvider } from '../../src/core/services/interfaces/index.js';
-import type { MapsRegistry } from '../../src/core/services/maps-registry.js';
+import { MapsRegistry } from '../../src/core/services/maps-registry.js';
 
 // Always-empty cache. Each method awaits an already-resolved promise so it is
 // a genuine async function rather than an `async` keyword with nothing behind
@@ -34,9 +34,15 @@ const alwaysFails = async (): Promise<never> => {
   return await Promise.reject(new Error('HTTP 503 Service Unavailable'));
 };
 
-// The registry is never reached: this exercises the topic-index path only.
+// The fixture exercises the topic-index path only, so the registry is never
+// reached. Its maps fetch rejects rather than stubbing a result: that way
+// reaching it is a fault in the fixture, and it says so instead of fetching.
+const registry = new MapsRegistry(cache, async (): Promise<never> => {
+  return await Promise.reject(new Error('fixture: the maps registry is not used here'));
+});
+
 const resolver = new TopicResolver(
-  {} as MapsRegistry,
+  registry,
   cache,
   alwaysFails,
 );
