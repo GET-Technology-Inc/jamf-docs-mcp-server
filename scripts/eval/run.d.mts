@@ -134,8 +134,6 @@ export interface ResultsFile {
   toolSurface?: ToolSurface;
 }
 
-export declare function compileGoldPattern(pattern: string): RegExp;
-
 export declare function goldMatches(text: string, pattern: string): boolean;
 
 export declare function toolBaseName(name: string): string;

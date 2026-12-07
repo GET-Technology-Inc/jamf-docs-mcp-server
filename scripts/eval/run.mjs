@@ -84,8 +84,54 @@ const DEFAULTS = {
 // Gold matching
 // ---------------------------------------------------------------------------
 
+/** Characters a `*` may not cross, so a wildcard stays inside one segment. */
+const WILDCARD_STOP = /[\s"'<>)\]/]/;
+
+/** Characters that may not follow a match, because the page address goes on. */
+const SLUG_CHAR = /[a-z0-9_/-]/;
+
+/** What may sit between the end of a match and the end of the page address. */
+const PAGE_SUFFIXES = ['', '/', '.htm', '.htm/', '.html', '.html/'];
+
 /**
- * Compile a gold pattern into a regular expression.
+ * Whether a match that reaches `at` ends where the page address ends.
+ *
+ * A `.html` suffix and a trailing slash are the same page, so both are allowed
+ * to follow it; more slug characters or another path segment are not. Without
+ * that, `.../smart_groups` scores a hit on `.../smart_groups_and_more`, and
+ * `.../byod` scores a hit on every one of its child pages, which is how a
+ * pattern silently grades the whole subtree it heads. A `.` may follow, so a
+ * URL that ends a sentence still matches.
+ */
+function endsPageAddress(text, at) {
+  return PAGE_SUFFIXES.some(suffix => {
+    if (!text.startsWith(suffix, at)) return false;
+    const next = text[at + suffix.length];
+    return next === undefined || !SLUG_CHAR.test(next);
+  });
+}
+
+/**
+ * Whether the literals from `index` on appear in order from `at`, each after a
+ * wildcard run. Every start for a literal is tried, so a later occurrence can
+ * satisfy the end-of-address check when the first one does not.
+ */
+function matchesRest(text, literals, index, at) {
+  if (index === literals.length) return endsPageAddress(text, at);
+  const literal = literals[index];
+  for (let start = at; ; start += 1) {
+    if (
+      text.startsWith(literal, start) &&
+      matchesRest(text, literals, index + 1, start + literal.length)
+    ) {
+      return true;
+    }
+    if (start >= text.length || WILDCARD_STOP.test(text[start])) return false;
+  }
+}
+
+/**
+ * Whether a gold pattern appears in a piece of text.
  *
  * A pattern is a piece of a documentation URL, lowercase, where `*` stands for
  * any run of URL characters within one path segment. That is there for bundle
@@ -93,30 +139,25 @@ const DEFAULTS = {
  * `/smart_groups` matches the page whether the agent cites the `-current`
  * alias or the `-11.34.0` edition, and still will after Jamf ships 11.35.
  *
- * The match has to end where the page address ends. A `.html` suffix and a
- * trailing slash are the same page, so both are allowed to follow it; more
- * slug characters or another path segment are not. Without that,
- * `.../smart_groups` scores a hit on `.../smart_groups_and_more`, and
- * `.../byod` scores a hit on every one of its child pages, which is how a
- * pattern silently grades the whole subtree it heads.
+ * `*` is the only metacharacter, and the pattern is matched literally rather
+ * than compiled into a regular expression: the dot in `concepts.jamf.com` is a
+ * dot. A regular expression would have to escape every pattern on the way in,
+ * and one missed escape there turns that dot into "any character", which
+ * scores a hit for a host nobody published.
  */
-export function compileGoldPattern(pattern) {
-  // Split on the one metacharacter first, so every other character in a
-  // pattern - the dots in a hostname above all - reaches the escape and
-  // nothing in a pattern can be read as a regular expression.
-  const body = pattern
-    .toLowerCase()
-    .split('*')
-    .map(literal => literal.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-    .join('[^\\s"\'<>)\\]/]*');
-  // `.` stays out of the closing class so that a URL ending a sentence still
-  // matches; `/` and the slug characters are what must not follow.
-  return new RegExp(`${body}(?:\\.html?)?/?(?![a-z0-9_/-])`, 'i');
-}
-
-/** Whether a gold pattern appears in a piece of text. */
 export function goldMatches(text, pattern) {
-  return compileGoldPattern(pattern).test(text);
+  const haystack = text.toLowerCase();
+  const literals = pattern.toLowerCase().split('*');
+  const head = literals[0];
+  // Every occurrence of the first literal is a candidate start. The loop bound
+  // is what carries a pattern that begins with `*`, where that literal is
+  // empty and `indexOf` hands back the position it was given.
+  for (let start = 0; start <= haystack.length; start += 1) {
+    start = haystack.indexOf(head, start);
+    if (start === -1) return false;
+    if (matchesRest(haystack, literals, 1, start + head.length)) return true;
+  }
+  return false;
 }
 
 // ---------------------------------------------------------------------------

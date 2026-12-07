@@ -175,6 +175,18 @@ describe('gold patterns', () => {
     expect(goldMatches('JAMF-PRO-DOCUMENTATION-CURRENT/SMART_GROUPS', pattern)).toBe(true);
   });
 
+  it('reads a dot in a host as a dot, not as any character', () => {
+    // The pattern is a literal. A pattern compiled into a regular expression
+    // without escaping reads `concepts.jamf.com` as `concepts?jamf?com` and
+    // scores a page nobody published as retrieved.
+    expect(
+      goldMatches(
+        'https://concepts-jamf.com/en/guides/device-trust-identity-and-deployment/byod',
+        'concepts.jamf.com/en/guides/device-trust-identity-and-deployment/byod',
+      ),
+    ).toBe(false);
+  });
+
   it('matches a support knowledge base article by its numeric id', () => {
     expect(
       goldMatches(
