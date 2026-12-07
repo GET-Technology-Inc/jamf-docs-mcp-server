@@ -1,6 +1,7 @@
 {
   "name": "@get-technology-inc/jamf-docs-mcp-server",
   "version": "6.1.1",
+  "mcpName": "io.github.GET-Technology-Inc/jamf-docs-mcp-server",
   "description": "MCP Server for accessing Jamf Documentation (learn.jamf.com)",
   "main": "dist/index.js",
   "type": "module",
@@ -61,6 +62,7 @@
     "@modelcontextprotocol/ext-apps": "^2.0.0",
     "@modelcontextprotocol/server": "^2.3.1",
     "@semantic-release/changelog": "^7.0.0",
+    "@semantic-release/exec": "^7.1.0",
     "@semantic-release/git": "^11.0.1",
     "@types/node": "^24.13.6",
     "@types/turndown": "^5.0.5",

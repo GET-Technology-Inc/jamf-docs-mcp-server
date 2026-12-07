@@ -13,6 +13,12 @@ An MCP server that gives AI assistants (Claude, Cursor, etc.) direct access to J
 
 ## Installation
 
+This server is listed in the [official MCP Registry](https://registry.modelcontextprotocol.io)
+as `io.github.GET-Technology-Inc/jamf-docs-mcp-server`, so a client that offers
+a list of servers can install it from there. Every release publishes the entry,
+which describes the same npm package the rest of this section is about;
+`server.json` in the repository root is what it publishes.
+
 `@modelcontextprotocol/server` is a **peer dependency**, and the CLI imports it
 at startup (`dist/index.js` → `@modelcontextprotocol/server/stdio`). If it is
 missing from the install tree the process exits immediately with
@@ -748,3 +754,4 @@ This is an unofficial tool and is not affiliated with Jamf.
 
 - [Jamf Documentation](https://learn.jamf.com)
 - [MCP Specification](https://spec.modelcontextprotocol.io/)
+- [This server in the MCP Registry](https://registry.modelcontextprotocol.io/?q=io.github.GET-Technology-Inc/jamf-docs-mcp-server)
