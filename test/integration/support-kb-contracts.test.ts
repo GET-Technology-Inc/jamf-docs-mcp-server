@@ -51,6 +51,12 @@ const LOCALE = 'en';
  * written over "the types this run saw" rather than over an expected list.
  */
 const SAMPLE_SIZE = 60;
+
+/** The block types the reader renders as a Markdown heading. */
+const HEADING_TYPES = new Set(['heading', 'subheading', 'subheading3']);
+
+/** What `headingAnchors` accepts as an anchor, and the shape every live one has. */
+const ANCHOR = /^[A-Za-z0-9_.:-]{1,64}$/;
 const CONCURRENCY = 4;
 
 interface Block {
@@ -58,6 +64,7 @@ interface Block {
   text?: string;
   url?: string;
   id?: string;
+  idAttribute?: string;
   items?: Block[];
   content?: Block[];
   rows?: { cells?: { content?: Block[] }[] }[];
@@ -395,6 +402,40 @@ describe('support.jamf.com contracts', () => {
       .map(a => a.url);
     expect(offenders, 'articles rendering [object Object]').toEqual([]);
   });
+
+  /**
+   * The one deep link this server can offer. A `query` passage of a
+   * support.jamf.com article is cited as `url#idAttribute`
+   * (`headingAnchors` in intercom-service.ts), which holds only while the
+   * payload carries the anchor and the page renders it as the heading's `id`.
+   * Both are asserted, the second against the served HTML, because a
+   * citation to a fragment the page does not have sends a reader to the top
+   * of the article with no sign that anything went wrong.
+   *
+   * A floor, not a count: a heading Jamf adds without an anchor costs that
+   * one section its link and nothing else.
+   */
+  it('carries an anchor on its headings, in the payload and in the page', async () => {
+    const headings = articles.flatMap(article =>
+      reachableBlocks(article.blocks)
+        .filter(block => HEADING_TYPES.has(block.type ?? ''))
+        .map(block => ({ url: article.url, anchor: block.idAttribute })));
+    const anchored = headings.filter(({ anchor }) => typeof anchor === 'string' && ANCHOR.test(anchor));
+
+    expect(headings.length, 'heading blocks in the sample').toBeGreaterThan(0);
+    expect(
+      anchored.length / headings.length,
+      `heading blocks with no usable idAttribute: ${JSON.stringify(headings.filter(h => !anchored.includes(h)).slice(0, 5))}`,
+    ).toBeGreaterThan(0.9);
+
+    const withAnchors = [...new Set(anchored.map(({ url }) => url))].slice(0, 3);
+    for (const url of withAnchors) {
+      const html = await getHtml(url);
+      const ids = anchored.filter(heading => heading.url === url).map(({ anchor }) => anchor);
+      const missing = ids.filter(id => !html.includes(`id="${String(id)}"`));
+      expect(missing, `anchors the page at ${url} does not render`).toEqual([]);
+    }
+  }, 60_000);
 
   it('keeps a collapsible summary shaped the way the renderer reads it', () => {
     const sections = articles.flatMap(a =>

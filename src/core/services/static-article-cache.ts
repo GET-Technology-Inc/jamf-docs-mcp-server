@@ -38,6 +38,15 @@ export interface CachedStaticArticle {
    * a support.jamf.com collection, read as the list of its articles.
    */
   kind: 'article' | 'collection';
+  /**
+   * The anchor each of the page's headings has on the page it serves, by
+   * title (`headingAnchors` in intercom-service.ts): what a `query` passage
+   * is cited by. Only an Intercom page has them. Optional for the same
+   * reason as `lastUpdated`: an entry written before this field existed
+   * reads back without it, and then a passage carries no address, as one
+   * from any other source does not.
+   */
+  headingAnchors?: Record<string, string>;
 }
 
 /**
@@ -91,6 +100,7 @@ export function intercomPageEntry(page: IntercomPage, source: StaticDocSource, u
     // none in, or the article under its current slug.
     displayUrl: editions !== undefined ? canonicalStaticUrl(source, editions.url) : url,
     ...(page.lastUpdated !== undefined ? { lastUpdated: page.lastUpdated } : {}),
+    ...(page.headingAnchors !== undefined ? { headingAnchors: page.headingAnchors } : {}),
     ...(editions !== undefined ? { editions } : {}),
   };
 }

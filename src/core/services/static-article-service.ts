@@ -593,7 +593,10 @@ function renderStaticArticle(
       sections: allSections,
     },
     content,
-    options,
+    // A passage of an Intercom article is citeable on its own: the page
+    // renders an `id` on each heading, and `url#id` lands on it (measured
+    // 2026-12-07). No other source this server reads does.
+    { ...options, ...(cached.headingAnchors !== undefined ? { anchors: cached.headingAnchors } : {}) },
     maxTokens,
     allSections,
   );
