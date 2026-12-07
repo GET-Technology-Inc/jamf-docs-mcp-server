@@ -6,7 +6,7 @@
 
 import { DEFAULT_LOCALE, type TopicId } from '../constants.js';
 import type { SearchRanker } from '../types.js';
-import { blankForeignWriting, foldFullWidthLatin, splitWords } from '../utils/cjk.js';
+import { blankForeignWriting, foldFullWidthLatin, lexicalWords, splitWords } from '../utils/cjk.js';
 
 /**
  * Search suggestion result
@@ -632,10 +632,7 @@ function hasQuotesToRemove(query: string, sent: string, searchedBy: SearchRanker
  * had 2,409 in es-ES either way.
  */
 function wordsSearchedFor(text: string): Set<string> {
-  return new Set(
-    splitWords(text.normalize('NFC').toLowerCase(), part => part.split(/[^\p{L}\p{M}\p{N}]+/u))
-      .filter(word => word !== ''),
-  );
+  return new Set(lexicalWords(text));
 }
 
 /**

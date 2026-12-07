@@ -94,6 +94,32 @@ export function generateSectionId(
 }
 
 /**
+ * One Markdown heading line read as a title and a level, or null for any
+ * other line.
+ *
+ * Turndown converts an HTML anchor inside a heading to a Markdown link, so
+ * the title is stripped of one: a heading written `<h2><a id="x">Scope</a>`
+ * arrives as `## [Scope](#x)` and is titled "Scope".
+ *
+ * One rule in one place because three readers walk the same headings and have
+ * to agree on them: the outline ({@link extractSections}), the `section`
+ * lookup ({@link extractSection}) and the `query` passages
+ * (article-passages.ts). Each had its own copy of the regex and of the
+ * stripping until 2026-12-07.
+ */
+export function parseHeadingLine(line: string): { title: string; level: number } | null {
+  const match = /^(#{1,6})\s+(.+)$/.exec(line);
+  if (match === null) {
+    return null;
+  }
+  const rawTitle = match[2]?.trim() ?? '';
+  return {
+    title: rawTitle.replace(/\[([^\]]*)\]\(#[^)]*\)/g, '$1').trim(),
+    level: match[1]?.length ?? 1,
+  };
+}
+
+/**
  * Extract sections (headings) from Markdown content
  * Generates unique slugified IDs with duplicate suffix handling
  */
@@ -120,17 +146,11 @@ export function extractSections(content: string): ArticleSection[] {
   }
 
   for (const line of lines) {
-    const headingMatch = /^(#{1,6})\s+(.+)$/.exec(line);
+    const heading = parseHeadingLine(line);
 
-    if (headingMatch !== null) {
+    if (heading !== null) {
       saveCurrentSection();
-      // Turndown converts HTML anchors inside headings to markdown links — strip them for clean titles
-      const rawTitle = headingMatch[2]?.trim() ?? '';
-      const cleanTitle = rawTitle.replace(/\[([^\]]*)\]\(#[^)]*\)/g, '$1').trim();
-      currentSection = {
-        title: cleanTitle,
-        level: headingMatch[1]?.length ?? 1
-      };
+      currentSection = heading;
       sectionContent = `${line}\n`;
     } else if (currentSection !== null) {
       sectionContent += `${line}\n`;
@@ -187,12 +207,10 @@ export function extractSection(
   let sectionIndex = 0;
 
   for (const line of lines) {
-    const headingMatch = /^(#{1,6})\s+(.+)$/.exec(line);
+    const heading = parseHeadingLine(line);
 
-    if (headingMatch !== null) {
-      const level = headingMatch[1]?.length ?? 1;
-      const rawTitle = headingMatch[2]?.trim() ?? '';
-      const title = rawTitle.replace(/\[([^\]]*)\]\(#[^)]*\)/g, '$1').trim();
+    if (heading !== null) {
+      const { level, title } = heading;
 
       // Generate ID with duplicate handling (matching extractSections)
       sectionIndex++;
