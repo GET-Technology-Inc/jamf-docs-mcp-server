@@ -38,7 +38,9 @@
  */
 
 import { describe, it, expect } from 'vitest';
+import { spawnSync } from 'node:child_process';
 import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 import { ENV_DOCS, documentedEnvVars } from '../helpers/documented-env-vars.js';
 
@@ -161,6 +163,82 @@ describe('server.json carries the released version', () => {
   it('neither is a range, which the registry rejects', () => {
     for (const version of [server.version, npmPackage().version]) {
       expect(version).toMatch(/^\d+\.\d+\.\d+(?:[-+].+)?$/);
+    }
+  });
+});
+
+// ─── The release keeps the two versions in step ─────────────────
+//
+// semantic-release bumps package.json during `prepare` and commits it; left
+// alone, server.json would keep the version of the release before it, and
+// every release after this one would publish a registry entry pointing at a
+// version of the npm package that is not the one it just released. So
+// .releaserc.json rewrites server.json in the same `prepare`, between the
+// npm plugin that computes the version and the git plugin that commits it,
+// and the git plugin carries server.json in the release commit.
+//
+// The case below runs the configured command rather than restating what it
+// should do: the command is a line of shell in a JSON file, which nothing
+// else executes until a release depends on it.
+
+interface Plugin { name: string; config: Record<string, unknown> }
+
+const plugins: Plugin[] = (
+  JSON.parse(read('.releaserc.json')) as { plugins: (string | [string, Record<string, unknown>])[] }
+).plugins.map(entry => (
+  Array.isArray(entry) ? { name: entry[0], config: entry[1] } : { name: entry, config: {} }
+));
+
+function plugin(name: string): Plugin {
+  const found = plugins.find(entry => entry.name === name);
+  if (found === undefined) { throw new Error(`.releaserc.json does not use ${name}`); }
+  return found;
+}
+
+const indexOfPlugin = (name: string): number => plugins.indexOf(plugin(name));
+
+const hasJq = spawnSync('jq', ['--version']).status === 0;
+
+describe('the release rewrites server.json\'s version', () => {
+  it('between the plugin that bumps package.json and the one that commits it', () => {
+    expect(indexOfPlugin('@semantic-release/npm')).toBeLessThan(indexOfPlugin('@semantic-release/exec'));
+    expect(indexOfPlugin('@semantic-release/exec')).toBeLessThan(indexOfPlugin('@semantic-release/git'));
+  });
+
+  it('and commits it with package.json', () => {
+    expect(
+      plugin('@semantic-release/git').config.assets,
+      'Without server.json in the release commit, the rewrite is thrown away and main is left '
+      + 'with a server.json a version behind package.json.',
+    ).toContain('server.json');
+  });
+
+  it.runIf(hasJq || process.env.CI === 'true')('rewrites both versions, and nothing else', () => {
+    const command = plugin('@semantic-release/exec').config.prepareCmd;
+    expect(typeof command).toBe('string');
+
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mcp-registry-'));
+    try {
+      const file = path.join(dir, 'server.json');
+      fs.copyFileSync(path.join(ROOT, 'server.json'), file);
+      // What semantic-release renders for the next release's version.
+      const rendered = (command as string).replace('${nextRelease.version}', '9.8.7');
+      const result = spawnSync('bash', ['-c', rendered], { cwd: dir, encoding: 'utf8' });
+      expect(result.stderr).toBe('');
+      expect(result.status).toBe(0);
+
+      // Everything but the two versions survives the rewrite, the key order
+      // included: a client reads the rest of this file from the registry.
+      const expected = structuredClone(server);
+      expected.version = '9.8.7';
+      for (const entry of expected.packages ?? []) { entry.version = '9.8.7'; }
+
+      const bumped = JSON.parse(fs.readFileSync(file, 'utf8')) as ServerJson;
+      expect(bumped).toEqual(expected);
+      expect(Object.keys(bumped)).toEqual(Object.keys(expected));
+      expect(fs.readdirSync(dir), 'the temporary file it writes must not be left behind').toEqual(['server.json']);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
     }
   });
 });
