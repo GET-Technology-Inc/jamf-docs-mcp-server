@@ -206,3 +206,21 @@ export function splitWords(text: string, splitOther: (part: string) => string[])
   // runs are at the odd indexes.
   return text.split(RUN).flatMap((part, i) => i % 2 === 0 ? splitOther(part) : wordsOfRun(part));
 }
+
+/**
+ * The words of `text`, the way both the search and `jamf_docs_get_article`'s
+ * `query` read a query: its runs of letters, marks and digits, in NFC and
+ * lowercased, with a Chinese, Japanese, Korean or Thai run cut into its words
+ * (see {@link splitWords}).
+ *
+ * One rule in one place because two callers compare a query with text: the
+ * search tells a caller which of its words Fluid Topics did not find
+ * (`wordsSearchedFor` in search-suggestions.ts), and `query` ranks an
+ * article's passages by them (article-passages.ts). A query cut one way for
+ * the first and another for the second would name words the second never
+ * looked for.
+ */
+export function lexicalWords(text: string): string[] {
+  return splitWords(text.normalize('NFC').toLowerCase(), part => part.split(/[^\p{L}\p{M}\p{N}]+/u))
+    .filter(word => word !== '');
+}
