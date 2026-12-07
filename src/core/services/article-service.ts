@@ -392,8 +392,9 @@ export async function resolveAndFetchArticle(
   // Step 0: Non-Fluid-Topics sources, before anything tries to parse the URL
   // as a Fluid Topics one.
   //
-  // `topicResolver.parseUrl` only recognises `/{locale}/bundle/…/page/…` and
-  // `/r/{locale}/…`, so a concepts.jamf.com URL threw INVALID_URL at step 1 —
+  // `topicResolver.parseUrl` only recognises learn.jamf.com's own path shapes,
+  // `/bundle/…/page/…` with an optional `/{locale}` prefix and `/r/{locale}/…`,
+  // so a concepts.jamf.com URL threw INVALID_URL at step 1 —
   // before `articleProvider.getArticle`, the documented URL fallback, was
   // ever reached. Dispatching on hostname first is what makes a second source
   // reachable at all; for a Fluid Topics URL this is one Set lookup and the
