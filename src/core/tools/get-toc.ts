@@ -280,25 +280,25 @@ function flattenTocEntries(entries: TocEntry[], depth = 0): FlatTocEntry[] {
 const TOOL_NAME = 'jamf_docs_get_toc';
 
 /**
- * The JSON block used to list `productId` and `publicationId` as present "when
- * addressed by" each parameter. Only `structuredContent` has them — the JSON
- * text is `TocResponse`, which never did (checked through tools/call on
- * 2026-09-24: product, version, mapId, toc, tokenInfo, pagination). The Note
- * now says where they are instead.
+ * What `tools/list` tells a client about this tool: the two axes it serves,
+ * which sibling answers a question instead, and the facts a caller has to act
+ * on. `TocOutputSchema` publishes the reply and README.md explains it; see
+ * the note on `TOOL_DESCRIPTION` in search.ts for why neither is repeated
+ * here.
  *
- * Until 2026-09-28 it also said `mapId` was omitted "when the map could not
- * be resolved", and that each entry carries a `contentId`. A Fluid Topics
- * TOC whose map cannot be resolved is an error, and since #358 a cached one
- * names the map it was read from too. The TOCs with no `mapId` are the
- * concepts.jamf.com and support.jamf.com ones, whose entries have no
- * `contentId` either, and a `TocProvider`'s that names no map. The Note said
- * "Markdown output shows the mapId only" until the same date, though compact
- * markdown shows neither half. Until the same date it did not tell a caller
- * to read a concepts.jamf.com or support.jamf.com entry by its url, because a
- * support.jamf.com subcollection's url is a collection page, which
- * jamf_docs_get_article could not read, while the full markdown's footer
- * said to read "any URL above" with it. It reads one now, as the list of the
- * collection's articles, so the footer holds and the Note says so.
+ * Three of those facts are easy to get wrong and are stated for that reason.
+ * A page is cut to `maxTokens`, so a next-page call at another budget skips
+ * or repeats entries. `mapId` is absent on a concepts.jamf.com or
+ * support.jamf.com table of contents, whose entries have no `contentId`
+ * either, and on a `TocProvider`'s that names no map — not merely "when the
+ * map could not be resolved", which is an error, and since #358 a cached TOC
+ * names its map too. And such an entry is read by its url, a support.jamf.com
+ * subcollection's included, which `jamf_docs_get_article` answers with the
+ * list of the collection's articles.
+ *
+ * `productId` and `publicationId` are on `structuredContent` only. The JSON
+ * text is `TocResponse`, which never carried them (checked through tools/call
+ * on 2026-09-24: product, version, mapId, toc, tokenInfo, pagination).
  */
 const TOOL_DESCRIPTION = `Browse the table of contents of one Jamf product, or of one Jamf publication - release notes, technical papers, courses, evaluation and configuration guides live on the publication axis rather than the product one.
 

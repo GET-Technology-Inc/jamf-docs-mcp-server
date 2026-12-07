@@ -374,43 +374,33 @@ function buildStructuredContent(term: string, result: GlossaryLookupResult): Rec
 const TOOL_NAME = 'jamf_docs_glossary_lookup';
 
 /**
- * Examples and errors checked against the live glossary on 2026-09-24.
+ * What `tools/list` tells a client about this tool, checked against the live
+ * glossary on 2026-09-24. `GlossaryLookupOutputSchema` publishes the reply
+ * and README.md explains it, the partial and over-budget ones included; see
+ * the note on `TOOL_DESCRIPTION` in search.ts for why neither is repeated
+ * here.
  *
- * The old example, "What does DEP stand for?" → `term="DEP"`, answered with
- * the entry for "zero-touch deployment", so it taught a client to expect a
- * definition it would not get. "Automated Device Enrollment", DEP's current
- * name, is an exact entry. The no-match text is "No glossary entries found",
- * and an unknown `product` is rejected by the schema's enum before the
- * handler's own "Invalid product ID" check can run.
+ * The abbreviation rule is stated because it decides whether a term matches
+ * at all: `term="DEP"` answers nothing, where the old example promised the
+ * entry for "zero-touch deployment". "Automated Device Enrollment", DEP's
+ * current name, is an exact entry.
  *
- * `product` filters nothing, and the description says so. Jamf publishes one
- * platform-wide glossary with no product classification, so until 2026-09-24
- * this promised a filter that was never applied, a `product` field on each
- * entry that was never set, and a no-result hint to "try removing the product
- * filter" that could not change the answer. It stays in the schema because
- * the schema is strict: removing it would reject callers that send it.
+ * `product` filters nothing, and its own `.describe()` says so. Jamf
+ * publishes one platform-wide glossary with no product classification, so
+ * until 2026-09-24 this promised a filter that was never applied, a `product`
+ * field on each entry that was never set, and a no-result hint to "try
+ * removing the product filter" that could not change the answer. It stays in
+ * the schema because the schema is strict: removing it would reject callers
+ * that send it.
  *
- * "No glossary entries found" is listed as a note, not an error, because it
- * never was one: `isError` was always unset. Until 2026-09-24 it was also what
- * a lookup answered when learn.jamf.com could not be reached, so a client
- * concluded that a term it could not check did not exist. A failed read is
- * now the error listed above it.
- *
- * Until 2026-09-26 it was also the answer for a term whose entry did not fit
- * `maxTokens`, since the check read no entries as no match: live at
- * `maxTokens: 100`, six of the 123 terms looked up by their own title, Apple
- * School Manager (134 tokens) among them. The note now says which reply that
- * is, and "truncatedContent" in Returns is where the budget comes from.
- *
- * The failed-read error names a configured maps provider when the maps list
- * failed there. Until 2026-09-28 it named learn.jamf.com whatever failed, and
- * the description said every such failure "may be temporary", which neither
- * a provider's failure nor, since #354, a 404 is. The description now says
- * the message decides.
- *
- * `warning` joined the JSON shape on 2026-09-28. It was already sent on a
- * reply asked in another language than en-US, and that day it began to say
- * why a no-match may have none (see englishGlossaryNote).
+ * "No glossary entries found" is called a note and not an error because it
+ * never was one: `isError` was always unset. Until 2026-09-24 it was also
+ * what a lookup answered when learn.jamf.com could not be reached, so a
+ * client concluded that a term it could not check did not exist, and until
+ * 2026-09-26 it was the answer for a term whose entry did not fit
+ * `maxTokens`. A failed read is the error instead, and it says whether trying
+ * again may help rather than claiming it "may be temporary", which neither a
+ * provider's failure nor, since #354, a 404 is.
  */
 const TOOL_DESCRIPTION = `Define a Jamf term from the Jamf Platform Technical Glossary, one glossary shared by every Jamf product.
 

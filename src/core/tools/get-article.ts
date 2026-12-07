@@ -194,43 +194,29 @@ function notFoundAdvice(failure: unknown): string {
 const MISSING_ADDRESS_MESSAGE = 'Either url or both mapId and contentId must be provided.';
 
 /**
- * What `tools/list` tells a client about this tool.
+ * What `tools/list` tells a client about this tool: what it is for, which
+ * sibling to reach for instead, and the facts about a reply a caller has to
+ * act on.
  *
- * Until 2026-09-24 this said `url (string, required)` and left `mapId`,
- * `contentId` and `language` out of Args altogether, while the schema has had
- * `url` optional since the mapId + contentId pair was added in #78. So a
- * client holding the pair a search result hands it was told it could not use
- * it. The READMEs had the same drift and were corrected in #303;
- * `description-accuracy.test.ts` now checks every Args list against its
- * schema's properties and `required` array.
+ * Not a second copy of the schemas published beside it — see the note on
+ * `TOOL_DESCRIPTION` in search.ts, and `description-accuracy.test.ts`, which
+ * pins that there is one copy. README.md's "Available Tools" is the
+ * reference, including every error this tool can return and the advice each
+ * one carries.
  *
  * Both addressing forms at once is allowed and described, not rejected. A
  * search result carries url, mapId and contentId together, so a client passes
  * all three; 46 of 48 sampled results' urls resolve to their own pair, and the
  * other two (the LAPS technical paper, where two topics share each of the
  * slugs `Using_LAPS` and `Implementing_LAPS`) are only right because the pair
- * decides. What was wrong was the label: until 2026-09-24 a Policies.html url
- * with the Computer Configuration Profiles pair returned the latter under the
- * former's link, and a concepts.jamf.com url dropped the pair without a word.
- * The article is now labelled with its own address, a note names an argument
- * that went unused, and the description says which one wins.
+ * decides. So the description says which one wins: the article is labelled
+ * with its own address, and a note names an argument that went unused.
  *
- * A missed `section` is likewise not an error, and the description no longer
- * files it under Errors: it never returned `isError`, and the reply is still
- * the article's metadata and navigation. What it lists changed — see
- * `formatSectionNotFound` in services/article-view.ts.
- *
- * The example URL changed at the same time: `.../page/Configuration_Profiles.html`
- * answered "Topic not found" (live, 2026-09-24); the page Jamf publishes is
- * `Computer_Configuration_Profiles`.
- *
- * Until 2026-09-28 `language` was documented as having no effect on a
- * concepts.jamf.com or support.jamf.com url, and a support.jamf.com
- * collection url, 24 of which `jamf_docs_get_toc` lists for Jamf Pro alone,
- * was an error. See `fetchStaticArticle` for both. Until the same date the
- * note on a learn.jamf.com article in another language than `language` did
- * not say which it was in, and nothing gave `contentLocale` for it (see
- * `languageNote` in services/article-service.ts).
+ * A missed `section` is not an error and is not described as one: it never
+ * returned `isError`, and the reply is still the article's metadata and
+ * navigation. What it lists is `formatSectionNotFound` in
+ * services/article-view.ts; most learn.jamf.com topics have no headings, so
+ * what it lists is usually sub-topics.
  */
 const TOOL_DESCRIPTION = `Retrieve one Jamf documentation article as markdown or JSON, from ${ALLOWED_HOSTNAME_LIST}.
 
