@@ -11,16 +11,13 @@ import {
   TOKEN_CONFIG,
   PAGINATION_CONFIG,
   PRODUCT_IDS,
-  PRODUCT_ID_LIST,
   TOPIC_IDS,
-  COMMON_TOPIC_IDS,
   DOC_TYPE_IDS,
   SUPPORTED_LOCALE_IDS,
   DEFAULT_LOCALE
 } from '../constants.js';
 import { completeProduct, completeTopic, completeVersion, completeLanguage } from '../completions.js';
 import { isAllowedHostname, ALLOWED_HOSTNAME_LIST, ALLOWED_HOSTNAME_MESSAGE } from '../utils/url.js';
-import { STATIC_SOURCE_HOSTNAMES } from '../constants/sources.js';
 import { CJK_CHARACTER } from '../utils/cjk.js';
 
 // Response format enum
@@ -28,6 +25,22 @@ const ResponseFormatSchema = z.nativeEnum(ResponseFormat);
 
 // Output mode enum
 const OutputModeSchema = z.nativeEnum(OutputMode);
+
+/**
+ * The two reply-shape fields every tool takes, described once.
+ *
+ * Each was spelled out per tool, in the same words six times over, and each
+ * said what the published enum and `default` already say. One field object is
+ * reused: these carry no `completable()`, which is what makes a schema
+ * single-use (it mutates in place).
+ */
+const OutputModeField = OutputModeSchema
+  .default(OutputMode.FULL)
+  .describe('Detail level; "compact" costs fewer tokens');
+
+const ResponseFormatField = ResponseFormatSchema
+  .default(ResponseFormat.MARKDOWN)
+  .describe('Format of the reply text');
 
 /**
  * A Jamf documentation version: dotted numerals, or the literal `current`.
@@ -65,8 +78,10 @@ const MaxTokensSchema = z.number()
 // So users of MaxTokensSchema do not re-describe; only a genuinely different
 // wording needs its own .describe() (see batch_get_articles' token budget).
 
-// Common language/locale parameter (completable() mutates in place, so each call needs a fresh schema)
-const LANGUAGE_DESCRIPTION = `Documentation language/locale (default: ${DEFAULT_LOCALE}). Options: ${SUPPORTED_LOCALE_IDS.join(', ')}`;
+// Common language/locale parameter (completable() mutates in place, so each call needs a fresh schema).
+// The options are not spelled out here: `z.enum(SUPPORTED_LOCALE_IDS)` publishes
+// every one of them in the same JSON Schema a client reads this description from.
+const LANGUAGE_DESCRIPTION = `Documentation locale (default: ${DEFAULT_LOCALE})`;
 
 /**
  * `language` on the two tools that fetch articles by URL, where the default is
@@ -89,12 +104,9 @@ const LANGUAGE_DESCRIPTION = `Documentation language/locale (default: ${DEFAULT_
  * `contentLocale` names it. The tools' Args say the same.
  */
 const URL_LANGUAGE_DESCRIPTION =
-  'Documentation language/locale. Overrides the locale in the article URL, which is ' +
-  'used when this is omitted. A learn.jamf.com publication Jamf does not publish in it is ' +
-  `served in ${DEFAULT_LOCALE}, and a ${STATIC_SOURCE_HOSTNAMES.join(' or ')} page with no ` +
-  'edition in it as the URL names it, both with a note; contentLocale says which language ' +
-  'was served';
-const LANGUAGE_OPTIONS = `Options: ${SUPPORTED_LOCALE_IDS.join(', ')}`;
+  'Documentation locale. Overrides the locale in the URL, which is used when this is ' +
+  'omitted; a language the page is not published in is served as published, with a note. ' +
+  'contentLocale in the reply says which language was served';
 
 // Common page parameter schema
 const PageSchema = z.number()
@@ -104,17 +116,14 @@ const PageSchema = z.number()
   .default(PAGINATION_CONFIG.DEFAULT_PAGE)
   .describe(`Page number (1-${PAGINATION_CONFIG.MAX_PAGE}, default: 1)`);
 
-// Topic field description — derived from COMMON_TOPIC_IDS so the hint list
-// cannot drift from the actual enum. See constants/topics.ts.
-const TOPIC_DESCRIPTION =
-  `Filter by topic. Common: ${COMMON_TOPIC_IDS.join(', ')}. ` +
-  `See jamf_docs_list_products for the full list of ${TOPIC_IDS.length} topic IDs.`;
-
-// Product field descriptions — derived from PRODUCT_ID_LIST for the same
-// reason. These used to name the four flagship products only, while the enum
-// below accepts every ID in JAMF_PRODUCTS. See constants/products.ts.
-const PRODUCT_FILTER_DESCRIPTION = `Filter by product: ${PRODUCT_ID_LIST}`;
-const PRODUCT_REQUIRED_DESCRIPTION = `Product ID: ${PRODUCT_ID_LIST}`;
+// Topic and product descriptions say what the field is for, not which values
+// it takes: `z.enum(TOPIC_IDS)` and `z.enum(PRODUCT_IDS)` publish every value
+// in the same JSON Schema, so an enumeration here is the same list twice, paid
+// for on every request. (It also used to drift: both read the four flagship
+// products while the enum accepted all of them — #199.)
+const TOPIC_DESCRIPTION = 'Filter by topic';
+const PRODUCT_FILTER_DESCRIPTION = 'Filter by product';
+const PRODUCT_REQUIRED_DESCRIPTION = 'The product whose table of contents to get';
 
 /**
  * Schema for jamf_docs_list_products
@@ -130,13 +139,9 @@ export const ListProductsInputSchema = z.object({
     .optional()
     .describe(`Maximum tokens in response (${TOKEN_CONFIG.MIN_TOKENS}-${TOKEN_CONFIG.MAX_TOKENS_LIMIT}, default: ${TOKEN_CONFIG.CATALOGUE_MAX_TOKENS})`),
 
-  outputMode: OutputModeSchema
-    .default(OutputMode.FULL)
-    .describe('Output detail level: "full" for detailed output or "compact" for brief output'),
+  outputMode: OutputModeField,
 
-  responseFormat: ResponseFormatSchema
-    .default(ResponseFormat.MARKDOWN)
-    .describe('Output format: "markdown" for human-readable or "json" for machine-readable')
+  responseFormat: ResponseFormatField
 }).strict();
 
 export type ListProductsInput = z.infer<typeof ListProductsInputSchema>;
@@ -166,10 +171,7 @@ export const SearchInputSchema = z.object({
     .min(1, QUERY_TOO_SHORT)
     .max(200, 'Query must not exceed 200 characters')
     .refine(query => query.length !== 1 || CJK_CHARACTER.test(query), QUERY_TOO_SHORT)
-    .describe(
-      'Search keywords to find in Jamf documentation: 2-200 characters, or one Chinese, ' +
-      'Japanese or Korean character'
-    ),
+    .describe('Search keywords: 2-200 characters, or one Chinese, Japanese or Korean character'),
 
   product: completable(
     z.enum(PRODUCT_IDS)
@@ -189,8 +191,7 @@ export const SearchInputSchema = z.object({
     VersionSchema
       .optional()
       .describe(
-        'Filter by version (e.g., "11.13.0") or "current", ' +
-        `at most ${String(CONTENT_LIMITS.MAX_VERSION_LENGTH)} characters`
+        `Filter by version, e.g. "11.13.0", or "current"; at most ${String(CONTENT_LIMITS.MAX_VERSION_LENGTH)} characters`
       ),
     completeVersion
   ),
@@ -202,28 +203,24 @@ export const SearchInputSchema = z.object({
 
   docType: z.enum(DOC_TYPE_IDS)
     .optional()
-    .describe('Filter by document type: documentation, release-notes, training, solution-guide, glossary, getting-started'),
+    .describe('Filter by document type'),
 
   limit: z.number()
     .int()
     .min(1)
     .max(CONTENT_LIMITS.MAX_SEARCH_RESULTS)
     .default(CONTENT_LIMITS.DEFAULT_SEARCH_RESULTS)
-    .describe(`Maximum number of results per page (1-${CONTENT_LIMITS.MAX_SEARCH_RESULTS})`),
+    .describe(`Results per page (1-${CONTENT_LIMITS.MAX_SEARCH_RESULTS})`),
 
   page: PageSchema
     .optional()
-    .describe(`Page number for pagination (1-${PAGINATION_CONFIG.MAX_PAGE}, default: 1)`),
+    .describe(`Page number (1-${PAGINATION_CONFIG.MAX_PAGE}, default: 1)`),
 
   maxTokens: MaxTokensSchema.optional(),
 
-  outputMode: OutputModeSchema
-    .default(OutputMode.FULL)
-    .describe('Output detail level: "full" for detailed output or "compact" for brief output'),
+  outputMode: OutputModeField,
 
-  responseFormat: ResponseFormatSchema
-    .default(ResponseFormat.MARKDOWN)
-    .describe('Output format: "markdown" for human-readable or "json" for machine-readable')
+  responseFormat: ResponseFormatField
 }).strict();
 
 export type SearchInput = z.infer<typeof SearchInputSchema>;
@@ -241,22 +238,20 @@ export const GetArticleInputSchema = z.object({
     )
     .optional()
     .describe(
-      `Full https:// URL of the Jamf documentation article, on ${ALLOWED_HOSTNAME_LIST}, ` +
-      `at most ${String(CONTENT_LIMITS.MAX_URL_LENGTH)} characters. ` +
-      'Alternative: use mapId + contentId for direct fetch. One of the two is required.'
+      `Article URL on ${ALLOWED_HOSTNAME_LIST}. Required unless mapId and contentId are given`
     ),
 
   mapId: z.string()
     .max(200)
     .regex(/^[a-zA-Z0-9_~-]+$/, 'Invalid mapId format')
     .optional()
-    .describe('Fluid Topics map ID (from search results or TOC). Use with contentId for direct fetch.'),
+    .describe('Fluid Topics map ID from a search result or TOC; use with contentId'),
 
   contentId: z.string()
     .max(200)
     .regex(/^[a-zA-Z0-9_~-]+$/, 'Invalid contentId format')
     .optional()
-    .describe('Fluid Topics content ID (from search results or TOC). Use with mapId for direct fetch.'),
+    .describe('Fluid Topics content ID from a search result or TOC entry; use with mapId'),
 
   language: completable(
     z.enum(SUPPORTED_LOCALE_IDS).optional().describe(
@@ -264,7 +259,7 @@ export const GetArticleInputSchema = z.object({
       // map has its own mapId and its own contentIds — so `language: "ja-JP"`
       // with an en-US pair still returns English (measured 2026-09-24).
       `${URL_LANGUAGE_DESCRIPTION}. No effect on a mapId + contentId pair, whose map is ` +
-      `already in one language. ${LANGUAGE_OPTIONS}`
+      'already in one language'
     ),
     completeLanguage
   ),
@@ -277,27 +272,22 @@ export const GetArticleInputSchema = z.object({
     )
     .optional()
     .describe(
-      'Extract only a specific section by title or ID (e.g., "Prerequisites", "Configuration"), ' +
-      `at most ${String(CONTENT_LIMITS.MAX_SECTION_LENGTH)} characters`
+      `Return only this section, by title or ID, e.g. "Prerequisites"; at most ${String(CONTENT_LIMITS.MAX_SECTION_LENGTH)} characters`
     ),
 
   summaryOnly: z.boolean()
     .default(false)
-    .describe('Return only article summary and outline instead of full content (token-efficient)'),
+    .describe('Return the outline instead of the content'),
 
   includeRelated: z.boolean()
     .default(false)
-    .describe('Include related article links in the response'),
+    .describe('Include related article links'),
 
   maxTokens: MaxTokensSchema.optional(),
 
-  outputMode: OutputModeSchema
-    .default(OutputMode.FULL)
-    .describe('Output detail level: "full" for detailed output or "compact" for brief output'),
+  outputMode: OutputModeField,
 
-  responseFormat: ResponseFormatSchema
-    .default(ResponseFormat.MARKDOWN)
-    .describe('Output format: "markdown" for human-readable or "json" for machine-readable')
+  responseFormat: ResponseFormatField
 }).strict();
 
 export type GetArticleInput = z.infer<typeof GetArticleInputSchema>;
@@ -323,11 +313,8 @@ export const GetTocInputSchema = z.object({
     .max(200)
     .optional()
     .describe(
-      'Bundle family id for any Jamf publication, e.g. "technical-paper-laps" or ' +
-      '"jamf-pro-release-notes". Use this for the documents that are not one of the ' +
-      'products in `product` — release notes, technical papers, courses, evaluation ' +
-      'and configuration guides. Exactly one of `product` or `publication` is required. ' +
-      'Call jamf_docs_list_products to see the available ids.'
+      'Bundle family id of one publication, e.g. "jamf-pro-release-notes"; ' +
+      'jamf_docs_list_products lists them. Exactly one of product and publication is required'
     ),
 
   language: completable(
@@ -339,25 +326,20 @@ export const GetTocInputSchema = z.object({
     VersionSchema
       .optional()
       .describe(
-        `Specific version (e.g. "11.13.0"), at most ${String(CONTENT_LIMITS.MAX_VERSION_LENGTH)} characters; ` +
-        'defaults to latest'
+        `Version, e.g. "11.13.0"; defaults to the latest, at most ${String(CONTENT_LIMITS.MAX_VERSION_LENGTH)} characters`
       ),
     completeVersion
   ),
 
   page: PageSchema
     .optional()
-    .describe(`Page number for pagination (1-${PAGINATION_CONFIG.MAX_PAGE}, default: 1)`),
+    .describe(`Page number (1-${PAGINATION_CONFIG.MAX_PAGE}, default: 1)`),
 
   maxTokens: MaxTokensSchema.optional(),
 
-  outputMode: OutputModeSchema
-    .default(OutputMode.FULL)
-    .describe('Output detail level: "full" for detailed output or "compact" for brief output'),
+  outputMode: OutputModeField,
 
-  responseFormat: ResponseFormatSchema
-    .default(ResponseFormat.MARKDOWN)
-    .describe('Output format: "markdown" for human-readable or "json" for machine-readable')
+  responseFormat: ResponseFormatField
 }).strict();
 
 export type GetTocInput = z.infer<typeof GetTocInputSchema>;
@@ -372,7 +354,7 @@ export const GlossaryLookupInputSchema = z.object({
     // Each example returns an entry: live on 2026-09-24, "Smart Group" (the
     // third example until then) returned "No glossary entries found" — the
     // Jamf glossary has no smart group entry.
-    .describe('Glossary term to look up (e.g., "MDM", "Configuration Profile", "Automated Device Enrollment")'),
+    .describe('The term to define, e.g. "MDM" or "Configuration Profile"'),
 
   // Accepted and ignored. Jamf's glossary carries no product classification
   // (see lookupGlossaryTerm), and the schema is strict, so removing the field
@@ -380,10 +362,7 @@ export const GlossaryLookupInputSchema = z.object({
   product: completable(
     z.enum(PRODUCT_IDS)
       .optional()
-      .describe(
-        'Accepted, but does not filter: Jamf publishes one platform-wide glossary ' +
-        'with no product classification'
-      ),
+      .describe('Accepted, but does not filter: Jamf publishes one glossary for the whole platform'),
     completeProduct
   ),
 
@@ -394,13 +373,9 @@ export const GlossaryLookupInputSchema = z.object({
 
   maxTokens: MaxTokensSchema.optional(),
 
-  outputMode: OutputModeSchema
-    .default(OutputMode.FULL)
-    .describe('Output detail level: "full" for detailed output or "compact" for brief output'),
+  outputMode: OutputModeField,
 
-  responseFormat: ResponseFormatSchema
-    .default(ResponseFormat.MARKDOWN)
-    .describe('Output format: "markdown" for human-readable or "json" for machine-readable')
+  responseFormat: ResponseFormatField
 }).strict();
 
 export type GlossaryLookupInput = z.infer<typeof GlossaryLookupInputSchema>;
@@ -416,7 +391,7 @@ export const GetBatchArticlesInputSchema = z.object({
   )
     .min(1, 'At least 1 URL is required')
     .max(10, 'Maximum 10 URLs allowed per batch')
-    .describe(`Array of Jamf documentation article URLs (1-10), each at most ${String(CONTENT_LIMITS.MAX_URL_LENGTH)} characters`),
+    .describe('Article URLs, 1 to 10, on the same hosts as jamf_docs_get_article'),
 
   concurrency: z.number()
     .int()
@@ -426,21 +401,17 @@ export const GetBatchArticlesInputSchema = z.object({
     .describe('Maximum parallel requests (1-5, default: 3)'),
 
   language: completable(
-    z.enum(SUPPORTED_LOCALE_IDS).optional().describe(`${URL_LANGUAGE_DESCRIPTION}. ${LANGUAGE_OPTIONS}`),
+    z.enum(SUPPORTED_LOCALE_IDS).optional().describe(URL_LANGUAGE_DESCRIPTION),
     completeLanguage
   ),
 
   maxTokens: MaxTokensSchema
     .optional()
-    .describe(`Total token budget across all articles (${TOKEN_CONFIG.MIN_TOKENS}-${TOKEN_CONFIG.MAX_TOKENS_LIMIT}, default: ${TOKEN_CONFIG.DEFAULT_MAX_TOKENS})`),
+    .describe(`Token budget for the whole call, split evenly (${TOKEN_CONFIG.MIN_TOKENS}-${TOKEN_CONFIG.MAX_TOKENS_LIMIT}, default: ${TOKEN_CONFIG.DEFAULT_MAX_TOKENS})`),
 
-  outputMode: OutputModeSchema
-    .default(OutputMode.FULL)
-    .describe('Output detail level: "full" for detailed output or "compact" for brief output'),
+  outputMode: OutputModeField,
 
-  responseFormat: ResponseFormatSchema
-    .default(ResponseFormat.MARKDOWN)
-    .describe('Output format: "markdown" for human-readable or "json" for machine-readable')
+  responseFormat: ResponseFormatField
 }).strict();
 
 export type GetBatchArticlesInput = z.infer<typeof GetBatchArticlesInputSchema>;
