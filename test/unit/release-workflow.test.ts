@@ -452,6 +452,25 @@ describe('the Node the release runs on', () => {
     expect(toolchain.length).toBeGreaterThan(1);
   });
 
+  // The toolchain's floors are the ones a bump moves, but they are not the
+  // only floor: the release runs this package's own build and publishes it, so
+  // the Node it runs on has to be one the package claims to support. Nothing
+  // held that. ci-matrix.test.ts holds ci.yml's lowest Test leg to the same
+  // floor, and release.yml's own line sat outside it: '22.x' there passed
+  // every check above, because two plugins still accept ^22.22.2.
+  it('is one this package\'s own engines accepts', () => {
+    const engines = (JSON.parse(
+      fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'),
+    ) as { engines?: { node?: string } }).engines?.node;
+    expect(engines, 'package.json declares no engines.node').toBeDefined();
+    expect(
+      nodeLineMeets(askedNode(), String(engines)),
+      `release.yml releases on Node '${askedNode()}', which package.json engines.node `
+        + `'${String(engines)}' does not promise: the release would build and publish from a `
+        + 'Node this package says it does not support.',
+    ).toBe(true);
+  });
+
   it.each(toolchain)('is one %s accepts', pkg => {
     const installed = JSON.parse(
       fs.readFileSync(path.join(ROOT, 'node_modules', pkg, 'package.json'), 'utf8'),
