@@ -419,11 +419,11 @@ Start here for any documentation question, then read a result with jamf_docs_get
 Narrow a query with the product and topic filters to find the right page:
 ${EXAMPLES_BLOCK}
 
-Most results carry a mapId + contentId pair; pass both to jamf_docs_get_article to fetch that article without resolving its URL. A result with "external": true is not a page of the documentation but one Jamf's search ranks beside it, such as a Jamf Training Catalog course: it has no pair and jamf_docs_get_article cannot read it, so open its url in a browser; only docType "training" returns it.
+Most results carry a mapId + contentId pair; pass both to jamf_docs_get_article to fetch that article without resolving its URL. A result with "external": true is not a page of the documentation but one Jamf's search ranks beside it, such as a Jamf Training Catalog course: it has no pair and jamf_docs_get_article cannot read it, so open its url in a browser. An unfiltered search returns it, and so does docType "training"; any other docType, or a specific version, leaves it out.
 
 A page holds up to limit results, as many as fit maxTokens, and the next page starts at the first that did not fit, so hold limit and maxTokens still while paging.
 
-"No results found" is not an error: the search ran, nothing in the documentation matched, and the reply carries queries to try instead. A search that could not run is an error (isError) that says so, and whether trying again may help.`;
+"No results found" is not an error: the search ran, nothing in the documentation matched, and the reply carries queries to try instead, or advice to change the query when its own words find nothing. A search that could not run is an error (isError) that says so, and whether trying again may help.`;
 
 /**
  * The filters a result set was produced under.
