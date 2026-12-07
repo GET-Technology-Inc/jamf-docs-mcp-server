@@ -101,11 +101,14 @@ const DEFAULTS = {
  * pattern silently grades the whole subtree it heads.
  */
 export function compileGoldPattern(pattern) {
-  const WILDCARD = '\u0000';
-  const escaped = pattern
+  // Split on the one metacharacter first, so every other character in a
+  // pattern - the dots in a hostname above all - reaches the escape and
+  // nothing in a pattern can be read as a regular expression.
+  const body = pattern
     .toLowerCase()
-    .replace(/[.*+?^${}()|[\]\\]/g, character => (character === '*' ? WILDCARD : `\\${character}`));
-  const body = escaped.split(WILDCARD).join('[^\\s"\'<>)\\]/]*');
+    .split('*')
+    .map(literal => literal.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .join('[^\\s"\'<>)\\]/]*');
   // `.` stays out of the closing class so that a URL ending a sentence still
   // matches; `/` and the slug characters are what must not follow.
   return new RegExp(`${body}(?:\\.html?)?/?(?![a-z0-9_/-])`, 'i');
