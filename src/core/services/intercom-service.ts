@@ -20,6 +20,7 @@ import type { ServerContext } from '../types/context.js';
 import { JamfDocsError, JamfDocsErrorCode, type FetchTocOptions, type FetchTocResult, type TocEntry } from '../types.js';
 import { DEFAULT_LOCALE, PAGINATION_CONFIG, TOKEN_CONFIG } from '../constants.js';
 import { listedTitle, sanitizeMarkdownText, sanitizeMarkdownUrl } from '../utils/sanitize.js';
+import { parseHeadingLine } from './tokenizer.js';
 
 // ─── __NEXT_DATA__ ──────────────────────────────────────────────
 
@@ -99,6 +100,14 @@ interface IntercomBlock {
   /** `video` — the hosting service and its id. No text, no url. */
   provider?: string;
   id?: string;
+  /**
+   * A heading's anchor on the page: `h_` and ten hex digits on every live
+   * heading, which the Help Center renders as the `id` of the `<h1>`–`<h3>`
+   * it writes for the block. So `url#idAttribute` lands on that heading in
+   * the page support.jamf.com serves — the one deep link of the three
+   * sources, measured 2026-12-07 ({@link headingAnchors}).
+   */
+  idAttribute?: string;
 }
 
 /** One row of a `table` block. */
@@ -415,6 +424,71 @@ export function renderBlocks(blocks: IntercomBlock[], depth = 0): string {
   return blocks.map(block => renderBlock(block, depth)).join('');
 }
 
+/**
+ * What can sit in a url fragment and in Markdown: the shape every live
+ * `idAttribute` has (`h_` and ten hex digits, all 8 headings of the sampled
+ * article on 2026-12-07). Anything else is not used, so that a page cannot
+ * put Markdown of its own into a reply through an anchor.
+ */
+const ANCHOR = /^[A-Za-z0-9_.:-]{1,64}$/;
+
+/**
+ * The anchor each of an article's headings has on the page, by the heading's
+ * title as the reply's own outline titles it.
+ *
+ * Keyed by title rather than by position because what reads it is a passage,
+ * and a passage knows the heading it sits under, not which block rendered it
+ * (article-view.ts). The key is the rendered heading line read back
+ * ({@link parseHeadingLine}), so it is the same string `extractSections`
+ * gives that section — a heading whose text carries inline markup, as
+ * `Description<b> </b>` does live, is titled the same way on both sides.
+ *
+ * A title two headings share is left out rather than given the first one's
+ * anchor: a passage labelled with another section's address is a citation to
+ * the wrong place, which is worse than no citation. Headings nested inside a
+ * callout, a collapsible section or a table cell are collected too, in the
+ * order the renderer writes them.
+ */
+export function headingAnchors(blocks: IntercomBlock[]): Record<string, string> {
+  // `null` marks a title seen with two anchors, which gets neither.
+  const seen = new Map<string, string | null>();
+
+  const walk = (list: IntercomBlock[]): void => {
+    for (const block of list) {
+      const heading = anchoredHeading(block);
+      if (heading !== undefined) {
+        const { title, anchor } = heading;
+        const before = seen.get(title);
+        seen.set(title, before === undefined || before === anchor ? anchor : null);
+      }
+      walk(block.items ?? []);
+      walk(block.content ?? []);
+      if (typeof block.summary === 'object') { walk([block.summary]); }
+      for (const row of block.rows ?? []) {
+        for (const cell of row.cells ?? []) { walk(cell.content ?? []); }
+      }
+    }
+  };
+  walk(blocks);
+
+  const anchors: Record<string, string> = {};
+  for (const [title, anchor] of seen) {
+    if (anchor !== null) { anchors[title] = anchor; }
+  }
+  return anchors;
+}
+
+/** One heading block's title and anchor, where it is a heading with a usable one. */
+function anchoredHeading(block: IntercomBlock): { title: string; anchor: string } | undefined {
+  const prefix = HEADING_PREFIX[block.type ?? ''];
+  const anchor = block.idAttribute;
+  if (prefix === undefined || anchor === undefined || !ANCHOR.test(anchor)) {
+    return undefined;
+  }
+  const title = parseHeadingLine(`${prefix} ${inlineText(block.text ?? '')}`)?.title;
+  return title === undefined || title === '' ? undefined : { title, anchor };
+}
+
 // ─── Blocks off the wire ────────────────────────────────────────
 
 /** How much of a page's blocks {@link blocksFrom} left out. */
@@ -467,7 +541,7 @@ function textFrom(value: unknown, unread: Unread): string | undefined {
 }
 
 /** The string fields the renderer reads. Only what it reads is kept, and counted where it cannot be. */
-const BLOCK_TEXT_FIELDS = ['type', 'text', 'url', 'language', 'provider', 'id'] as const;
+const BLOCK_TEXT_FIELDS = ['type', 'text', 'url', 'language', 'provider', 'id', 'idAttribute'] as const;
 
 function blockFrom(raw: Record<string, unknown>, unread: Unread): IntercomBlock {
   const block: IntercomBlock = {};
@@ -529,6 +603,12 @@ export interface IntercomArticle {
    * page does.
    */
   relatedArticles?: IntercomRelatedArticle[];
+  /**
+   * The anchor each of the article's headings has on the page, by title
+   * ({@link headingAnchors}): what makes a `query` passage citeable on its
+   * own. Absent on a page whose headings carry none.
+   */
+  headingAnchors?: Record<string, string>;
   /**
    * How many of the article's blocks, list items, table rows and cells, and
    * fields of them, could not be read and were left out (`blocksFrom`), for
@@ -626,9 +706,12 @@ function articleFrom(props: Record<string, unknown>): IntercomArticle | null {
   const editions = editionsFrom(props);
   const related = relatedFrom(article);
 
+  const anchors = headingAnchors(blocks);
+
   return {
     title: asString(article.title, 'Untitled'),
     content: renderBlocks(blocks).trim(),
+    ...(Object.keys(anchors).length > 0 ? { headingAnchors: anchors } : {}),
     ...(typeof article.description === 'string' && article.description !== ''
       ? { description: article.description } : {}),
     ...(typeof article.lastUpdatedDate === 'string'
