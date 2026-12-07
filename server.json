@@ -1,0 +1,79 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.GET-Technology-Inc/jamf-docs-mcp-server",
+  "title": "Jamf Docs MCP Server",
+  "description": "MCP Server for accessing Jamf Documentation (learn.jamf.com)",
+  "version": "6.1.1",
+  "websiteUrl": "https://github.com/GET-Technology-Inc/jamf-docs-mcp-server#readme",
+  "repository": {
+    "url": "https://github.com/GET-Technology-Inc/jamf-docs-mcp-server",
+    "source": "github",
+    "id": "1138916697"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@get-technology-inc/jamf-docs-mcp-server",
+      "version": "6.1.1",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "CACHE_DIR",
+          "description": "Directory for the on-disk cache, used only for this cache. Relative paths resolve inside the working directory. Default: .cache",
+          "format": "filepath"
+        },
+        {
+          "name": "CACHE_TTL_SEARCH",
+          "description": "Milliseconds a cached search result stays fresh, 60000 to 2592000000. Default: 1800000 (30 minutes)",
+          "format": "number"
+        },
+        {
+          "name": "CACHE_TTL_ARTICLE",
+          "description": "Milliseconds a cached article, glossary or topic index stays fresh, 60000 to 2592000000. Default: 86400000 (24 hours)",
+          "format": "number"
+        },
+        {
+          "name": "CACHE_TTL_PRODUCTS",
+          "description": "Milliseconds a cached product list stays fresh, 60000 to 2592000000. Default: 604800000 (7 days)",
+          "format": "number"
+        },
+        {
+          "name": "CACHE_TTL_TOC",
+          "description": "Milliseconds a cached table of contents stays fresh, 60000 to 2592000000. Default: 86400000 (24 hours)",
+          "format": "number"
+        },
+        {
+          "name": "CACHE_MAX_ENTRIES",
+          "description": "Entries kept in the in-memory cache, 10 to 10000. Default: 500",
+          "format": "number"
+        },
+        {
+          "name": "REQUEST_TIMEOUT",
+          "description": "Milliseconds before an HTTP request to learn.jamf.com is abandoned, 1000 to 60000. Default: 15000",
+          "format": "number"
+        },
+        {
+          "name": "MAX_RETRIES",
+          "description": "Retries after a failed HTTP request, 0 to 10. Default: 0",
+          "format": "number"
+        },
+        {
+          "name": "RETRY_DELAY",
+          "description": "Milliseconds before the first retry, doubling for each one after it, 100 to 30000. Default: 1000",
+          "format": "number"
+        },
+        {
+          "name": "RATE_LIMIT_DELAY",
+          "description": "Milliseconds to wait between outgoing requests, 0 to 10000. 0 keeps parallel fetches parallel. Default: 0",
+          "format": "number"
+        },
+        {
+          "name": "USER_AGENT",
+          "description": "User-Agent header sent to learn.jamf.com. Must be a value an HTTP header can carry. Default: jamf-docs-mcp-server/<version>"
+        }
+      ]
+    }
+  ]
+}

@@ -426,3 +426,116 @@ jobs:
             echo "::warning title=main moved during the release::This run released from ${here}, but main is now ${there}. If it logged that the local branch is behind the remote, it released nothing; the next run releases the newer commits, or run gh workflow run release.yml now."
             echo "main moved to ${there} while this run was releasing ${here}. The next run releases whatever this one did not." >> "$GITHUB_STEP_SUMMARY"
           fi
+
+      # ─── The official MCP Registry ────────────────────────────────────────
+      #
+      # registry.modelcontextprotocol.io is where an MCP client that offers a
+      # list of servers looks. It holds a copy of server.json, and the entry
+      # names a specific npm version, so it has to be republished with every
+      # release or it points at an older package than npm serves.
+      #
+      # Everything below runs only when this run actually released something.
+      # The Release step exits 0 and does nothing on a run with no releasable
+      # commits, or from a checkout behind its remote, and `steps.release.
+      # outcome == 'success'` cannot tell those apart from a release.
+      # semantic-release tags the release commit locally before it publishes,
+      # so a tag newer than the one the run started with is the signal.
+      - name: Which version did it release?
+        id: released
+        if: steps.release.outcome == 'success'
+        env:
+          LAST_TAG: ${{ steps.pending.outputs.last }}
+        run: |
+          set -euo pipefail
+          tag="$(git describe --tags --abbrev=0 --match 'v[0-9]*' 2>/dev/null || true)"
+          if [ -z "$tag" ] || [ "$tag" = "$LAST_TAG" ]; then
+            echo "Nothing was released: the newest tag is still ${LAST_TAG:-(none)}."
+            exit 0
+          fi
+          echo "Released ${tag}."
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+
+      # This job holds `id-token: write` and a GitHub App token, so the
+      # mcp-publisher binary it fetches is verified against the Sigstore
+      # bundle published beside it before it is unpacked, as
+      # modelcontextprotocol.io/registry/github-actions does. The action is
+      # taken by major tag, like the others in this repository, so Dependabot
+      # keeps it current.
+      - name: Install cosign
+        if: steps.released.outputs.version != ''
+        uses: sigstore/cosign-installer@v4
+
+      # Pinned, and bumped by hand: nothing watches this version. The
+      # certificate identity below has the same version in it, because each
+      # release of the CLI is signed by the tag that built it, so both lines
+      # move together. The release notes of modelcontextprotocol/registry say
+      # whether a newer one is needed; an older publisher than the registry
+      # expects fails at login with `invalid audience`.
+      - name: Download and verify mcp-publisher
+        id: publisher
+        if: steps.released.outputs.version != ''
+        env:
+          MCP_PUBLISHER_VERSION: v1.8.23
+        run: |
+          set -euo pipefail
+          os="$(uname -s | tr '[:upper:]' '[:lower:]')"
+          arch="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"
+          archive="mcp-publisher_${os}_${arch}.tar.gz"
+          base="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          cd "$RUNNER_TEMP"
+          curl --fail --location --silent --show-error --output "$archive" "$base/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+          rm -f "$archive" "$archive.sigstore.json"
+          echo "bin=${RUNNER_TEMP}/mcp-publisher" >> "$GITHUB_OUTPUT"
+
+      # `login github-oidc` exchanges this job's Actions OIDC token for a
+      # registry token carrying publish permission for
+      # `io.github.<repository_owner>/*`, which is the namespace server.json
+      # is named in. It needs `id-token: write`, which this workflow already
+      # has for npm's trusted publishing.
+      #
+      # This step fails the job when the registry refuses, even though npm
+      # has the release by then and the tag is pushed. A skipped registry
+      # publish is invisible, and nothing retries it: the next scheduled run
+      # finds nothing merged since the new tag and stops before this. A red
+      # job is the only thing that says the two are out of step.
+      - name: Publish to the MCP Registry
+        if: steps.released.outputs.version != ''
+        env:
+          VERSION: ${{ steps.released.outputs.version }}
+          PUBLISHER: ${{ steps.publisher.outputs.bin }}
+        run: |
+          set -euo pipefail
+          name="$(node -p "require('./package.json').name")"
+          # The registry proves this organisation owns the npm package by
+          # fetching it and comparing its `mcpName` with server.json's name,
+          # so it has to be able to see the version just published.
+          for _ in 1 2 3 4 5 6; do
+            if [ "$(npm view "${name}@${VERSION}" version 2> /dev/null)" = "$VERSION" ]; then break; fi
+            echo "npm does not serve ${name}@${VERSION} yet. Waiting."
+            sleep 15
+          done
+          "$PUBLISHER" login github-oidc
+          if ! "$PUBLISHER" publish; then
+            {
+              echo "### ${VERSION} reached npm but not the MCP Registry"
+              echo
+              echo "The npm release went out and \`v${VERSION}\` is tagged; only the registry entry is missing. Nothing retries it: the next run finds nothing merged since \`v${VERSION}\` and stops at the first step, and re-running this job does the same. Publish it by hand, from a clone at that tag, with \`mcp-publisher\` installed (\`brew install mcp-publisher\`):"
+              echo
+              echo '```sh'
+              echo "git checkout v${VERSION}"
+              echo "mcp-publisher login github --token <PAT>   # of a GitHub Owner of this organisation"
+              echo "mcp-publisher publish"
+              echo '```'
+              echo
+              echo "A Personal Access Token, not the browser flow: a GitHub App user token cannot read organisation memberships, so the device flow is granted only the publisher's personal namespace and refuses \`io.github.GET-Technology-Inc/*\` (modelcontextprotocol/registry#1468)."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo "Published ${VERSION} to registry.modelcontextprotocol.io." >> "$GITHUB_STEP_SUMMARY"
