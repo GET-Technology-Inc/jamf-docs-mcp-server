@@ -104,6 +104,51 @@ describe('gold patterns', () => {
     ).toBe(false);
   });
 
+  it('does not match a child page of the gold page', () => {
+    // A pattern that heads a subtree would otherwise grade the whole subtree:
+    // one TOC call that lists the children scores the parent as retrieved.
+    expect(
+      goldMatches(
+        'https://concepts.jamf.com/en/guides/device-trust-identity-and-deployment/byod/user-only-enrollments/',
+        'concepts.jamf.com/en/guides/device-trust-identity-and-deployment/byod',
+      ),
+    ).toBe(false);
+    expect(
+      goldMatches(
+        'https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Smart_Groups/Creating_a_Smart_Group',
+        pattern,
+      ),
+    ).toBe(false);
+  });
+
+  it('matches the same page spelled with a .html suffix or a trailing slash', () => {
+    expect(
+      goldMatches('https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Smart_Groups.html', pattern),
+    ).toBe(true);
+    expect(
+      goldMatches(
+        'https://concepts.jamf.com/en/guides/device-trust-identity-and-deployment/byod/',
+        'concepts.jamf.com/en/guides/device-trust-identity-and-deployment/byod',
+      ),
+    ).toBe(true);
+  });
+
+  it('matches a URL that ends a sentence, or carries a fragment', () => {
+    // Agents write both, and both name the page the case is about.
+    expect(
+      goldMatches(
+        'The page is https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Smart_Groups.',
+        pattern,
+      ),
+    ).toBe(true);
+    expect(
+      goldMatches(
+        'https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Smart_Groups#membership',
+        pattern,
+      ),
+    ).toBe(true);
+  });
+
   it('does not let the version wildcard swallow a path separator', () => {
     // Without this the wildcard reaches across segments and a pattern matches
     // any page in the bundle.

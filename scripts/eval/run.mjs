@@ -91,9 +91,12 @@ const DEFAULTS = {
  * `/smart_groups` matches the page whether the agent cites the `-current`
  * alias or the `-11.34.0` edition, and still will after Jamf ships 11.35.
  *
- * The match must not be followed by another URL character, so
- * `.../smart_groups` does not count as a hit on `.../smart_groups_and_more`.
- * Without that, a pattern silently matches every page whose slug it prefixes.
+ * The match has to end where the page address ends. A `.html` suffix and a
+ * trailing slash are the same page, so both are allowed to follow it; more
+ * slug characters or another path segment are not. Without that,
+ * `.../smart_groups` scores a hit on `.../smart_groups_and_more`, and
+ * `.../byod` scores a hit on every one of its child pages, which is how a
+ * pattern silently grades the whole subtree it heads.
  */
 export function compileGoldPattern(pattern) {
   const WILDCARD = '\u0000';
@@ -101,7 +104,9 @@ export function compileGoldPattern(pattern) {
     .toLowerCase()
     .replace(/[.*+?^${}()|[\]\\]/g, character => (character === '*' ? WILDCARD : `\\${character}`));
   const body = escaped.split(WILDCARD).join('[^\\s"\'<>)\\]/]*');
-  return new RegExp(`${body}(?![a-z0-9_-])`, 'i');
+  // `.` stays out of the closing class so that a URL ending a sentence still
+  // matches; `/` and the slug characters are what must not follow.
+  return new RegExp(`${body}(?:\\.html?)?/?(?![a-z0-9_/-])`, 'i');
 }
 
 /** Whether a gold pattern appears in a piece of text. */
