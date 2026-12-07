@@ -517,8 +517,10 @@ jobs:
           name="$(node -p "require('./package.json').name")"
           # The registry proves this organisation owns the npm package by
           # fetching it and comparing its `mcpName` with server.json's name,
-          # so it has to be able to see the version just published.
-          for _ in 1 2 3 4 5 6; do
+          # so it has to be able to see the version just published. 6.2.0
+          # took about 4.5 minutes to appear after npm accepted it, past the
+          # 90 seconds this loop first waited, so it now waits up to 10.
+          for _ in $(seq 1 40); do
             if [ "$(npm view "${name}@${VERSION}" version 2> /dev/null)" = "$VERSION" ]; then break; fi
             echo "npm does not serve ${name}@${VERSION} yet. Waiting."
             sleep 15
