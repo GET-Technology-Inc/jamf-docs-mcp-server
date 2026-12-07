@@ -372,6 +372,157 @@ describe('the held day\'s dry run', () => {
   });
 });
 
+// ─── The Node this releases on, against what the toolchain accepts ─────
+//
+// `npx semantic-release` on a Node its `engines` refuses prints "node version
+// >=26.13 is required. Found v24.23.0." and exits 1, so a major that raises
+// the floor turns both the held day's dry run and the Release step red while
+// every PR check on the bump itself stays green: semantic-release is a
+// devDependency no test runs, and ci.yml's legs only install it.
+// On 25.0.9 the line and the floor agree; semantic-release 26.0.1 raises the
+// floor to >=26.13 while this step says 24.x, which is the open bump this was
+// written against and what it holds the next one to.
+//
+// A floor can sit inside a major (>=26.13), so every component is read, not
+// just the first. Each side is read for what it can be: `node-version` names
+// the newest release setup-node may resolve to from the runner image, so '26.x'
+// is any 26 and meets 26.13 once the image carries one, while the pin '26.11.0'
+// is only ever itself and never meets it. A floor's unnamed components are 0,
+// a line's are open. Anything this cannot read, on either side, throws rather
+// than passing.
+type Version = [number, number, number];
+
+const parseVersion = (text: string, unnamed: number): Version => {
+  const parts = text.split('.');
+  if (parts.length === 1 && /^\d+$/.test(parts[0])) { return [Number(parts[0]), unnamed, unnamed]; }
+  if (parts.length === 2 && parts.every(p => /^\d+$/.test(p))) {
+    return [Number(parts[0]), Number(parts[1]), unnamed];
+  }
+  if (parts.length === 3 && parts.every(p => /^\d+$/.test(p))) {
+    return [Number(parts[0]), Number(parts[1]), Number(parts[2])];
+  }
+  throw new Error(`cannot read a Node version out of '${text}'`);
+};
+
+const compareVersions = (left: Version, right: Version): number => {
+  for (const at of [0, 1, 2]) {
+    if (left[at] !== right[at]) { return left[at] > right[at] ? 1 : -1; }
+  }
+  return 0;
+};
+
+/**
+ * Whether a `node-version` line is one an `engines.node` range accepts. The
+ * check below asks it about release.yml's own line and the installed engines;
+ * the table beside it asks about pairs, so this decision is itself held.
+ */
+const nodeLineMeets = (nodeVersion: string, engines: string): boolean => {
+  const newest = parseVersion(nodeVersion.replace(/\.x$/i, ''), Number.POSITIVE_INFINITY);
+  // Every clause is read before any of them answers. Stopping at the first
+  // clause that accepts would give the same verdict, since the clauses are a
+  // union, but it would read '>=20 || ~26' and not '~26 || >=20', so the range
+  // form a bump introduces would go unnoticed whenever it sat last.
+  return engines.split('||').map(clause => {
+    const trimmed = clause.trim();
+    const parsed = /^(\^|>=|>)\s*([\d.]+)$/.exec(trimmed);
+    if (parsed === null) { throw new Error(`cannot read the node range '${trimmed}'`); }
+    const floor = parseVersion(parsed[2], 0);
+    if (parsed[1] === '^' && newest[0] !== floor[0]) { return false; }
+    const order = compareVersions(newest, floor);
+    return parsed[1] === '>' ? order > 0 : order >= 0;
+  }).includes(true);
+};
+
+const askedNode = (): string =>
+  String(find(s => (s.uses ?? '').startsWith('actions/setup-node@')).with?.['node-version']);
+
+// semantic-release and every plugin .releaserc.json loads: each is its own
+// package with its own engines, and the run is only as portable as the
+// strictest of them.
+const toolchain = [
+  'semantic-release',
+  ...(JSON.parse(fs.readFileSync(path.join(ROOT, '.releaserc.json'), 'utf8')) as {
+    plugins: (string | [string, unknown])[];
+  }).plugins.map(plugin => (Array.isArray(plugin) ? plugin[0] : plugin)),
+];
+
+describe('the Node the release runs on', () => {
+  it('is one version this can read, and there is a toolchain to hold it against', () => {
+    expect(nodeLineMeets(askedNode(), '>=1')).toBe(true);
+    expect(toolchain.length).toBeGreaterThan(1);
+  });
+
+  // The toolchain's floors are the ones a bump moves, but they are not the
+  // only floor: the release runs this package's own build and publishes it, so
+  // the Node it runs on has to be one the package claims to support. Nothing
+  // held that. ci-matrix.test.ts holds ci.yml's lowest Test leg to the same
+  // floor, and release.yml's own line sat outside it: '22.x' there passed
+  // every check above, because two plugins still accept ^22.22.2.
+  it('is one this package\'s own engines accepts', () => {
+    const engines = (JSON.parse(
+      fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'),
+    ) as { engines?: { node?: string } }).engines?.node;
+    expect(engines, 'package.json declares no engines.node').toBeDefined();
+    expect(
+      nodeLineMeets(askedNode(), String(engines)),
+      `release.yml releases on Node '${askedNode()}', which package.json engines.node `
+        + `'${String(engines)}' does not promise: the release would build and publish from a `
+        + 'Node this package says it does not support.',
+    ).toBe(true);
+  });
+
+  it.each(toolchain)('is one %s accepts', pkg => {
+    const installed = JSON.parse(
+      fs.readFileSync(path.join(ROOT, 'node_modules', pkg, 'package.json'), 'utf8'),
+    ) as { version: string; engines?: { node?: string } };
+    const engines = installed.engines?.node;
+    if (engines === undefined) { return; }
+    expect(
+      nodeLineMeets(askedNode(), engines),
+      `release.yml releases on Node '${askedNode()}', which ${pkg}@${installed.version} refuses: `
+        + `engines.node is '${engines}'. The release fails, with every check on the bump green.`,
+    ).toBe(true);
+  });
+});
+
+// The decision above, over pairs: a floor inside a major is the shape that
+// reaches a release (26.13 is one), and reading only the major passes a pin
+// below it.
+describe('a Node line against an engines range', () => {
+  it.each<[string, string, boolean]>([
+    ['26.x', '>=26.13', true],
+    ['26', '>=26.13', true],
+    ['26.11.0', '>=26.13', false],
+    ['26.11', '>=26.13', false],
+    ['26.13.0', '>=26.13', true],
+    ['24.x', '>=26.13', false],
+    ['27.0.0', '>=26.13', true],
+    ['26.x', '>=26', true],
+    ['26.x', '^22.22.2 || >=24.15', true],
+    ['24.14.0', '^22.22.2 || >=24.15', false],
+    ['22.x', '^22.22.2', true],
+    ['22.21.0', '^22.22.2', false],
+    ['26.x', '^22.22.2', false],
+    ['24.15.0', '>24.15', false],
+    ['24.15.1', '>24.15', true],
+  ])('node-version %s meets %s: %s', (nodeVersion, engines, expected) => {
+    expect(nodeLineMeets(nodeVersion, engines)).toBe(expected);
+  });
+
+  it.each(['lts/*', '', '>=26', '26.x.1', 'v26'])('throws rather than passing on node-version %s', asked => {
+    expect(() => nodeLineMeets(asked, '>=26.13')).toThrow();
+  });
+
+  // The last two are ranges '26.x' satisfies through their first clause, so
+  // they answer true unless every clause is read.
+  it.each(['<27', '~26.13', 'latest', '26.13', '>=20 || ~26', '>=20 || <27'])(
+    'throws rather than passing on engines %s',
+    engines => {
+      expect(() => nodeLineMeets('26.x', engines)).toThrow();
+    },
+  );
+});
+
 describe('a whole run, step by step', () => {
   const upToGate = ['ci', 'setup-node', 'npm-ci', 'build', 'published', 'gate'];
 
