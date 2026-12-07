@@ -418,7 +418,11 @@ const compareVersions = (left: Version, right: Version): number => {
  */
 const nodeLineMeets = (nodeVersion: string, engines: string): boolean => {
   const newest = parseVersion(nodeVersion.replace(/\.x$/i, ''), Number.POSITIVE_INFINITY);
-  return engines.split('||').some(clause => {
+  // Every clause is read before any of them answers. Stopping at the first
+  // clause that accepts would give the same verdict, since the clauses are a
+  // union, but it would read '>=20 || ~26' and not '~26 || >=20', so the range
+  // form a bump introduces would go unnoticed whenever it sat last.
+  return engines.split('||').map(clause => {
     const trimmed = clause.trim();
     const parsed = /^(\^|>=|>)\s*([\d.]+)$/.exec(trimmed);
     if (parsed === null) { throw new Error(`cannot read the node range '${trimmed}'`); }
@@ -426,7 +430,7 @@ const nodeLineMeets = (nodeVersion: string, engines: string): boolean => {
     if (parsed[1] === '^' && newest[0] !== floor[0]) { return false; }
     const order = compareVersions(newest, floor);
     return parsed[1] === '>' ? order > 0 : order >= 0;
-  });
+  }).includes(true);
 };
 
 const askedNode = (): string =>
@@ -490,9 +494,14 @@ describe('a Node line against an engines range', () => {
     expect(() => nodeLineMeets(asked, '>=26.13')).toThrow();
   });
 
-  it.each(['<27', '~26.13', 'latest', '26.13'])('throws rather than passing on engines %s', engines => {
-    expect(() => nodeLineMeets('26.x', engines)).toThrow();
-  });
+  // The last two are ranges '26.x' satisfies through their first clause, so
+  // they answer true unless every clause is read.
+  it.each(['<27', '~26.13', 'latest', '26.13', '>=20 || ~26', '>=20 || <27'])(
+    'throws rather than passing on engines %s',
+    engines => {
+      expect(() => nodeLineMeets('26.x', engines)).toThrow();
+    },
+  );
 });
 
 describe('a whole run, step by step', () => {
