@@ -875,7 +875,7 @@ function articleHeader(view: ArticleView, tree: ArticleView['navigation'], langu
     view.versionStatus === 'superseded'
       ? notice('This page documents a superseded release.', 'warning')
       : '';
-  const translated = notice(translationNote(view.contentLocale, language, env.locale));
+  const translated = textNotice(translationNote(view.contentLocale, language, env.locale, view.content));
   return `
     <header class="head">
       ${isFullscreen() ? crumbs(view.breadcrumb, 'head-path', view.title, tree?.parent?.title) : ''}
