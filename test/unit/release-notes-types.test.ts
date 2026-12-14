@@ -20,10 +20,13 @@
  * So a bump to semantic-release, or to any of its plugins, can swap the
  * mechanism out from under this repo's `presetConfig` without touching a line
  * of it. #230 did it the loud way: preset 10 under a writer-8 generator failed
- * the release with `Missing helper`. semantic-release 26 does it the quiet
- * way: its @semantic-release/release-notes-generator 15 depends on preset ^10
- * and nests it, so `hidden: true` is read by nobody and 24 chore, ci and test
- * commits, release commits included, leak into the notes of the next release.
+ * the release with `Missing helper`. semantic-release 26 did it the quiet
+ * way: its @semantic-release/release-notes-generator 15 depends on preset ^10,
+ * so under #423's bump `hidden: true` was read by nobody and 24 chore, ci and
+ * test commits, release commits included, would have leaked into the notes of
+ * the next release. On #423's CI (2026-12-07) the four keep-out checks below
+ * and the never-above-the-first-heading one failed, and no other check on the
+ * bump did. .releaserc.json has said `effect: "hidden"` since the move to 26.
  *
  * This asks the installed generator what it does with this repo's own
  * configuration, so it fails whichever way the mechanism moves. .releaserc.json

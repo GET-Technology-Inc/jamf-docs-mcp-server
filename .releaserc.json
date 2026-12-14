@@ -28,10 +28,10 @@
           { "type": "style", "section": "Style" },
           { "type": "build", "section": "Build" },
           { "type": "revert", "section": "Reverts" },
-          { "type": "docs", "hidden": true },
-          { "type": "ci", "hidden": true },
-          { "type": "test", "hidden": true },
-          { "type": "chore", "hidden": true }
+          { "type": "docs", "effect": "hidden" },
+          { "type": "ci", "effect": "hidden" },
+          { "type": "test", "effect": "hidden" },
+          { "type": "chore", "effect": "hidden" }
         ]
       }
     }],
