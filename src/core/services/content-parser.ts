@@ -46,6 +46,43 @@ turndown.addRule('stripScripts', {
   replacement: (): string => '',
 });
 
+/** An `<img>` as Turndown hands it over. */
+interface ImageNode { nodeName: string; getAttribute: (name: string) => string | null }
+
+/**
+ * An image a page carries inline, as a `data:` URI, and what is written for
+ * it instead: `(image: <alt>)`, or `(image)` when it has no alt text.
+ *
+ * Turndown writes an image as `![alt](src)`, and a `data:` src is the whole
+ * image in base64. Scanned live on 2026-12-15, 569 of the 7,198 topics of the
+ * latest edition of each of 83 en-US learn.jamf.com publications inline
+ * 1,014 such images, 196 MB of them in all, 707 with no alt text. The
+ * smallest are toolbar icons of 1-2 KB: in "Removing Jamf Components from
+ * Computers Enrolled Using a PreStage Enrollment" (Jamf Pro 11.34.0) the
+ * 894-character URI of the icon in "click Expand [icon] next to an item" was
+ * half of the article's 1,804 characters of markdown: written as `(image)`,
+ * 456 tokens are 233. "The Jamf Pro Dashboard" holds one 107 KB screenshot,
+ * and its 27,203 tokens are 403. The largest, in Jamf Setup and Reset's
+ * "Enabling Jamf Setup With Single Sign-On", is 5 MB. A model reads nothing
+ * of an image from its base64, every character of which is charged against
+ * `maxTokens`, and the text around it is cut to make room.
+ *
+ * So the image is named where it stood, which keeps the sentence around an
+ * icon whole, by the text the page gives for it. An image at an address is
+ * written as Turndown writes it.
+ */
+turndown.addRule('inlineDataImages', {
+  filter: (node): boolean => {
+    const image = node as unknown as ImageNode;
+    return image.nodeName === 'IMG' && /^\s*data:/i.test(image.getAttribute('src') ?? '');
+  },
+  replacement: (_content, node): string => {
+    const image = node as unknown as ImageNode;
+    const alt = (image.getAttribute('alt') ?? '').replace(/\s+/g, ' ').trim();
+    return alt === '' ? '(image)' : `(image: ${turndown.escape(alt)})`;
+  },
+});
+
 /**
  * `<`, and the `&` that starts a character reference, named or numeric.
  * CommonMark reads both in text, and Turndown escapes neither.
@@ -123,6 +160,16 @@ function cellMarkdown(cell: { innerHTML: string; textContent: string | null }): 
     // way; any other backslash pair is kept as it is.
     .replace(/\\[\s\S]|\|/g, escapeCellPipe)
     .trim();
+}
+
+/**
+ * Markdown made safe inside a pipe row: each pipe escaped, as
+ * {@link cellMarkdown} escapes one, and nothing else changed. For markdown
+ * whose text is escaped already, as Turndown escapes it; support.jamf.com's
+ * table cells (intercom-service.ts) since 2026-12-15.
+ */
+export function escapeTableCellPipes(markdown: string): string {
+  return markdown.replace(/\\[\s\S]|\|/g, escapeCellPipe);
 }
 
 /**

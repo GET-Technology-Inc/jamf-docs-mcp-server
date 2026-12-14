@@ -14,7 +14,7 @@ import type { ToolResult, GlossaryEntry, GlossaryLookupResult, TruncatedContentI
 import { lookupGlossaryTerm, GlossaryUnavailableError, type GlossaryLookupAnswer } from '../services/glossary.js';
 import { estimateTokens } from '../services/tokenizer.js';
 import { advisedBudget } from '../services/budget-pages.js';
-import { sanitizeMarkdownText, sanitizeMarkdownUrl, getSafeErrorMessage } from '../utils/sanitize.js';
+import { markdownLinkOrText, sanitizeMarkdownText, getSafeErrorMessage } from '../utils/sanitize.js';
 import { reportProgress } from '../utils/progress.js';
 import { failureReason } from '../services/failure-reason.js';
 import { NON_LATIN_LETTER } from '../utils/cjk.js';
@@ -106,16 +106,57 @@ function formatEntryMarkdown(entry: GlossaryEntry): string {
   let output = `### ${sanitizeMarkdownText(entry.term)}\n\n`;
   output += `${entry.definition}\n\n`;
   if (entry.product !== undefined) {
-    output += `**Product**: ${entry.product} | `;
+    output += `**Product**: ${sanitizeMarkdownText(entry.product)} | `;
   }
-  output += `**Source**: [${sanitizeMarkdownText(entry.term)}](${sanitizeMarkdownUrl(entry.url)})\n\n`;
+  output += `**Source**: ${markdownLinkOrText(entry.term, entry.url)}\n\n`;
   output += '---\n\n';
   return output;
 }
 
+/**
+ * A link or image left open at the end of a cut, for {@link markdownPrefix}:
+ * its label, which may hold a whole image, then perhaps `]` and the start
+ * of its destination. A `!` in the label is either the start of an image or
+ * not followed by `[`, so the label has one reading and the match no
+ * backtracking to speak of.
+ */
+const OPEN_LINK_AT_END =
+  /(?<!\\)(?:\\\\)*!?\[(?:\\.|!\[(?:\\.|[^\]\\])*\]\((?:\\.|[^)\\])*\)|!(?!\[)|[^\]\\!])*(?:\](?:\((?:\\.|[^)\\])*)?)?$/;
+
+/**
+ * The first `length` characters of a definition, or fewer, so that the cut
+ * leaves no half of a construct behind.
+ *
+ * A definition is markdown, escaped as Turndown escapes a page's text, and
+ * until 2026-12-15 the compact preview was cut at 97 characters wherever that
+ * fell: in a `\*`, which left a lone backslash to escape the "..." after it;
+ * between the halves of a surrogate pair; or inside a link, leaving
+ * `[label](https://lea...` to render as text. The cut moves back before any
+ * of those.
+ */
+function markdownPrefix(markdown: string, length: number): string {
+  let cut = markdown.slice(0, length);
+  // A high surrogate whose low half was cut off.
+  if (/[\uD800-\uDBFF]$/.test(cut)) { cut = cut.slice(0, -1); }
+  cut = cut.trimEnd();
+  // An odd run of backslashes: the last one escapes what was cut off.
+  const backslashes = /\\+$/.exec(cut)?.[0].length ?? 0;
+  if (backslashes % 2 === 1) { cut = cut.slice(0, -1); }
+  // A link or image whose label or destination is not closed. A `[` the text
+  // shows is escaped, `\[`, and opens nothing. A link's label can hold a
+  // whole image, `[![alt](src)](href)`, so a cut in its href goes back before
+  // the link; one in the image goes back before the image, and then before
+  // the link it leaves open, so this repeats until nothing is left open.
+  for (let open = OPEN_LINK_AT_END.exec(cut); open !== null; open = OPEN_LINK_AT_END.exec(cut)) {
+    const bracket = open[0].search(/!?\[/);
+    cut = cut.slice(0, open.index + bracket).trimEnd();
+  }
+  return cut.trimEnd();
+}
+
 function formatEntryCompact(entry: GlossaryEntry, index: number): string {
   const defPreview = entry.definition.length > 100
-    ? `${entry.definition.slice(0, 97)}...`
+    ? `${markdownPrefix(entry.definition, 97)}...`
     : entry.definition;
   // Strip newlines for compact view
   const singleLine = defPreview.replace(/\n/g, ' ');
@@ -128,7 +169,7 @@ function formatEntryCompact(entry: GlossaryEntry, index: number): string {
  */
 function formatIncompleteMarkdown(incomplete: NonNullable<GlossaryLookupResult['incomplete']>): string {
   const links = incomplete.unfetched
-    .map(e => `[${sanitizeMarkdownText(e.term)}](${sanitizeMarkdownUrl(e.url)})`)
+    .map(e => markdownLinkOrText(e.term, e.url))
     .join(', ');
   return `> **Results may be incomplete.** ${sanitizeMarkdownText(incomplete.message)}\n>\n` +
     `> Not fetched: ${links}\n\n`;
@@ -350,7 +391,7 @@ function leftOutFooter(reply: string, result: GlossaryLookupResult, maxTokens: n
 
 /** A full markdown reply, but for the {@link leftOutFooter} line. */
 function formatFullMarkdown(term: string, result: GlossaryLookupResult, langWarning: string, incompleteNote: string): string {
-  let markdown = `# Glossary Lookup: "${term}"\n\n`;
+  let markdown = `# Glossary Lookup: "${sanitizeMarkdownText(term)}"\n\n`;
   markdown += langWarning;
   markdown += `Found ${result.totalMatches} match${result.totalMatches !== 1 ? 'es' : ''}\n\n`;
   markdown += incompleteNote;
@@ -603,7 +644,7 @@ export function registerGlossaryLookupTool(server: McpServer, ctx: ServerContext
         // what budget holds them. Until 2026-09-26 that case answered this
         // sentence too, for a term the glossary has.
         if (result.totalMatches === 0 && result.entries.length === 0) {
-          const noResultText = `No glossary entries found for "${params.term}".\n\n${
+          const noResultText = `No glossary entries found for "${sanitizeMarkdownText(params.term)}".\n\n${
             note !== undefined ? `> ${note}\n\n` : ''
           }*Tip: Try using \`jamf_docs_search\` with \`docType: "glossary"\` for broader results.*`;
 
@@ -617,7 +658,7 @@ export function registerGlossaryLookupTool(server: McpServer, ctx: ServerContext
         // Markdown format
         let markdown: string;
         if (params.outputMode === OutputMode.COMPACT) {
-          markdown = `## Glossary: "${params.term}" (${result.totalMatches} match${result.totalMatches !== 1 ? 'es' : ''})\n\n`;
+          markdown = `## Glossary: "${sanitizeMarkdownText(params.term)}" (${result.totalMatches} match${result.totalMatches !== 1 ? 'es' : ''})\n\n`;
           markdown += langWarning;
           markdown += incompleteNote;
           result.entries.forEach((entry, idx) => {

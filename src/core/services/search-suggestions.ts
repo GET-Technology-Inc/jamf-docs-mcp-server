@@ -7,6 +7,7 @@
 import { DEFAULT_LOCALE, type TopicId } from '../constants.js';
 import type { SearchRanker } from '../types.js';
 import { blankForeignWriting, foldFullWidthLatin, splitWords } from '../utils/cjk.js';
+import { markdownCodeSpan, sanitizeMarkdownText } from '../utils/sanitize.js';
 
 /**
  * Search suggestion result
@@ -737,9 +738,14 @@ export function generateSearchSuggestions(
 
 /**
  * Format search suggestions as markdown
+ *
+ * The query is the caller's, echoed as text and escaped as a title is, and
+ * each suggestion is a code span that holds whatever backticks it has (see
+ * `markdownCodeSpan`). Until 2026-12-15 both were written as given: a query
+ * `<key>` echoed a tag, and one holding a backtick ended its suggestion's span.
  */
 export function formatSearchSuggestions(query: string, suggestions: SearchSuggestions): string {
-  let output = `No results found for "${query}"\n\n`;
+  let output = `No results found for "${sanitizeMarkdownText(query)}"\n\n`;
   output += '## Search Suggestions\n\n';
 
   if (suggestions.withoutMarks !== undefined) {
@@ -749,11 +755,11 @@ export function formatSearchSuggestions(query: string, suggestions: SearchSugges
   }
 
   if (suggestions.simplifiedQuery !== null) {
-    output += `**Try simpler query**: \`${suggestions.simplifiedQuery}\`\n\n`;
+    output += `**Try simpler query**: ${markdownCodeSpan(suggestions.simplifiedQuery)}\n\n`;
   }
 
   if (suggestions.alternativeKeywords.length > 0) {
-    output += `**Alternative keywords**: ${suggestions.alternativeKeywords.map(k => `\`${k}\``).join(', ')}\n\n`;
+    output += `**Alternative keywords**: ${suggestions.alternativeKeywords.map(markdownCodeSpan).join(', ')}\n\n`;
   }
 
   if (suggestions.tips.length > 0) {

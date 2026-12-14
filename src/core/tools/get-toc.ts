@@ -27,7 +27,7 @@ import {
   type IntercomCollection,
 } from '../services/intercom-service.js';
 import { getAvailableVersions } from '../services/metadata.js';
-import { sanitizeMarkdownText, sanitizeMarkdownUrl } from '../utils/sanitize.js';
+import { markdownLinkOrText, sanitizeMarkdownText } from '../utils/sanitize.js';
 import { failureReason } from '../services/failure-reason.js';
 import { wholeItemAdvice } from '../services/budget-pages.js';
 
@@ -36,7 +36,7 @@ import { wholeItemAdvice } from '../services/budget-pages.js';
  */
 function renderTocEntry(entry: TocEntry, depth = 0, compact = false): string {
   const indent = '  '.repeat(depth);
-  let result = `${indent}- [${sanitizeMarkdownText(entry.title)}](${sanitizeMarkdownUrl(entry.url)})\n`;
+  let result = `${indent}- ${markdownLinkOrText(entry.title, entry.url)}\n`;
 
   if (!compact && entry.children !== undefined && entry.children.length > 0) {
     for (const child of entry.children) {

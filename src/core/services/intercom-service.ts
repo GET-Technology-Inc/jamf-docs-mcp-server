@@ -20,6 +20,7 @@ import type { ServerContext } from '../types/context.js';
 import { JamfDocsError, JamfDocsErrorCode, type FetchTocOptions, type FetchTocResult, type TocEntry } from '../types.js';
 import { DEFAULT_LOCALE, PAGINATION_CONFIG, TOKEN_CONFIG } from '../constants.js';
 import { listedTitle, sanitizeMarkdownText, sanitizeMarkdownUrl } from '../utils/sanitize.js';
+import { escapeTableCellPipes, htmlToMarkdown } from './content-parser.js';
 
 // ─── __NEXT_DATA__ ──────────────────────────────────────────────
 
@@ -119,29 +120,36 @@ interface IntercomTableCell {
 }
 
 /**
- * Inline HTML inside a block's `text`, flattened to Markdown-safe text.
+ * Inline HTML inside a block's `text`, as Markdown on one line.
  *
- * Anything not converted here is stripped by the closing `.text()`, so a tag
- * this does not know about is content lost without a trace. That is what
- * happened to inline images: 221 of them across 15 live articles, and for 212
- * the image was the entire paragraph, so the whole block rendered to nothing.
+ * Written by the Turndown instance that writes learn.jamf.com's articles
+ * (`htmlToMarkdown`), so a link, image, code span, bold or italic is written
+ * as it is there, and the text around them is escaped as it is there. Until
+ * 2026-12-15 this converted those five tags itself and left the text as the
+ * page has it, unescaped. Of the 870 en articles of support.jamf.com that
+ * day, rendered as they were: 13 wrote a `<` the page shows as text on 45
+ * lines, such as "the code that shows between <data> and </data>", which
+ * renders as two tags, showing nothing; 23 wrote a `_` on 39 lines
+ * (`grant_types`), and 15 a `[` on 17. And a bold whose spaces are inside it,
+ * "the** Application & Custom Settings > Upload **option" on one page, is not
+ * bold in Markdown, where Turndown moves the spaces out.
+ *
+ * An inline image is kept. Until 2026-09-14 anything not converted was
+ * stripped, and that is what happened to inline images: 221 of them across 15
+ * live articles, and for 212 the image was the entire paragraph, so the whole
+ * block rendered to nothing. One held as a `data:` URI is named by its alt
+ * text instead (see content-parser.ts). A link with nothing to show is left
+ * out, as it was before.
  */
 function inlineText(html: string): string {
-  const $ = cheerio.load(`<div>${html}</div>`);
-  $('a[href]').each((_, el) => {
-    const href = $(el).attr('href') ?? '';
-    const label = $(el).text();
-    if (href !== '' && label !== '') { $(el).replaceWith(`[${label}](${href})`); }
-  });
-  $('img[src]').each((_, el) => {
-    const src = $(el).attr('src') ?? '';
-    if (src !== '') { $(el).replaceWith(`![${$(el).attr('alt') ?? ''}](${src})`); }
-  });
-  $('code').each((_, el) => { $(el).replaceWith(`\`${$(el).text()}\``); });
-  $('strong, b').each((_, el) => { $(el).replaceWith(`**${$(el).text()}**`); });
-  $('em, i').each((_, el) => { $(el).replaceWith(`*${$(el).text()}*`); });
-  return $('div').text().replace(/\s+/g, ' ').trim();
+  return htmlToMarkdown(html)
+    .replace(EMPTY_LINK, '')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
+
+/** `[](destination)`: a link Turndown writes for an anchor with no text. */
+const EMPTY_LINK = /(?<!!)\[\]\((?:\\.|[^)\\])*\)/g;
 
 /**
  * The label of a `collapsibleSection`.
@@ -155,6 +163,19 @@ function inlineText(html: string): string {
 function summaryText(summary: string | IntercomBlock | undefined): string {
   if (typeof summary === 'string') { return inlineText(summary); }
   return inlineText(summary?.text ?? '');
+}
+
+/**
+ * An `image` block's image, written as an inline one is: by Turndown, from an
+ * `<img>` with the block's url, so that a url holding a space or a
+ * parenthesis stays one destination, and one that holds the image itself, a
+ * `data:` URI, is named rather than inlined (see content-parser.ts). No en
+ * article of support.jamf.com has such a block (2026-12-15); the inline
+ * images of its paragraphs are written the same way.
+ */
+function imageBlock(url: string | undefined): string {
+  if (url === undefined || url === '') { return ''; }
+  return htmlToMarkdown(cheerio.load('<img>', null, false)('img').attr('src', url).toString()).trim();
 }
 
 /**
@@ -213,17 +234,16 @@ function fencedCode(text: string, language: string | undefined): string {
  * that, so the cell is rendered normally and then collapsed onto one line:
  * every word survives, the bullets do not.
  *
- * Escaping runs last, after the rendering that could introduce a pipe, and
- * backslashes go first: escaping only the pipe turns `a\|b` into `a\\|b`,
- * which renders as a literal backslash followed by a column break — the
- * escape defeated by the very character it is made of.
+ * Its pipes are escaped last, after the rendering that could introduce one,
+ * and only its pipes: the text is escaped already, by {@link inlineText}.
+ * Until 2026-12-15 it was not, and this escaped each backslash as well as each
+ * pipe; now that would undo the escapes, writing the `\*` of a `*` the cell
+ * shows as `\\*`, which renders as "\*".
  */
 function cellText(cell: IntercomTableCell | undefined): string {
-  return renderBlocks(cell?.content ?? [])
+  return escapeTableCellPipes(renderBlocks(cell?.content ?? [])
     .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/\\/g, '\\\\')
-    .replace(/\|/g, '\\|');
+    .trim());
 }
 
 /**
@@ -356,8 +376,10 @@ function renderSimpleBlock(block: IntercomBlock, depth: number): string | null {
       return fencedCode(codeText(block.text ?? ''), block.language);
     case 'horizontalRule':
       return '---\n\n';
-    case 'image':
-      return block.url !== undefined ? `![](${block.url})\n\n` : '';
+    case 'image': {
+      const image = imageBlock(block.url);
+      return image === '' ? '' : `${image}\n\n`;
+    }
     case 'video':
       return renderVideo(block);
     case undefined:
@@ -760,12 +782,12 @@ function listOf<T extends object>(value: T[] | undefined): T[] {
  * en subcollections, Licensing and Menu Bar, end their names in a space.
  */
 function renderCollection(collection: RawCollection, source: StaticDocSource, depth: number): string {
-  const description = asString(collection.description).trim();
+  const description = sanitizeMarkdownText(asString(collection.description).trim());
   const articles = listOf(collection.articleSummaries).map(summary =>
     `- [${sanitizeMarkdownText(listedTitle(asString(summary.title)) ?? 'Untitled')}](${
       sanitizeMarkdownUrl(canonicalStaticUrl(source, asString(summary.url)))})`);
   const subcollections = listOf(collection.subcollections).map(sub =>
-    `${'#'.repeat(Math.min(depth, 6))} ${listedTitle(asString(sub.name)) ?? 'Untitled'}\n\n${
+    `${'#'.repeat(Math.min(depth, 6))} ${sanitizeMarkdownText(listedTitle(asString(sub.name)) ?? 'Untitled')}\n\n${
       renderCollection(sub, source, depth + 1)}`);
   return [
     ...(description !== '' ? [description] : []),
