@@ -52,9 +52,9 @@ name: Release
 # through the same token exchange. Watch the first scheduled run.
 #
 # Recovering a version that was tagged but never published. semantic-release
-# (26.0.2, whose run is @semantic-release/core 1.0.0's index.js) runs `prepare`, where @semantic-release/git commits and
-# pushes the version bump, then tags that commit and pushes the tag, and only
-# then publishes. A publish that fails leaves the commit and the tag behind.
+# (26.0.2, whose run is @semantic-release/core 1.0.0's index.js) runs
+# `prepare`, where @semantic-release/git commits and pushes the version bump,
+# then tags that commit and pushes the tag, and only then publishes. A publish that fails leaves the commit and the tag behind.
 # Dispatching again finds nothing merged since that tag and publishes nothing;
 # re-running the failed job finds its checkout behind main and does the same.
 # Neither retries the publish. From then on, every run that has commits to
@@ -382,9 +382,10 @@ jobs:
       # devDependencies, so the gate holds them too, and without this a broken
       # release toolchain would first show on the day a real fix has to ship.
       # That happened once already: #230's preset 10 broke every release after
-      # it (dependabot.yml, where the preset is pinned, has the story). A dry
-      # run goes through verifyConditions (the npm OIDC exchange included),
-      # the commit analysis and the notes, and tags or publishes nothing. Not
+      # it (dependabot.yml, where the preset was held until semantic-release
+      # 26 brought a generator that takes it, has the story). A dry run goes
+      # through verifyConditions (the npm OIDC exchange included), the commit
+      # analysis and the notes, and tags or publishes nothing. Not
       # continue-on-error: it fails the day the breakage merges.
       - name: Hold the release, and rehearse it
         if: steps.gate.outputs.changed == 'false' && !inputs.skip_content_gate
