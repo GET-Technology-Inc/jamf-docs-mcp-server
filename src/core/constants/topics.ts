@@ -13,7 +13,7 @@ export const JAMF_TOPICS = {
   // === Device Management ===
   'computer-management': {
     name: 'Computer Management',
-    keywords: ['computer management', 'computer inventory', 'remote command', 'remote administration', 'mass action', 'unmanag', 'check-in', 'startup script', 'login event', 'lock computer', 'wipe computer', 'erase mac', 'computer group', 'managed computer', 'recovery lock', 'flush logs']
+    keywords: ['computer management', 'computer inventory', 'remote command', 'remote administration', 'mass action', 'unmanage', 'check-in', 'startup script', 'login event', 'lock computer', 'wipe computer', 'erase mac', 'computer group', 'managed computer', 'recovery lock', 'flush logs']
   },
   'mobile-management': {
     name: 'Mobile Device Management',

@@ -314,8 +314,9 @@ function fuseQueryFor(query: string): { pattern: string; minMatchCharLength: num
  * A longer one gets none, and its hits are Fuse's alone, as they were.
  *
  * A Latin query that short has no run of three characters to match, so Fuse
- * finds a page for it only where a title repeats its letters, as `p` finds
- * "PPPC Utility". Until 2026-09-28 that was all it found, and the one page
+ * finds a page for it only where a title repeats its letters, as `p` found
+ * "PPPC Utility", and since 2026-12-15 it is not asked (see
+ * `wholeTitlesOnly`). Until 2026-09-28 that was all it found, and the one page
  * either site titles with fewer than three Latin letters, the category page
  * concepts.jamf.com titles "AI" in en, ja, nl, zh-TW and zh-CN, "KI" in de
  * and "IA" in es and fr, could not be found in any locale: live that day,
@@ -345,6 +346,34 @@ function exactShortTitles(entries: StaticSearchEntry[], pattern: string): Static
     ...entries.filter(entry => titled(entry.title)),
     ...entries.filter(entry => !titled(entry.title) && titled(entry.slugTitle)),
   ];
+}
+
+/**
+ * Whether `pattern`, as Fuse would be asked for it (see `fuseQueryFor`), is
+ * matched against whole titles alone (see `exactShortTitles`), and not by
+ * Fuse: a query of one or two characters with no Chinese, Japanese or Korean
+ * character in it.
+ *
+ * Fuse holds such a query to runs of three characters, and it has none, so
+ * Fuse found a page for it only where a title repeats its letters or holds
+ * them in a longer word, which is no page about the query. Live on 2026-12-15,
+ * in en-US, `in` found "Training Pass FAQ", "Jamf Training Courses &
+ * Certifications" and "Determining the Bundle ID of a particular Web Clip",
+ * `id` "RapidID MCP Server" and three "RapidID Connect" articles, and `p`
+ * "PPPC Utility". Measured over the live indexes that day, with every query of
+ * one or two ASCII letters or digits in each of eight locales (10,696
+ * answers), 13 had a match: the 4 of `AI` in some case or padding, and 9 that
+ * Fuse found by letters inside longer words or runs, such as `ed` finding
+ * "Device Count Exceeded Notification in Jamf Pro", `00` "Okta LDAP E0000004"
+ * and `te` in de-DE "Außer Dienst stellen oder Aktualisieren von Jamf Pro
+ * verwalteten Geräten". Now those 9 find nothing, and nothing else changed. A
+ * two-letter title is still found whole: `AI` finds the concepts.jamf.com
+ * page titled "AI", as it has since 2026-09-28. A Chinese or
+ * Japanese query that short is matched by Fuse at its own length, where two
+ * characters are a word.
+ */
+function wholeTitlesOnly(pattern: string): boolean {
+  return pattern.length < MIN_MATCH_CHAR_LENGTH && !CJK_CHARACTER.test(pattern);
 }
 
 function fuseFor(
@@ -406,7 +435,7 @@ export async function searchStaticSources(
       if (entries.length === 0) { return []; }
       const exact = exactShortTitles(entries, pattern)
         .map((item): StaticSearchHit => ({ title: item.title, url: item.url, source: item.source, score: 0 }));
-      const fuzzy = fuseFor(ctx, `${source.id}:${sourceLocale}`, entries, minMatchCharLength)
+      const fuzzy = wholeTitlesOnly(pattern) ? [] : fuseFor(ctx, `${source.id}:${sourceLocale}`, entries, minMatchCharLength)
         .search(pattern, { limit })
         .map(({ item, score }): StaticSearchHit =>
           ({ title: item.title, url: item.url, source: item.source, score: score ?? 1 }));

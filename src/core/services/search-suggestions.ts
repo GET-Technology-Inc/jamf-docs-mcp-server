@@ -22,6 +22,15 @@ export interface SearchSuggestions {
    */
   suggestedTopics: { id: TopicId; name: string }[];
   tips: string[];
+  /**
+   * The query with each word marked `+` as a plain word and each marked `-`
+   * left out, set only when that finds something where the query found
+   * nothing: a marked word, which a page must have or must not, is what
+   * emptied the search. Set by
+   * `suggestionsThatFind` (search-suggestion-checks.ts), which searches it;
+   * never by `generateSearchSuggestions`.
+   */
+  withoutMarks?: string;
 }
 
 /**
@@ -135,7 +144,8 @@ const VARIATION_SELECTOR = /\p{Variation_Selector}/gu;
  * spaces or punctuation.
  *
  * A Chinese, Japanese, Korean or Thai run is cut into its words (see
- * `splitWords`), and the text between runs is split at `NOT_IN_A_LATIN_WORD`.
+ * `splitWords`), with each run of Katakana one word, and the text between
+ * runs is split at `NOT_IN_A_LATIN_WORD`.
  * Until 2026-09-28 such a run went the Latin way, and since none of its
  * characters was `\w` it was all read as spaces. So a Chinese, Japanese or
  * Thai query had no keywords, and its no-results reply suggested nothing to
@@ -143,11 +153,20 @@ const VARIATION_SELECTOR = /\p{Variation_Selector}/gu;
  * renewal failure") in zh-TW, while `"renew push certificate failed"` gets
  * `renew push certificate`. A query of ASCII alone goes the Latin way whole,
  * so it has the words it had.
+ *
+ * Until 2026-12-15 a run of Katakana was cut as the Unicode rules cut it,
+ * which cut a loanword their dictionary lacks into pieces that are no words,
+ * and those were suggested as a query to run: live that day in ja-JP,
+ * `インベントリプリロード の設定 +xyzzyq` ("inventory preload settings") was
+ * suggested `イン ベン トリ`, and `"アクティベーションコード エラー"`
+ * ("activation code error") `アク ション コード`. Now they are suggested
+ * `インベントリプリロード 設定 xyzzyq` and `アクティベーションコード エラー`.
  */
 function wordsOf(query: string): string[] {
   return splitWords(
     query.toLowerCase(),
     part => part.replace(VARIATION_SELECTOR, '').replace(NOT_IN_A_LATIN_WORD, ' ').split(/\s+/),
+    { katakanaWhole: true },
   );
 }
 
@@ -722,6 +741,12 @@ export function generateSearchSuggestions(
 export function formatSearchSuggestions(query: string, suggestions: SearchSuggestions): string {
   let output = `No results found for "${query}"\n\n`;
   output += '## Search Suggestions\n\n';
+
+  if (suggestions.withoutMarks !== undefined) {
+    output += 'No page has every word marked `+` and none marked `-`. ' +
+      `**Without those marks**: \`${suggestions.withoutMarks}\` finds results ` +
+      '(each `+word` searched as a plain word, each `-word` left out).\n\n';
+  }
 
   if (suggestions.simplifiedQuery !== null) {
     output += `**Try simpler query**: \`${suggestions.simplifiedQuery}\`\n\n`;

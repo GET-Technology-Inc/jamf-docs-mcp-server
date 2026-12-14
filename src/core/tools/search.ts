@@ -16,12 +16,14 @@ import type {
   SearchResult,
   SearchRanker,
   SearchDocumentationResult,
+  SearchParams,
   SearchTruncatedResult,
   PaginationInfo,
   TokenInfo,
 } from '../types.js';
 import { searchDocumentation } from '../services/search-service.js';
 import { generateSearchSuggestions, formatSearchSuggestions } from '../services/search-suggestions.js';
+import { suggestionsThatFind } from '../services/search-suggestion-checks.js';
 import { sanitizeMarkdownText, sanitizeMarkdownUrl } from '../utils/sanitize.js';
 import { failureReason } from '../services/failure-reason.js';
 import { wholeItemAdvice } from '../services/budget-pages.js';
@@ -734,19 +736,23 @@ function buildSearchStructuredContent(
  * `structuredContent.maxTokens`, which is there to ask for the next page with,
  * and there is none.
  */
-function buildNoResultsResponse(
+async function buildNoResultsResponse(
+  ctx: ServerContext,
   params: SearchInput,
+  searched: SearchParams,
   found: Pick<SearchDocumentationResult, 'pagination' | 'tokenInfo' | 'filterRelaxation' | 'queryNote' | 'rankedBy'>,
   otherSources: StaticSearchHit[],
-): ToolResult {
+): Promise<ToolResult> {
   const { query } = params;
   // Which backend found nothing says which queries can find something: Fluid
   // Topics matches a page on any one word of a query (see
   // generateSearchSuggestions), and it, unlike a SearchProvider, is searched
   // again without the docType. "current" is no version filter (see
   // buildSearchFilters). A queryNote says the query's 「」 or « » phrase was
-  // searched as loose words too, and found nothing either.
-  const suggestions = generateSearchSuggestions(
+  // searched as loose words too, and found nothing either. What is suggested
+  // is then searched with the search's own filters, and kept only when it
+  // finds something under them (see suggestionsThatFind).
+  const suggestions = await suggestionsThatFind(ctx, searched, generateSearchSuggestions(
     query, params.product !== undefined, params.topic !== undefined, params.language,
     {
       searchedBy: found.rankedBy,
@@ -754,7 +760,7 @@ function buildNoResultsResponse(
       searchedLoosely: found.queryNote !== undefined,
       hasDocTypeFilter: params.docType !== undefined,
     },
-  );
+  ), found);
 
   /**
    * Queries a client can run, and nothing else.
@@ -774,10 +780,11 @@ function buildNoResultsResponse(
    * channel prose belongs on; `structuredContent.suggestions` is read only by
    * clients that are going to *do* something with each entry.
    */
-  const suggestionTexts = [
+  const suggestionTexts = [...new Set([
+    ...(suggestions.withoutMarks !== undefined ? [suggestions.withoutMarks] : []),
     ...(suggestions.simplifiedQuery !== null ? [suggestions.simplifiedQuery] : []),
     ...suggestions.alternativeKeywords
-  ];
+  ])];
 
   const { pagination, tokenInfo, filterRelaxation, queryNote } = found;
   const structuredContent = {
@@ -1065,7 +1072,7 @@ export function registerSearchTool(server: McpServer, ctx: ServerContext): void 
         // turn: live, 4.0-4.1 s for "enrollment" in en-US, of which the other
         // sources' 14 requests, sent after learn.jamf.com's search had
         // answered at 2.4-2.7 s, took 1.3-1.7 s.
-        const searching = searchDocumentation(ctx, {
+        const searchParams: SearchParams = {
           query: params.query,
           product: params.product as ProductId | undefined,
           topic: params.topic as TopicId | undefined,
@@ -1075,7 +1082,8 @@ export function registerSearchTool(server: McpServer, ctx: ServerContext): void 
           limit: params.limit,
           page: params.page,
           maxTokens: params.maxTokens ?? TOKEN_CONFIG.DEFAULT_MAX_TOKENS
-        });
+        };
+        const searching = searchDocumentation(ctx, searchParams);
 
         // The non-Fluid-Topics sources, as their own block.
         //
@@ -1126,7 +1134,7 @@ export function registerSearchTool(server: McpServer, ctx: ServerContext): void 
         // The search ran, and the product documentation had nothing.
         if (results.length === 0 && pagination.totalItems === 0) {
           await reportProgress(extra, { progress: 3, total: 3 });
-          return buildNoResultsResponse(params, searchResult, otherSources);
+          return await buildNoResultsResponse(ctx, params, searchParams, searchResult, otherSources);
         }
 
         const structuredContent = buildSearchStructuredContent(

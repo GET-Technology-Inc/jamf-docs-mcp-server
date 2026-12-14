@@ -14,6 +14,7 @@ import { DOCS_BASE_URL, SELECTORS } from '../constants.js';
 import type { SelectorSet } from '../constants/limits.js';
 import { INTERNAL_LINK_SELECTOR, type InternalLinkResolver } from './ft-internal-link.js';
 import { titleProductSnippet } from './snippet.js';
+import { CJK_CHARACTER } from '../utils/cjk.js';
 
 // Defined in snippet.ts, which loads neither cheerio nor Turndown.
 export { titleProductSnippet };
@@ -473,6 +474,46 @@ function latinLength(text: string): number {
   return text.length + han * 3 + kana * 0.5;
 }
 
+/**
+ * A sentence's first character: anything but a lowercase letter, which starts
+ * a fragment cut from the middle of one, or an ellipsis.
+ */
+const SENTENCE_START = /^(?![\p{Ll}.…])\S/u;
+
+/** A sentence's end: a full stop, `!` or `?`, in any width, and a closing quote or bracket after it. */
+const SENTENCE_END = /[.!?。！？][\p{Pe}\p{Pf}"']*$/u;
+
+/**
+ * Whether `excerpt`, the text of the excerpt Fluid Topics sent as `sent`, is
+ * a whole sentence of two words or more, other than `title`: it was sent as
+ * plain text, starts with no lowercase letter and ends with a full stop, `!`
+ * or `?`. Chinese and Japanese put no space between words, so a sentence in
+ * them has a space or not.
+ *
+ * Such an excerpt is a publication's description, no fragment cut from a
+ * longer text around the words searched for, which Fluid Topics sends in
+ * `kwicstring` and `kwicmatch` spans, and it says what the page is in its own
+ * words, however short. Until 2026-12-15 one under 50 characters was
+ * replaced by the title and product like any other: live that day, "Jamf
+ * Connect Release Notes", whose excerpt is "See what's new with Jamf
+ * Connect.", had the snippet "Jamf Connect Release Notes — Jamf Connect".
+ * Of the 3,150 distinct excerpts of 74 live searches that day (15 queries in
+ * each of en-US, de-DE, fr-FR and es-ES, 7 in ja-JP and zh-TW), 18 were
+ * replaced. 10 now are not: the Jamf Connect and Jamf Protect release notes'
+ * "See what's new" in each language. The 8 still replaced are 6 empty
+ * excerpts, "Version initiale" (in a span, and no sentence) and "Nouveautés
+ * concernant Jamf Protect" (no full stop).
+ *
+ * Plain text, as a cut can start with a capital: a product name, such as
+ * "Pro using Jamf Pro's hosted service discovery." (test/fixtures). A whole
+ * page of one short sentence in spans is replaced, as it was; none was
+ * measured.
+ */
+function isWholeSentence(excerpt: string, sent: string, title: string): boolean {
+  return !sent.includes('<') && SENTENCE_START.test(excerpt) && SENTENCE_END.test(excerpt)
+    && (/\s/u.test(excerpt) || CJK_CHARACTER.test(excerpt)) && excerpt !== title.trim();
+}
+
 const NAV_PATTERNS = [
   /^Home\s*>/i,
   /^[\w\s]+>\s*[\w\s]+>\s*[\w\s]+/,
@@ -519,8 +560,9 @@ export function cleanSnippet(
   cleaned = cheerio.load(cleaned, null, false).text().trim();
 
   // Counted as decoded: the length a reader sees, in characters of Latin text
-  // that say as much (see latinLength).
-  if (latinLength(cleaned) < MIN_SNIPPET_LENGTH) {
+  // that say as much (see latinLength). A whole sentence is kept however
+  // short (see isWholeSentence).
+  if (latinLength(cleaned) < MIN_SNIPPET_LENGTH && !isWholeSentence(cleaned, snippet, title)) {
     return titleProductSnippet(title, product);
   }
 

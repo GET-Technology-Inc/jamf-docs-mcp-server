@@ -367,7 +367,7 @@ const READERS: Reader[] = [
   },
   {
     name: 'searchDocumentation (learn.jamf.com\'s results for a query)',
-    entry: namespaceIs('ft-search-v3'),
+    entry: namespaceIs('ft-search-v4'),
     page: CLUSTERED_SEARCH,
     read: async ctx => await searchDocumentation(ctx, { query: 'filevault' }),
   },
