@@ -19,6 +19,7 @@ import { makeFtSearchResponse } from '../../helpers/fixtures.js';
 import { createMockContext } from '../../helpers/mock-context.js';
 import type { HttpClient } from '../../../src/core/http-client.js';
 import type { ServerContext } from '../../../src/core/types/context.js';
+import type { CacheKey } from '../../../src/core/services/cache-key.js';
 
 describe('a topic keyword inside a longer word', () => {
   it.each([
@@ -93,12 +94,12 @@ describe('a topic filter', () => {
     // Under its key, every result filed under apps, as `app` in "Apple" did.
     const { ctx, searches } = upstream();
     await searchDocumentation(ctx, { query: 'apple' });
-    const [[key, cached]] = vi.mocked(ctx.cache.set).mock.calls as [[string, { matchedTopics: string[] }[]]];
+    const [[key, cached]] = vi.mocked(ctx.cache.set).mock.calls;
     expect(key).toMatch(/^ft-search-v4:/);
     await ctx.cache.clear();
     await ctx.cache.set(
-      key.replace(/^ft-search-v4:/, 'ft-search-v3:'),
-      cached.map(entry => ({ ...entry, matchedTopics: ['apps'] })),
+      key.replace(/^ft-search-v4:/, 'ft-search-v3:') as CacheKey,
+      (cached as object[]).map(entry => ({ ...entry, matchedTopics: ['apps'] })),
     );
 
     const found = await searchDocumentation(ctx, { query: 'apple', topic: 'apps' });
