@@ -257,7 +257,9 @@ describe('on the Fluid Topics path the filter reads every classification value',
     // shape on 2026-09-26, 5 of them under jamf-trust.
     mockedFtSearch.mockResolvedValue(makeFtSearchResponse([{
       title: '11.42 (2025-02-18)',
-      snippet: 'Bug fixes.',
+      // In a span, as Fluid Topics sends a topic's excerpt: a whole sentence
+      // sent as plain text is kept however short (cleanSnippet).
+      snippet: '<span class="kwicstring">Bug fixes.</span>',
       mapId: 'jamf-trust-documentation',
       classification: {
         'jamf:portal': ['Jamf Safe Internet', 'Jamf Protect'],
@@ -288,7 +290,7 @@ describe('on the Fluid Topics path the filter reads every classification value',
     await searchDocumentation(ctx, { query: 'q', product: 'jamf-protect' });
 
     expect(ctx.cache.set).toHaveBeenCalledWith(
-      expect.stringMatching(/^ft-search-v3:/),
+      expect.stringMatching(/^ft-search-v4:/),
       [expect.objectContaining({ classification: ['Jamf Protect'] })],
       ctx.config.cacheTtl.search,
     );
@@ -476,7 +478,9 @@ describe('topic matching reads the document, not the attribution', () => {
     // left to explain the match.
     mockedFtSearch.mockResolvedValue(makeFtSearchResponse([{
       title: '11.42 (2025-02-18)',
-      snippet: 'Bug fixes.',
+      // In a span, as Fluid Topics sends a topic's excerpt: a whole sentence
+      // sent as plain text is kept however short (cleanSnippet).
+      snippet: '<span class="kwicstring">Bug fixes.</span>',
       mapId: 'jamf-trust-documentation',
       classification: {
         'jamf:portal': ['Jamf Safe Internet', 'Jamf Protect'],

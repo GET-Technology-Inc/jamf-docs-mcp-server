@@ -188,21 +188,38 @@ describe('a query of one or two characters that is also matched as a title', () 
     return ctx;
   }
 
-  it('puts the page titled with it first, and keeps to the source\'s three', async () => {
-    // Fuse finds four pages for `in`, each by the run `inin` in its title
-    // (live, support.jamf.com's Training Pass FAQ was one), and gives its
-    // best three. The page titled In is none of them.
-    const ctx = await indexed([
-      page('training-pass', 'Training Pass FAQ'),
-      page('training-courses', 'Jamf Training Courses & Certifications'),
-      page('app-categories', 'Determining App Categories'),
-      page('wi-fi', 'Joining Wi-Fi Networks'),
-      page('in', 'In'),
-    ]);
+  /**
+   * Pages Fuse found for `in`, ` p `, `ed` and `id` by letters inside longer
+   * words or runs of their titles (live on 2026-12-15, support.jamf.com and
+   * concepts.jamf.com in en-US), and none of them about the query.
+   */
+  const INSIDE_WORDS = [
+    page('training-pass', 'Training Pass FAQ'),
+    page('training-courses', 'Jamf Training Courses & Certifications'),
+    page('app-categories', 'Determining App Categories'),
+    page('wi-fi', 'Joining Wi-Fi Networks'),
+    page('pppc-utility', 'Configuring Privacy Preferences Policy Control with PPPC Utility'),
+    page('device-count', 'Device Count Exceeded Notification in Jamf Pro'),
+    page('mcp-rapidid', 'RapidID MCP Server'),
+  ];
 
-    // Fuse's first two, after it.
-    expect((await otherSources(ctx, 'in')).map(hit => hit.title))
-      .toEqual(['In', 'Training Pass FAQ', 'Determining App Categories']);
+  it('finds only the page titled with it, not Fuse\'s matches inside longer words', async () => {
+    // Until 2026-12-15 Fuse was asked too, and found three of these four
+    // pages for `in` by the run `inin` in their titles, after the page
+    // titled In.
+    const ctx = await indexed([...INSIDE_WORDS, page('in', 'In')]);
+
+    expect((await otherSources(ctx, 'in')).map(hit => hit.title)).toEqual(['In']);
+  });
+
+  it.each(['in', 'ed', 'id', 'ID', ' p ', 'p '])('finds nothing for %j when no page is titled with it', async query => {
+    // A query of one Latin letter is refused unless padded, and is searched
+    // without its padding. Live on 2026-12-15, `p` found "Configuring Privacy Preferences Policy
+    // Control with PPPC Utility", `ed` "Device Count Exceeded Notification in
+    // Jamf Pro" and `id` "RapidID MCP Server".
+    const ctx = await indexed(INSIDE_WORDS);
+
+    expect(await otherSources(ctx, query)).toEqual([]);
   });
 
   it('lists the pages it is the title of before those it is the slug\'s title of, whatever their order', async () => {

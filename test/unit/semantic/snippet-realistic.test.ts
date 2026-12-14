@@ -63,9 +63,12 @@ describe('snippet quality with realistic fixtures', () => {
     // If fixture has a short snippet, verify fallback is applied
     if (shortResult !== undefined) {
       const lr = shortResult.leading_result!;
-      const rawSnippet = stripHtml(lr.snippet).slice(0, 500);
       const product = lr.publication_title !== '' ? lr.publication_title : 'Jamf';
-      const cleaned = cleanSnippet(rawSnippet, lr.title, product);
+      // As sent, with its markup: a short excerpt sent as plain text that is
+      // a whole sentence is kept (cleanSnippet), and this one, "Pro using
+      // Jamf Pro's hosted service discovery.", is a cut that starts with a
+      // capital.
+      const cleaned = cleanSnippet(lr.snippet, lr.title, product);
 
       // Fallback format: "Title" or "Title — Product"
       expect(cleaned).toContain(lr.title);

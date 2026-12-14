@@ -176,8 +176,25 @@ function segmenter(): Intl.Segmenter | null {
   return wordSegmenter;
 }
 
-/** The words of one Chinese, Japanese, Korean or Thai run, without its punctuation. */
-function wordsOfRun(run: string): string[] {
+/**
+ * A run of Katakana, with the long vowel marks ー and ｰ, the voicing marks
+ * ゛ ゜ ﾞ ﾟ and any combining mark inside it, which Unicode puts in the
+ * Common or Inherited script: a word Japanese writes in Katakana is one such
+ * run, or several joined by the middle dot ・, which is not in it. Capturing,
+ * so that a split keeps the runs.
+ */
+const KATAKANA_RUN = /((?:[\p{Script=Katakana}\u30FC\uFF70\u309B\u309C\uFF9E\uFF9F]\p{M}*)+)/u;
+
+/**
+ * The words of one Chinese, Japanese, Korean or Thai run, without its
+ * punctuation, each run of Katakana in it one word when `katakanaWhole` (see
+ * `splitWords`).
+ */
+function wordsOfRun(run: string, katakanaWhole: boolean): string[] {
+  if (katakanaWhole && KATAKANA_RUN.test(run)) {
+    return run.split(KATAKANA_RUN).flatMap((part, i) =>
+      i % 2 === 1 ? [part] : part === '' ? [] : wordsOfRun(part, false));
+  }
   const words = segmenter();
   if (words === null) {
     // No dictionary to cut by: each stretch between punctuation marks is a
@@ -199,10 +216,27 @@ function wordsOfRun(run: string): string[] {
  * Common script: a run of them alone is not cut here. A run's punctuation is
  * not a word, and is dropped. Until 2026-09-28 this was `splitCjkWords`,
  * which cut no Thai run: Thai went to `splitOther` with the rest.
+ *
+ * With `katakanaWhole`, each run of Katakana is one word, and the rules cut
+ * only what is around it. Their dictionary has the common Katakana words,
+ * and cuts a loanword it does not have into pieces that are no words:
+ * コンフィギュレーションプロファイル ("configuration profile") is コン | フ |
+ * ィ | ギ | ュ | レ | ー | ション | プロファイル, インベントリプリロード
+ * ("inventory preload") イン | ベン | トリ | プ | リ | ロード, and
+ * アクティベーションコード ("activation code") アク | テ | ィ | ベ | ー |
+ * ション | コード (Node 26, 2026-12-15). Fluid Topics finds what they find
+ * (see above), so what is compared with what it searched is cut so too; a
+ * word to suggest is not (see `wordsOf` in search-suggestions.ts). A run of
+ * Katakana words joined with nothing between them is then one word too, as
+ * スマートコンピュータグループ ("smart computer group") is.
  */
-export function splitWords(text: string, splitOther: (part: string) => string[]): string[] {
+export function splitWords(
+  text: string,
+  splitOther: (part: string) => string[],
+  { katakanaWhole = false }: { katakanaWhole?: boolean } = {},
+): string[] {
   if (!CJK_CHARACTER.test(text) && !THAI.test(text)) { return splitOther(text); }
   // A capturing split alternates the text between runs with the runs, so the
   // runs are at the odd indexes.
-  return text.split(RUN).flatMap((part, i) => i % 2 === 0 ? splitOther(part) : wordsOfRun(part));
+  return text.split(RUN).flatMap((part, i) => i % 2 === 0 ? splitOther(part) : wordsOfRun(part, katakanaWhole));
 }

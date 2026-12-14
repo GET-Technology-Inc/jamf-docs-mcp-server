@@ -298,3 +298,31 @@ describe('generateSearchSuggestions - query with quotes', () => {
     expect(output).toContain('removing quotes');
   });
 });
+
+describe('generateSearchSuggestions - Katakana loanwords', () => {
+  // Live in ja-JP on 2026-12-15, before each run of Katakana was kept whole:
+  // `"アクティベーションコード エラー"` was suggested `アク ション コード`,
+  // pieces the Unicode rules cut a loanword their dictionary lacks into, and
+  // `インベントリプリロード の設定 +xyzzyq` `イン ベン トリ`.
+  it('suggests a loanword whole', () => {
+    const quoted = generateSearchSuggestions(
+      '"アクティベーションコード エラー"', false, false, 'ja-JP', { searchedBy: 'fluid-topics' },
+    );
+    const marked = generateSearchSuggestions(
+      'インベントリプリロード の設定 +xyzzyq', false, false, 'ja-JP', { searchedBy: 'fluid-topics' },
+    );
+
+    expect(quoted.simplifiedQuery).toBe('アクティベーションコード エラー');
+    expect(marked.simplifiedQuery).toBe('インベントリプリロード 設定 xyzzyq');
+  });
+
+  it('still finds nothing more to suggest for a loanword Fluid Topics searched in pieces', () => {
+    // Fluid Topics cuts it as the Unicode rules do, so the words it searched
+    // are the pieces, and the loanword is no word it did not search.
+    const suggestions = generateSearchSuggestions(
+      'コンフィギュレーションプロファイル xyzzyq qwvzx', false, false, 'ja-JP', { searchedBy: 'fluid-topics' },
+    );
+
+    expect(suggestions.simplifiedQuery).toBeNull();
+  });
+});
