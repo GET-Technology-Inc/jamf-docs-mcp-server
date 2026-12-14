@@ -11,6 +11,8 @@ import {
   SUPPORTED_LOCALES,
   SUPPORTED_LOCALE_IDS,
   DEFAULT_LOCALE,
+  isLocaleId,
+  toValidLocale,
 } from '../../src/core/constants.js';
 import { extractLocaleFromUrl } from '../../src/core/utils/url.js';
 import { completeLanguage } from '../../src/core/completions.js';
@@ -75,6 +77,29 @@ describe('extractLocaleFromUrl', () => {
 
   it('should return en-US for URL without path', () => {
     expect(extractLocaleFromUrl('https://learn.jamf.com')).toBe('en-US');
+  });
+});
+
+// What SUPPORTED_LOCALES inherits is no locale. Until 2026-12-15 both read it
+// with `in`, which takes inherited keys, and answered each of these as one.
+const INHERITED_KEYS = ['constructor', 'toString', '__proto__', 'hasOwnProperty', 'valueOf'];
+
+describe('inherited object keys are not locales', () => {
+  it.each(INHERITED_KEYS)('isLocaleId(%j) is false', (key) => {
+    expect(isLocaleId(key)).toBe(false);
+  });
+
+  it.each(INHERITED_KEYS)('toValidLocale(%j) is the default locale', (key) => {
+    expect(toValidLocale(key)).toBe(DEFAULT_LOCALE);
+  });
+
+  it.each(INHERITED_KEYS)('extractLocaleFromUrl reads no locale off a url whose first segment is %j', (key) => {
+    expect(extractLocaleFromUrl(`https://learn.jamf.com/${key}/bundle/jamf-pro-documentation/page/Overview.html`))
+      .toBe(DEFAULT_LOCALE);
+  });
+
+  it('every locale id is still one', () => {
+    expect(OFFICIAL_LOCALE_CODES.filter(code => !isLocaleId(code) || toValidLocale(code) !== code)).toEqual([]);
   });
 });
 

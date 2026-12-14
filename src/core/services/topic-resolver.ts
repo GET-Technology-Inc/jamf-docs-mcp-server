@@ -211,6 +211,53 @@ export function parseUrl(url: string): ParsedUrl | null {
 
 const DEFAULT_TOPICS_CACHE_TTL = 24 * 60 * 60 * 1000;
 
+/** What a map's topics are looked up by: built by {@link readOrBuildIndex}. */
+interface TopicIndex {
+  /** A url's page → the contentId of the topic it names. */
+  pages: Map<string, string>;
+  /**
+   * contentId → the topic's {@link topicSourceKey}, for each topic that has
+   * one: what finds a topic's edition in another locale's map.
+   */
+  sources: Map<string, string>;
+}
+
+/** A {@link TopicIndex} as the cache holds it: entries, not Maps. */
+interface CachedTopicIndex {
+  pages: [string, string][];
+  sources: [string, string][];
+}
+
+/**
+ * What one topic's editions in every locale share: its `dita:topicPath`, the
+ * DITA file it is built from, with the locale prefix Jamf gives a
+ * translation's file taken off. '' for a topic with none.
+ *
+ * Jamf names a translation's source after the en-US one with the locale in
+ * front of the file name. "Configuring the Branding Settings" is built from
+ * `JamfPro/Documentation/Topics/t_Configuring_the_Branding_Settings.dita`,
+ * and its ja-JP edition, ブランディング設定の構成, from
+ * `JamfPro/Documentation/Topics/ja-jp_t_Configuring_the_Branding_Settings.dita`.
+ * Live on 2026-12-15, every topic of Jamf Pro Documentation 11.34.0 in en-US,
+ * ja-JP, de-DE, fr-FR, es-ES and zh-TW (796 each) and of Jamf Connect in
+ * en-US, ja-JP and zh-TW (251 each) carried one; every translated one began
+ * with its own locale so spelled, and no en-US one with any; and each en-US
+ * topic's key named exactly one topic in each other locale's map, but for
+ * Jamf Connect's "Getting Started", a heading with no `dita:topicPath`.
+ *
+ * Neither of the other keys shared across locales would do. `dita:id` repeats
+ * within a map (both "Configuring the Branding Settings" topics carry
+ * `ID-0001164f`), and `topic_id` and `legacy_topicname` are absent from just
+ * the topics this is needed for.
+ */
+export function topicSourceKey(topicPath: string): string {
+  if (topicPath === '') {
+    return '';
+  }
+  const file = topicPath.lastIndexOf('/') + 1;
+  return topicPath.slice(0, file) + topicPath.slice(file).replace(/^[a-z]{2}-[a-z]{2}_/, '');
+}
+
 interface BuildIndexOptions {
   mapId: string;
   cache: CacheProvider;
@@ -286,19 +333,25 @@ function readerPage(readerUrl: unknown): string {
  */
 async function readOrBuildIndex(
   options: BuildIndexOptions,
-): Promise<Map<string, string>> {
+): Promise<TopicIndex> {
   const { mapId, cache, key, fetchTopicsFn, cacheTtl, http } = options;
-  const cached = await cache.get<[string, string][]>(key);
+  const cached = await cache.get<CachedTopicIndex>(key);
   if (cached !== null) {
-    return new Map(cached);
+    return { pages: new Map(cached.pages), sources: new Map(cached.sources) };
   }
 
   const topics = await fetchTopicsFn(http, mapId);
   const byLegacyName = new Map<string, string>();
   const byAddress = new Map<string, string>();
   const byTitle = new Map<string, string>();
+  const sources = new Map<string, string>();
 
   for (const topic of topics) {
+    const source = topicSourceKey(getMetaValue(topic.metadata, FT_META.TOPIC_PATH));
+    if (source !== '') {
+      sources.set(topic.id, source);
+    }
+
     const legacyName = getMetaValue(topic.metadata, FT_META.LEGACY_TOPICNAME);
     if (legacyName !== '') {
       byLegacyName.set(legacyName, topic.id);
@@ -322,9 +375,10 @@ async function readOrBuildIndex(
   }
 
   // Of two entries for one key, the later one's value is kept.
-  const index = new Map([...byTitle, ...byAddress, ...byLegacyName]);
-  await cache.set(key, [...index.entries()], cacheTtl);
-  return index;
+  const pages = new Map([...byTitle, ...byAddress, ...byLegacyName]);
+  const stored: CachedTopicIndex = { pages: [...pages], sources: [...sources] };
+  await cache.set(key, stored, cacheTtl);
+  return { pages, sources };
 }
 
 // ─── Resolver ───────────────────────────────────────────────────
@@ -365,8 +419,8 @@ export class TopicResolver {
    * them twice (test/unit/tools/cache-answering-late.test.ts). Live, Jamf Pro
    * Documentation's topics weighed 2.16 MB and took 2.2 s (2026-09-28).
    */
-  private async getTopicIndex(mapId: string): Promise<Map<string, string>> {
-    const key = cacheKey('ft-topic-index-v2', { mapId });
+  private async getTopicIndex(mapId: string): Promise<TopicIndex> {
+    const key = cacheKey('ft-topic-index-v3', { mapId });
     return await loadOnce(this.cache, key, async () => await readOrBuildIndex({
       mapId,
       cache: this.cache,
@@ -421,11 +475,85 @@ export class TopicResolver {
       ? toValidLocale(input.locale)
       : undefined;
 
-    if (parsed.type === 'legacy') {
-      return await this.resolveLegacy(parsed, localeOverride);
+    try {
+      return await this.resolveIn(parsed, localeOverride);
+    } catch (error) {
+      // A url that names no locale is looked up in the DEFAULT_LOCALE map,
+      // which is where learn.jamf.com serves one from (see
+      // {@link parseLegacyUrl}).
+      const urlLocale = parsed.locale !== undefined ? toValidLocale(parsed.locale) : DEFAULT_LOCALE;
+      if (!(error instanceof TopicNotFoundError) || localeOverride === undefined || localeOverride === urlLocale) {
+        throw error;
+      }
+      return await this.resolveEdition(parsed, localeOverride, error);
+    }
+  }
+
+  /** The topic `parsed` names, looked up in `locale`'s map, or in its own locale's. */
+  private async resolveIn(parsed: ParsedUrl, locale?: LocaleId): Promise<ResolvedTopic> {
+    return parsed.type === 'legacy'
+      ? await this.resolveLegacy(parsed, locale)
+      : await this.resolvePretty(parsed, locale);
+  }
+
+  /**
+   * The `locale` edition of the topic a url names in its own locale, for a
+   * `language` whose map has no page by the url's name; or, when Jamf
+   * publishes no such edition, the url's own topic, which the article's note
+   * then says is not in `locale` (article-service.ts `languageNote`).
+   *
+   * Looking the url's page up in the other locale's map finds the topic
+   * whenever Jamf publishes it there under the same page name: a
+   * `legacy_topicname`, which every locale's edition of a topic shares, or an
+   * address or title spelled alike. A topic Jamf publishes without a
+   * `legacy_topicname` has a localized address and title in each locale, and
+   * so was not found at all. Live on 2026-12-15, `jamf_docs_get_article` with
+   * `url: …/r/en-US/jamf-pro-documentation-current/Configuring-the-Branding-Settings`
+   * and `language: "ja-JP"` answered "Topic not found:
+   * Configuring-the-Branding-Settings in jamf-pro-documentation-current",
+   * for a page whose ja-JP edition is ブランディング設定の構成 at
+   * `/r/ja-JP/jamf-pro-documentation-11.34.0/フランティンク設定の構成`. Of the
+   * 796 topics of Jamf Pro Documentation 11.34.0, the urls of 30 (12 pages)
+   * failed so in each of ja-JP, de-DE, fr-FR, es-ES and zh-TW; of Jamf
+   * Connect's 251, 5 (3 pages) in ja-JP and zh-TW. The reverse failed alike:
+   * the ja-JP url `…/購入カテコリ` with `language: "en-US"`. The MCP App asks
+   * this way for every result in another language than its host's: the url
+   * and the host's language.
+   *
+   * So the url is resolved in its own locale, and that topic's edition is
+   * found in `locale`'s map by {@link topicSourceKey}: all 30 Jamf Pro topics
+   * in each locale, and 4 of Jamf Connect's 5 (the fifth, "Getting Started",
+   * is a heading with no source, and is served in en-US with the note).
+   * A url that names no topic in its own locale either still fails with
+   * `notFound`, the error the `locale` lookup threw.
+   */
+  private async resolveEdition(
+    parsed: ParsedUrl,
+    locale: LocaleId,
+    notFound: TopicNotFoundError,
+  ): Promise<ResolvedTopic> {
+    let own: ResolvedTopic;
+    try {
+      own = await this.resolveIn(parsed);
+    } catch (error) {
+      throw error instanceof TopicNotFoundError ? notFound : error;
     }
 
-    return await this.resolvePretty(parsed, localeOverride);
+    const mapId = parsed.type === 'legacy'
+      ? await this.registry.resolveFromBundleId(parsed.bundleId, locale)
+      : await this.prettyMapId(parsed, locale);
+    if (mapId === null || mapId === own.mapId) {
+      return own;
+    }
+
+    const [ownIndex, index] = await Promise.all([this.getTopicIndex(own.mapId), this.getTopicIndex(mapId)]);
+    const source = ownIndex.sources.get(own.contentId);
+    if (source === undefined) {
+      return own;
+    }
+    const editions = [...index.sources].filter(([, key]) => key === source);
+    const edition = editions.length === 1 ? editions[0] : undefined;
+    return edition !== undefined ? { mapId, contentId: edition[0], locale } : own;
   }
 
   private async resolveLegacy(
@@ -443,7 +571,7 @@ export class TopicResolver {
     }
 
     const index = await this.getTopicIndex(mapId);
-    const contentId = index.get(parsed.pageSlug);
+    const contentId = index.pages.get(parsed.pageSlug);
     if (contentId === undefined) {
       throw new TopicNotFoundError(`Topic not found: ${parsed.pageSlug} in bundle ${parsed.bundleId}`);
     }
@@ -456,7 +584,22 @@ export class TopicResolver {
     localeOverride?: LocaleId,
   ): Promise<ResolvedTopic> {
     const locale = localeOverride ?? toValidLocale(parsed.locale);
+    const mapId = await this.prettyMapId(parsed, locale);
+    if (mapId === null) {
+      throw new TopicNotFoundError(`Cannot resolve product: ${parsed.productSlug}`);
+    }
 
+    const index = await this.getTopicIndex(mapId);
+    const contentId = index.pages.get(parsed.topicSlug);
+    if (contentId === undefined) {
+      throw new TopicNotFoundError(`Topic not found: ${parsed.topicSlug} in ${parsed.productSlug}`);
+    }
+
+    return { mapId, contentId, locale };
+  }
+
+  /** The map of the publication a reader address names, in `locale`. */
+  private async prettyMapId(parsed: ParsedPrettyUrl, locale: LocaleId): Promise<string | null> {
     // The slug in a pretty URL is a bundle id, not a bare stem — `toc-service`
     // builds these from Fluid Topics' own `node.prettyUrl`, so a versioned TOC
     // hands back `/r/en-US/jamf-pro-documentation-11.15.0/<Slug>`. Passing that
@@ -480,22 +623,11 @@ export class TopicResolver {
     //    `resolveMapId` picks by the `latestVersion` flag instead.
     const strippedSlug = stripCurrentSuffix(parsed.productSlug);
     const version = extractVersionFromBundleId(strippedSlug);
-    const mapId = await this.registry.resolveMapId(
+    return await this.registry.resolveMapId(
       version !== null ? stripVersionSuffix(strippedSlug) : strippedSlug,
       version ?? undefined,
       locale,
     );
-    if (mapId === null) {
-      throw new TopicNotFoundError(`Cannot resolve product: ${parsed.productSlug}`);
-    }
-
-    const index = await this.getTopicIndex(mapId);
-    const contentId = index.get(parsed.topicSlug);
-    if (contentId === undefined) {
-      throw new TopicNotFoundError(`Topic not found: ${parsed.topicSlug} in ${parsed.productSlug}`);
-    }
-
-    return { mapId, contentId, locale };
   }
 }
 

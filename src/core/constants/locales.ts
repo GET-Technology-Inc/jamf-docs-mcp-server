@@ -58,6 +58,22 @@ export const SUPPORTED_LOCALES = {
 export type LocaleId = keyof typeof SUPPORTED_LOCALES;
 export const SUPPORTED_LOCALE_IDS = Object.keys(SUPPORTED_LOCALES) as [string, ...string[]];
 
+/**
+ * Whether `candidate` is one of this server's locale ids.
+ *
+ * Its own keys only. `candidate in SUPPORTED_LOCALES` also took what the
+ * object inherits, so until 2026-12-15 `toValidLocale('constructor')` and
+ * `extractLocaleFromUrl('https://learn.jamf.com/toString/bundle/…')` answered
+ * `constructor` and `toString` as locales, and `__proto__` and
+ * `hasOwnProperty` alike. Nothing reached that with such a value: every tool
+ * input is checked against SUPPORTED_LOCALE_IDS first, and the topic
+ * resolver only reads a `xx-XX` segment. But both are exported, and an
+ * embedder's value went through unchecked.
+ */
+export function isLocaleId(candidate: string): candidate is LocaleId {
+  return Object.hasOwn(SUPPORTED_LOCALES, candidate);
+}
+
 export function toValidLocale(candidate: string): LocaleId {
-  return candidate in SUPPORTED_LOCALES ? candidate as LocaleId : DEFAULT_LOCALE;
+  return isLocaleId(candidate) ? candidate : DEFAULT_LOCALE;
 }

@@ -386,19 +386,41 @@ describe('transformFtSearchResult()', () => {
       );
     });
 
-    it('should fallback to legacy URL when ft:prettyUrl is missing', () => {
-      const entry = makeTopicEntry({
-        mapId: 'jamf-pro-documentation',
-        contentId: 'topic-456',
-        metadata: makeMetadata({
-          'zoominmetadata': ['product-pro'],
-          'version': ['11.5.0'],
-        }),
+    // Live, every topic entry carries both `ft:prettyUrl` and `readerUrl`
+    // (19,152 of 19,152 in 100 searches across five locales, 2026-12-15);
+    // these are the fallbacks for one that does not.
+    describe('without ft:prettyUrl', () => {
+      const noPrettyUrl = makeMetadata({ 'zoominmetadata': ['product-pro'], 'version': ['11.34.0'] });
+      const MAP_JA = 'PPEZTNz1tdgFmPncFk20PA';
+      const TOPIC_JA = 'Az90k8vaFf4MS2lcgPY2Iw';
+      const READER_JA = `${DOCS_BASE_URL}/r/ja-JP/jamf-pro-documentation-current/Viewing_the_Status_of_a_Policy`;
+
+      it('uses the topic\'s readerUrl, in its own locale', () => {
+        const entry = makeTopicEntry({ mapId: MAP_JA, contentId: TOPIC_JA, metadata: noPrettyUrl });
+        Object.assign(entry.topic ?? {}, { readerUrl: READER_JA });
+        const result = transformFtSearchResult(entry);
+        expect(result.url).toBe(READER_JA);
       });
-      const result = transformFtSearchResult(entry);
-      expect(result.url).toBe(
-        `${DOCS_BASE_URL}/r/en-US/jamf-pro-documentation/topic-456`
-      );
+
+      it('treats an empty ft:prettyUrl as none', () => {
+        const entry = makeTopicEntry({
+          mapId: MAP_JA,
+          contentId: TOPIC_JA,
+          metadata: makeMetadata({ 'ft:prettyUrl': [''] }),
+        });
+        Object.assign(entry.topic ?? {}, { readerUrl: READER_JA });
+        const result = transformFtSearchResult(entry);
+        expect(result.url).toBe(READER_JA);
+      });
+
+      it('falls back to the reader address of its ids, which names no locale it is not in', () => {
+        // Until 2026-12-15 this was `/r/en-US/{mapId}/{contentId}`: en-US for
+        // a ja-JP topic, and a map id where a reader address has a bundle.
+        const result = transformFtSearchResult(makeTopicEntry({ mapId: MAP_JA, contentId: TOPIC_JA, metadata: noPrettyUrl }));
+        expect(result.url).toBe(`${DOCS_BASE_URL}/r/${MAP_JA}/${TOPIC_JA}`);
+        expect(result.url).not.toContain('en-US');
+        expect(result).toMatchObject({ mapId: MAP_JA, contentId: TOPIC_JA });
+      });
     });
 
     it('should clean HTML from htmlExcerpt snippet', () => {

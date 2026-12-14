@@ -529,6 +529,12 @@ export interface FtSearchTopic {
   htmlExcerpt: string;
   /** Optional for the same reason as `title`; readers go through getMetaValue(s). */
   metadata?: FtMetadataEntry[];
+  /**
+   * The topic's address on learn.jamf.com, absolute and in the topic's own
+   * locale: `https://learn.jamf.com/r/ja-JP/jamf-pro-documentation-current/Viewing_the_Status_of_a_Policy`.
+   * Optional because nothing validates the payload.
+   */
+  readerUrl?: string;
 }
 
 export interface FtSearchMap {
