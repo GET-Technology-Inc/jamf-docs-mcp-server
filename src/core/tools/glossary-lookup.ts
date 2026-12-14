@@ -13,6 +13,7 @@ import { ResponseFormat, OutputMode, JAMF_PRODUCTS, TOKEN_CONFIG, DEFAULT_LOCALE
 import type { ToolResult, GlossaryEntry, GlossaryLookupResult, TruncatedContentInfo } from '../types.js';
 import { lookupGlossaryTerm, GlossaryUnavailableError, type GlossaryLookupAnswer } from '../services/glossary.js';
 import { estimateTokens } from '../services/tokenizer.js';
+import { advisedBudget } from '../services/budget-pages.js';
 import { sanitizeMarkdownText, sanitizeMarkdownUrl, getSafeErrorMessage } from '../utils/sanitize.js';
 import { reportProgress } from '../utils/progress.js';
 import { failureReason } from '../services/failure-reason.js';
@@ -158,20 +159,9 @@ function lookUpByName(entries: TruncatedContentInfo['omittedItems'], which: stri
     return '';
   }
   const needs = fitting.reduce((most, e) => Math.max(most, e.estimatedTokens), 0);
-  const budget = needs <= maxTokens ? '' : `, with ${budgetOf(needs)},`;
+  const budget = needs <= maxTokens ? '' : `, with ${advisedBudget(needs)},`;
   const names = fitting.map(e => sanitizeMarkdownText(e.title)).join(', ');
   return ` Look up ${which} by its own name${budget} to get it: ${names}.`;
-}
-
-/**
- * A budget to advise, for a cost of at most the largest `maxTokens`:
- * "`maxTokens: 134` or more", or at the largest itself, "`maxTokens: 50000`
- * (the largest it can be)", since no budget is more.
- */
-function budgetOf(needs: number): string {
-  return needs < TOKEN_CONFIG.MAX_TOKENS_LIMIT
-    ? `\`maxTokens: ${String(needs)}\` or more`
-    : `\`maxTokens: ${String(needs)}\` (the largest it can be)`;
 }
 
 /**
@@ -229,7 +219,7 @@ function formatNothingFits(result: GlossaryLookupResult): string {
   if (lead.estimatedTokens <= maxTokens) {
     return `${matched}, although its cost is given as ${String(lead.estimatedTokens)} tokens. ${larger}`;
   }
-  let advice = `Repeat the lookup with ${budgetOf(lead.estimatedTokens)} to get it`;
+  let advice = `Repeat the lookup with ${advisedBudget(lead.estimatedTokens)} to get it`;
   // Every match is listed when none fits, so their costs add up to the whole
   // answer. Only said when it is a budget the schema accepts.
   const all = omitted.reduce((sum, e) => sum + e.estimatedTokens, 0);

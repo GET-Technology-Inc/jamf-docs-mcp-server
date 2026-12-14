@@ -24,6 +24,7 @@ import { searchDocumentation } from '../services/search-service.js';
 import { generateSearchSuggestions, formatSearchSuggestions } from '../services/search-suggestions.js';
 import { sanitizeMarkdownText, sanitizeMarkdownUrl } from '../utils/sanitize.js';
 import { failureReason } from '../services/failure-reason.js';
+import { wholeItemAdvice } from '../services/budget-pages.js';
 import { reportProgress } from '../utils/progress.js';
 import {
   searchStaticSources,
@@ -196,16 +197,14 @@ function pageShapeToResend(pagination: PaginationInfo, tokenInfo: TokenInfo): [s
  * dropped (see `paginateSearchResults`). Pages are now cut to the budget, so
  * the only cut left is one result larger than `maxTokens` on its own, which
  * `truncatedResult` names, and the line says which, and the budget that shows
- * it whole — never one the schema rejects.
+ * it whole — never one the schema rejects, nor "`maxTokens: 50000` or more"
+ * (see `wholeItemAdvice` in budget-pages.ts).
  */
 function truncationLine(tokenInfo: TokenInfo, truncatedResult: SearchTruncatedResult): string {
   const { title, estimatedTokens } = truncatedResult;
   const cut = `"${sanitizeMarkdownText(title)}" is larger than \`maxTokens: ${String(tokenInfo.maxTokens)}\` on its own, ` +
     'so its snippet is cut to fit.';
-  return estimatedTokens <= TOKEN_CONFIG.MAX_TOKENS_LIMIT
-    ? `${cut} Repeat with \`maxTokens: ${String(estimatedTokens)}\` or more to see it whole; ` +
-      'pages are cut to `maxTokens`, so it may then be on a different page.'
-    : `${cut} It needs ${String(estimatedTokens)} tokens, more than \`maxTokens\` allows (${String(TOKEN_CONFIG.MAX_TOKENS_LIMIT)}).`;
+  return `${cut} ${wholeItemAdvice(estimatedTokens, tokenInfo.maxTokens)}`;
 }
 
 function formatPaginationFooter(view: SearchPageView, compact = false): string {

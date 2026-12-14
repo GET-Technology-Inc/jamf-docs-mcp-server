@@ -29,6 +29,7 @@ import {
 import { getAvailableVersions } from '../services/metadata.js';
 import { sanitizeMarkdownText, sanitizeMarkdownUrl } from '../utils/sanitize.js';
 import { failureReason } from '../services/failure-reason.js';
+import { wholeItemAdvice } from '../services/budget-pages.js';
 
 /**
  * Render a single TOC entry as markdown
@@ -116,7 +117,10 @@ interface TocFullFormatInput {
  * A `TocProvider` can report `truncated` without saying what it cut; that
  * gets the one piece of advice that holds for any cut, unless the page was
  * cut to the largest `maxTokens` the schema accepts. Until 2026-09-28 it
- * advised increasing `maxTokens` there too, which no request can.
+ * advised increasing `maxTokens` there too, which no request can. The
+ * budget a named entry is advised with is `wholeItemAdvice`'s, in
+ * budget-pages.ts: never "`maxTokens: 50000` or more", nor one the call
+ * already had.
  */
 function truncationLine(tokenInfo: TokenInfo, truncatedEntry: TocTruncatedEntry | undefined): string {
   if (truncatedEntry === undefined) {
@@ -128,10 +132,7 @@ function truncationLine(tokenInfo: TokenInfo, truncatedEntry: TocTruncatedEntry 
   const { title, shownEntries, totalEntries, estimatedTokens } = truncatedEntry;
   const cut = `"${sanitizeMarkdownText(title)}" is larger than \`maxTokens: ${String(tokenInfo.maxTokens)}\` on its own, ` +
     `so this page shows the first ${String(shownEntries)} of its ${String(totalEntries)} entries.`;
-  return estimatedTokens <= TOKEN_CONFIG.MAX_TOKENS_LIMIT
-    ? `${cut} Repeat with \`maxTokens: ${String(estimatedTokens)}\` or more to see it whole; ` +
-      'pages are cut to `maxTokens`, so it may then be on a different page.'
-    : `${cut} It needs ${String(estimatedTokens)} tokens, more than \`maxTokens\` allows (${String(TOKEN_CONFIG.MAX_TOKENS_LIMIT)}).`;
+  return `${cut} ${wholeItemAdvice(estimatedTokens, tokenInfo.maxTokens)}`;
 }
 
 /** Whether every entry on the page, at every depth, has a `contentId`, some do, or none. */
