@@ -115,7 +115,29 @@ const HEADING: Topic = {
   ja: { id: 'DIVb_MsY2EEDliSsR92pUA', title: 'はじめに', page: 'はしめに' },
 };
 
-const ALL = [BRANDING_FIRST, BRANDING, PURCHASING, POLICIES, HEADING];
+/**
+ * A source two ja-JP topics are built from, so the key names no one edition.
+ * Made up: live on 2026-12-15 each en-US topic's key named exactly one topic
+ * of each other locale's map. It stands for a map where that stops holding,
+ * whose url is then served in its own language rather than as either.
+ */
+const TWICE: Topic = {
+  en: {
+    id: 'twice-en',
+    title: 'Configuring Twice',
+    page: 'Configuring-Twice',
+    source: `${TOPICS_DIR}/t_Configuring_Twice.dita`,
+  },
+  ja: {
+    id: 'twice-ja-1',
+    title: '二度の構成',
+    page: '二度の構成',
+    source: `${TOPICS_DIR}/ja-jp_t_Configuring_Twice.dita`,
+  },
+};
+const TWICE_JA_SECOND: Edition = { ...TWICE.ja, id: 'twice-ja-2', page: '二度の構成-2' };
+
+const ALL = [BRANDING_FIRST, BRANDING, PURCHASING, POLICIES, HEADING, TWICE];
 
 const readerUrl = (locale: string, page: string): string =>
   `https://learn.jamf.com/r/${locale}/jamf-pro-documentation-current/${page}`;
@@ -163,7 +185,10 @@ function topicInfo(mapId: string, locale: string, edition: Edition): FtTopicInfo
 
 const TOPICS: Record<string, FtTopicInfo[]> = {
   [PRO_MAP]: ALL.map(topic => topicInfo(PRO_MAP, 'en-US', topic.en)),
-  [PRO_MAP_JA]: ALL.map(topic => topicInfo(PRO_MAP_JA, 'ja-JP', topic.ja)),
+  [PRO_MAP_JA]: [
+    ...ALL.map(topic => topicInfo(PRO_MAP_JA, 'ja-JP', topic.ja)),
+    topicInfo(PRO_MAP_JA, 'ja-JP', TWICE_JA_SECOND),
+  ],
 };
 
 const body = (locale: string, text: string): string =>
@@ -300,11 +325,37 @@ describe('jamf_docs_get_article: a topic whose edition cannot be told', () => {
     expect(reply.text).toContain('Jamf does not publish this article in ja-JP. Showing the en-US edition instead.');
   });
 
+  it('serves the url\'s own page when its source names two topics in the language asked for', async () => {
+    const reply = await call({ url: readerUrl('en-US', TWICE.en.page), language: 'ja-JP' });
+
+    expect(reply.isError).toBeUndefined();
+    expect(reply.structured.contentId).toBe(TWICE.en.id);
+    expect(reply.structured.contentLocale).toBe('en-US');
+    expect(reply.text).toContain('Jamf does not publish this article in ja-JP. Showing the en-US edition instead.');
+  });
+
   it('still answers "Topic not found" for a page in neither locale', async () => {
     const reply = await call({ url: readerUrl('en-US', 'No-Such-Page'), language: 'ja-JP' });
 
     expect(reply.isError).toBe(true);
     expect(reply.text).toContain('Topic not found: No-Such-Page');
+  });
+});
+
+// ── A legacy url ────────────────────────────────────────────────────────────
+
+describe('jamf_docs_get_article: a legacy url and a `language` for a topic at a localized address', () => {
+  // The legacy shape is looked up by the same index, so its page can be a
+  // reader address's; the edition's map is then the bundle's in `language`.
+  it.each([
+    ['with a locale', 'https://learn.jamf.com/en-US/bundle/jamf-pro-documentation-current/page/Purchasing-Category.html'],
+    ['with none, which is en-US', 'https://learn.jamf.com/bundle/jamf-pro-documentation-current/page/Purchasing-Category.html'],
+  ])('serves the ja-JP edition of one %s', async (_name, url) => {
+    expect(await served({ url, language: 'ja-JP' })).toMatchObject({
+      title: PURCHASING.ja.title,
+      contentLocale: 'ja-JP',
+      contentId: PURCHASING.ja.id,
+    });
   });
 });
 
