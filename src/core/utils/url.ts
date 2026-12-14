@@ -5,7 +5,7 @@
  * Shared by both the schema layer and the scraper service.
  */
 
-import { DEFAULT_LOCALE, SUPPORTED_LOCALES, type LocaleId } from '../constants.js';
+import { DEFAULT_LOCALE, isLocaleId, type LocaleId } from '../constants.js';
 import { STATIC_SOURCE_HOSTNAMES } from '../constants/sources.js';
 import { stripCurrentSuffix, stripVersionSuffix } from './bundle.js';
 
@@ -63,8 +63,8 @@ export function extractLocaleFromUrl(urlStr: string): LocaleId {
     const pathSegments = url.pathname.split('/').filter(Boolean);
     // First segment is the locale (e.g., "en-US", "ja-JP", "zh-TW")
     const candidate = pathSegments[0];
-    if (candidate !== undefined && candidate in SUPPORTED_LOCALES) {
-      return candidate as LocaleId;
+    if (candidate !== undefined && isLocaleId(candidate)) {
+      return candidate;
     }
   } catch {
     // Invalid URL, fall through

@@ -20,6 +20,7 @@ export {
   DEFAULT_LOCALE,
   SUPPORTED_LOCALES,
   SUPPORTED_LOCALE_IDS,
+  isLocaleId,
   toValidLocale,
 } from './locales.js';
 export type { LocaleId } from './locales.js';

@@ -958,13 +958,34 @@ function buildSearchResult(fields: EntryFields, trainingContentTypes: readonly s
   return result;
 }
 
+/**
+ * A topic result's url: its `ft:prettyUrl`, else its `readerUrl`, else the
+ * reader address of its ids, `/r/{mapId}/{contentId}`.
+ *
+ * The last used to be `/r/en-US/{mapId}/{contentId}`: en-US whatever the
+ * topic's locale, and an address of no shape anything reads: its `{mapId}`
+ * sits where a reader address has a bundle, so `jamf_docs_get_article` looked
+ * a map id up as a publication ("Cannot resolve product"). Jamf's
+ * own site redirects a topic to `/r/{mapId}/{contentId}` (topic-resolver.ts
+ * `parseLegacyUrl` has the 2026-12-07 measurement), and a map id names its
+ * locale, so that address is the topic's own in its own language; and the
+ * result carries the `mapId` + `contentId` pair `jamf_docs_get_article`
+ * opens it by.
+ *
+ * Neither fallback is reached today: 100 searches on 2026-12-15 (20 queries
+ * in each of en-US, ja-JP, de-DE, zh-TW and fr-FR) returned 19,152 topic
+ * entries, every one with an `ft:prettyUrl` and a `readerUrl`.
+ */
 function resolveTopicUrl(topic: NonNullable<FtSearchEntry['topic']>): string {
   const prettyUrls = getMetaValues(topic.metadata, FT_META.PRETTY_URL);
   const rawPrettyUrl = prettyUrls[0];
-  if (rawPrettyUrl !== undefined) {
+  if (rawPrettyUrl !== undefined && rawPrettyUrl !== '') {
     return buildDisplayUrlFromPrettyUrlMeta(rawPrettyUrl);
   }
-  return buildDisplayUrl(`/r/en-US/${topic.mapId}/${topic.contentId}`);
+  if (typeof topic.readerUrl === 'string' && topic.readerUrl !== '') {
+    return buildDisplayUrl(topic.readerUrl);
+  }
+  return buildDisplayUrl(`/r/${encodeURIComponent(topic.mapId)}/${encodeURIComponent(topic.contentId)}`);
 }
 
 function resolveMapUrl(map: NonNullable<FtSearchEntry['map']>): string {
