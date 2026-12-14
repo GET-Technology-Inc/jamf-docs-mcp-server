@@ -21,6 +21,7 @@
 
 import { esc } from './escape.js';
 import { toolLocale } from './language.js';
+import { notice, textNotice } from './notice.js';
 
 /** One other-source match, as `structuredContent.otherSources` carries it. */
 export interface OtherSourceHit {
@@ -267,6 +268,44 @@ export function searchBudgetNote(view: SearchPaging): string | undefined {
   return `${name} is too long for the token budget this page was given: its snippet is cut.${
     needs !== undefined ? ` The whole result needs ${String(needs)} tokens.` : ''
   }`;
+}
+
+/** The part of the search payload the notices under its heading read. Unvalidated, like all of it. */
+export interface SearchNoticesView extends SearchPaging {
+  filterRelaxation?: { message?: unknown };
+  queryNote?: unknown;
+  versionNote?: unknown;
+  paginationNote?: unknown;
+}
+
+/**
+ * The notices under a search's heading, with or without results: a filter
+ * the server set aside, a quoted phrase it found nowhere, a version it fell
+ * back from, a page past the end, and a result cut to fit.
+ *
+ * `queryNote` is #390's: a query that quotes a phrase in 「」, 『』, ｢｣ or « »
+ * that no page has as written is searched again with the quotes as typed,
+ * which Fluid Topics reads as none, and the note says the results are for
+ * that second search, or that it found nothing either. Until 2026-12-15 the
+ * view did not show it, so the results of the looser search were shown as
+ * those of the phrase: live that day, 「enrollment xyzzy policy」 had 48
+ * results and 「智慧型群組 加密」 (zh-TW) 50, none of them with the phrase, and
+ * the panel said nothing of it. It is a warning, as a set-aside filter is: it
+ * says the results are not what was asked for. It quotes the phrase as typed,
+ * so it is read as text, as the budget note, which quotes a result's title,
+ * is (see notice.ts).
+ */
+export function searchNotices(view: SearchNoticesView): string {
+  return [
+    notice(view.filterRelaxation?.message, 'warning'),
+    textNotice(view.queryNote, 'warning'),
+    notice(view.versionNote, 'warning'),
+    notice(view.paginationNote, 'warning'),
+    // A page is cut to the budget whole results at a time, and a result
+    // larger than the budget on its own is alone on its page, with its
+    // snippet cut: see searchBudgetNote.
+    textNotice(searchBudgetNote(view)),
+  ].join('');
 }
 
 /**

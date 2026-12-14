@@ -90,6 +90,41 @@ describe('what the article view says about the language a page is shown in', () 
   });
 });
 
+describe('a page served in place of an edition that could not be read', () => {
+  // As `unreadEdition` in static-article-service.ts writes it, and the
+  // article view puts it at the end of `content`. The server's reply is read
+  // against this in test/unit/tools/get-article-static-language.test.ts.
+  const unread = (edition: string, why: string): string =>
+    `Body.\n\n---\n*Note: The ${edition} edition of this article could not be read (${why}). Showing the en-US edition instead.*\n`;
+
+  it('says it could not be read, and why, and not that Jamf publishes none', () => {
+    const content = unread('ja-JP', 'HTTP 503 Service Unavailable');
+    expect(translationNote('en-US', 'ja-JP', 'en-US', content))
+      .toBe('Shown in en-US — the ja-JP edition could not be read (HTTP 503 Service Unavailable).');
+    expect(translationNote('en-US', 'ja-JP', 'ja-JP', content))
+      .toBe('Shown in en-US — the edition in your locale could not be read (HTTP 503 Service Unavailable).');
+    expect(translationNote('en-US', 'ja-JP', 'ja-JP', unread('ja-JP', 'the request timed out')))
+      .toBe('Shown in en-US — the edition in your locale could not be read (the request timed out).');
+  });
+
+  it('reads a reason with parentheses in it whole', () => {
+    expect(translationNote('en-US', 'zh-TW', 'en-US', unread('zh-TW', 'its page (JCDS) could not be parsed')))
+      .toBe('Shown in en-US — the zh-TW edition could not be read (its page (JCDS) could not be parsed).');
+  });
+
+  it('says Jamf publishes none when the note is about another edition, or there is none', () => {
+    expect(translationNote('en-US', 'ja-JP', 'en-US', unread('zh-TW', 'HTTP 503 Service Unavailable')))
+      .toBe('Shown in en-US — Jamf publishes no ja-JP translation.');
+    for (const content of [undefined, null, 7, 'Body.', 'Jamf does not publish this article in ja-JP.']) {
+      expect(translationNote('en-US', 'ja-JP', 'ja-JP', content)).toBe(YOURS);
+    }
+  });
+
+  it('is still nothing when the page is in the language asked for', () => {
+    expect(translationNote('ja-JP', 'ja-JP', 'en-US', unread('ja-JP', 'HTTP 503 Service Unavailable'))).toBeUndefined();
+  });
+});
+
 describe('the language a url names, which a call with no `language` asks for', () => {
   it('is the locale in a learn.jamf.com url\'s path', () => {
     expect(urlLocale('https://learn.jamf.com/r/ja-JP/jamf-pro-documentation-current/Smart_Groups')).toBe('ja-JP');
@@ -158,6 +193,8 @@ describe('the built bundle', () => {
     expect(note('en-US', 'ja-JP', 'ja-JP')).toBe(YOURS);
     expect(note('en-GB', 'en-US', 'en-US')).toBeUndefined();
     expect(note('en-US', undefined, 'ko-KR')).toBe(NONE_HERE);
+    expect(note('en-US', 'ja-JP', 'en-US', '*Note: The ja-JP edition of this article could not be read (HTTP 502 Bad Gateway). Showing the en-US edition instead.*'))
+      .toBe('Shown in en-US — the ja-JP edition could not be read (HTTP 502 Bad Gateway).');
 
     const uses = callsTo(notes[0] ?? '');
     expect(uses).toHaveLength(1);
@@ -168,6 +205,9 @@ describe('the built bundle', () => {
     // The second is the header's third parameter: the view's `language`.
     const header = use !== undefined ? enclosingFunction(use) : undefined;
     expect(args[1]).toBe(header?.parameters[2]?.name.getText());
+    // The fourth is the page's markdown, where the server says an edition could not be read.
+    expect(args[3]).toMatch(/^[\w$]+\.content$/);
+    expect(args[3]?.split('.')[0]).toBe(args[0]?.split('.')[0]);
     expect(APP_HTML).not.toMatch(/\.contentLocale!==[\w$]+\.locale/);
   });
 
