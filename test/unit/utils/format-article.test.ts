@@ -857,6 +857,40 @@ describe('formatArticleCompact()', () => {
         );
         expect(atLimit).not.toContain('complete content');
       });
+
+      // A batch cuts each article to its share of the `maxTokens` it was
+      // called with. Measured on 2026-12-15, two articles at 2000 each said
+      // "cut to `maxTokens: 1000` too: raise `maxTokens` with it", a figure
+      // the call did not have.
+      describe('in a batch, where the article had a share of maxTokens', () => {
+        const batchLine = (share: number, batchMaxTokens: number): string => {
+          const output = formatArticleCompact(makeArticle({
+            content: makeLongContent(),
+            tokenInfo: createTokenInfo({ truncated: true, maxTokens: share }),
+          }), batchMaxTokens);
+          return /\*\[Showing preview\.[^\n]*\]\*/.exec(output)?.[0] ?? '';
+        };
+
+        it('names the share as a share, and a larger maxTokens or the article alone below the largest', () => {
+          expect(batchLine(1000, 2000)).toBe(
+            '*[Showing preview. outputMode="full" shows more, but is cut to this article\'s share of `maxTokens` too (1000): '
+            + 'raise `maxTokens`, or read it alone with `jamf_docs_get_article`, for complete content.]*',
+          );
+        });
+
+        it('at the largest maxTokens, the article alone, and no larger maxTokens', () => {
+          const tenAtLimit = batchLine(5000, 50000);
+          expect(tenAtLimit).toBe(
+            '*[Showing preview. outputMode="full" shows more, but is cut to this article\'s share of `maxTokens` too (5000): '
+            + 'read it alone with `jamf_docs_get_article` for complete content, or with section="<name>" for specific section.]*',
+          );
+          expect(tenAtLimit).not.toContain('raise');
+          expect(batchLine(50000, 50000)).toBe(
+            '*[Showing preview. outputMode="full" shows more, but is cut to this article\'s share of `maxTokens` too (50000), '
+            + 'the largest `maxTokens` can be: read it with `jamf_docs_get_article` and section="<name>" for specific section.]*',
+          );
+        });
+      });
     });
 
     it('should not show truncation notice when content fits in preview', () => {

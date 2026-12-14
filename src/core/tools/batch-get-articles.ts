@@ -62,7 +62,7 @@ export function distributeTokenBudget(totalTokens: number, count: number): numbe
 // Formatting helpers
 // ============================================================================
 
-function formatBatchAsMarkdown(results: FetchResult[], compact: boolean): string {
+function formatBatchAsMarkdown(results: FetchResult[], compact: boolean, maxTokens: number): string {
   const parts: string[] = [];
 
   for (const result of results) {
@@ -70,7 +70,7 @@ function formatBatchAsMarkdown(results: FetchResult[], compact: boolean): string
       const { article } = result;
       parts.push(
         compact
-          ? formatArticleCompact(article)
+          ? formatArticleCompact(article, maxTokens)
           : formatArticleFull(article, { briefFooter: true })
       );
     } else {
@@ -273,7 +273,7 @@ export function registerBatchGetArticlesTool(server: McpServer, ctx: ServerConte
       }
 
       // Markdown format
-      let markdown = formatBatchAsMarkdown(results, compact);
+      let markdown = formatBatchAsMarkdown(results, compact, totalMaxTokens);
 
       // Append summary footer
       markdown += `\n\n---\n\n**Batch Summary**: ${String(succeeded)}/${String(results.length)} articles retrieved`;

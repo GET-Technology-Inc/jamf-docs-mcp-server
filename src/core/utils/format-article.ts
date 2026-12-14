@@ -347,14 +347,33 @@ export function buildArticleContentView(
  * truncated due to token limit". When the body was cut, the line says full is
  * cut to the same budget, and advises a larger one, or at the largest
  * `maxTokens` there is, `section`.
+ *
+ * `jamf_docs_batch_get_articles` passes the `maxTokens` it was called with as
+ * `batchMaxTokens`: each article is cut to its share of it, which is the
+ * `maxTokens` its `tokenInfo` gives, and the batch has no `section`. Its line
+ * says the share is a share, and points to `jamf_docs_get_article`, which
+ * reads one article with all of `maxTokens`. Measured on 2026-12-15, two
+ * articles at `maxTokens: 2000` were each previewed with "cut to
+ * `maxTokens: 1000` too: raise `maxTokens` with it", a figure the call did
+ * not have; ten at 50000 would have been told to raise the largest there is.
  */
-function previewAdvice(tokenInfo: TokenInfo): string {
+function previewAdvice(tokenInfo: TokenInfo, batchMaxTokens?: number): string {
   const section = 'section="<name>" for specific section';
   if (!tokenInfo.truncated) {
     return `Showing preview. Use outputMode="full" for complete content, or ${section}.`;
   }
+  const limit = TOKEN_CONFIG.MAX_TOKENS_LIMIT;
+  if (batchMaxTokens !== undefined) {
+    const share = `Showing preview. outputMode="full" shows more, but is cut to this article's share of \`maxTokens\` too (${String(tokenInfo.maxTokens)})`;
+    if (batchMaxTokens < limit) {
+      return `${share}: raise \`maxTokens\`, or read it alone with \`jamf_docs_get_article\`, for complete content.`;
+    }
+    return tokenInfo.maxTokens < limit
+      ? `${share}: read it alone with \`jamf_docs_get_article\` for complete content, or with ${section}.`
+      : `${share}, the largest \`maxTokens\` can be: read it with \`jamf_docs_get_article\` and ${section}.`;
+  }
   const cut = `Showing preview. outputMode="full" shows more, but is cut to \`maxTokens: ${String(tokenInfo.maxTokens)}\` too`;
-  return tokenInfo.maxTokens < TOKEN_CONFIG.MAX_TOKENS_LIMIT
+  return tokenInfo.maxTokens < limit
     ? `${cut}: raise \`maxTokens\` with it for complete content, or use ${section}.`
     : `${cut}, the largest \`maxTokens\` can be: use ${section}.`;
 }
@@ -369,9 +388,13 @@ function previewAdvice(tokenInfo: TokenInfo): string {
  *
  * Output: title, compact metadata, content preview, truncation notice and
  * available sections list (only when previewed), compact footer.
+ *
+ * `batchMaxTokens` is the `maxTokens` a batch was called with, when the
+ * article is one of a batch's (see {@link previewAdvice}).
  */
 export function formatArticleCompact(
-  article: FetchArticleResult
+  article: FetchArticleResult,
+  batchMaxTokens?: number
 ): string {
   const view = buildCompactArticleView(article);
   const isPreviewTruncated = view.content.length < article.content.length;
@@ -381,7 +404,7 @@ export function formatArticleCompact(
   markdown += view.content;
 
   if (isPreviewTruncated) {
-    markdown += `\n\n*[${previewAdvice(article.tokenInfo)}]*`;
+    markdown += `\n\n*[${previewAdvice(article.tokenInfo, batchMaxTokens)}]*`;
     markdown += formatCompactSectionsList(article.sections);
   }
 

@@ -409,6 +409,26 @@ describe('jamf_docs_batch_get_articles tool', () => {
         // describe the previews, not the full articles.
         expect(getTextContent(compact)).not.toContain('9,999 tokens');
       });
+
+      // Each article is cut to its share of the call's `maxTokens`. Measured
+      // on 2026-12-15, two articles at `maxTokens: 2000` were each previewed
+      // with "cut to `maxTokens: 1000` too: raise `maxTokens` with it".
+      it('says a cut article was cut to its share of maxTokens, not to a maxTokens of its own', async () => {
+        mock.setRepeating(
+          createFetchArticleResult({
+            title: 'Long Article',
+            content: longBody(),
+            tokenInfo: createTokenInfo({ tokenCount: 987, maxTokens: 1000, truncated: true }),
+          })
+        );
+        const text = getTextContent(await client.callTool({
+          name: 'jamf_docs_batch_get_articles',
+          arguments: { urls: [URL_1, URL_2], outputMode: 'compact', maxTokens: 2000 },
+        }));
+
+        expect(text).toContain('cut to this article\'s share of `maxTokens` too (1000): raise `maxTokens`');
+        expect(text).not.toContain('`maxTokens: 1000`');
+      });
     });
   });
 
