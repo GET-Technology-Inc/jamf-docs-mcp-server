@@ -114,6 +114,16 @@ function formatEntryMarkdown(entry: GlossaryEntry): string {
 }
 
 /**
+ * A link or image left open at the end of a cut, for {@link markdownPrefix}:
+ * its label, which may hold a whole image, then perhaps `]` and the start
+ * of its destination. A `!` in the label is either the start of an image or
+ * not followed by `[`, so the label has one reading and the match no
+ * backtracking to speak of.
+ */
+const OPEN_LINK_AT_END =
+  /(?<!\\)(?:\\\\)*!?\[(?:\\.|!\[(?:\\.|[^\]\\])*\]\((?:\\.|[^)\\])*\)|!(?!\[)|[^\]\\!])*(?:\](?:\((?:\\.|[^)\\])*)?)?$/;
+
+/**
  * The first `length` characters of a definition, or fewer, so that the cut
  * leaves no half of a construct behind.
  *
@@ -133,11 +143,13 @@ function markdownPrefix(markdown: string, length: number): string {
   const backslashes = /\\+$/.exec(cut)?.[0].length ?? 0;
   if (backslashes % 2 === 1) { cut = cut.slice(0, -1); }
   // A link or image whose label or destination is not closed. A `[` the text
-  // shows is escaped, `\[`, and opens nothing.
-  const open = /(?<!\\)(?:\\\\)*!?\[(?:\\.|[^\]\\])*(?:\](?:\((?:\\.|[^)\\])*)?)?$/.exec(cut);
-  if (open !== null) {
+  // shows is escaped, `\[`, and opens nothing. A link's label can hold a
+  // whole image, `[![alt](src)](href)`, so a cut in its href goes back before
+  // the link; one in the image goes back before the image, and then before
+  // the link it leaves open, so this repeats until nothing is left open.
+  for (let open = OPEN_LINK_AT_END.exec(cut); open !== null; open = OPEN_LINK_AT_END.exec(cut)) {
     const bracket = open[0].search(/!?\[/);
-    cut = cut.slice(0, open.index + bracket);
+    cut = cut.slice(0, open.index + bracket).trimEnd();
   }
   return cut.trimEnd();
 }

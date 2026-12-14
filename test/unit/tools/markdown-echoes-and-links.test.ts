@@ -178,6 +178,26 @@ describe('jamf_docs_glossary_lookup', () => {
     expect(text).toContain(`2. **Policy** - ${'Word '.repeat(16).trimEnd()}...\n`);
   });
 
+  it('cuts before a link whose label is an image, wherever in it the cut falls', async () => {
+    const lead = 'Word '.repeat(12);
+    const linkedImage = `[![Gear](https://a.io/g.png)](${URL_BASE}/Settings) and the rest of the definition.`;
+    const answer: GlossaryLookupResult = {
+      entries: [
+        // The 97th character falls in the link's destination, after the image.
+        { term: 'Gear', definition: `${lead}${linkedImage}`, url: `${URL_BASE}/Gear` },
+        // And in the image's own destination.
+        { term: 'Cog', definition: `${'Word '.repeat(15)}${linkedImage}`, url: `${URL_BASE}/Cog` },
+      ],
+      totalMatches: 2,
+      tokenInfo: { tokenCount: 100, truncated: false, maxTokens: 5000 },
+    };
+
+    const text = await lookup(glossary(answer), { term: 'gear', outputMode: 'compact' });
+
+    expect(text).toContain(`1. **Gear** - ${lead.trimEnd()}...\n`);
+    expect(text).toContain(`2. **Cog** - ${'Word '.repeat(15).trimEnd()}...\n`);
+  });
+
   it('escapes the term it found nothing for', async () => {
     const text = await lookup(glossary(null), { term: 'zzqx <b>_y_</b>' });
 
