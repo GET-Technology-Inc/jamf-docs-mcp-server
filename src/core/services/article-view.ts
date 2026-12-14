@@ -250,7 +250,7 @@ function formatSectionNotFound(
     : fixedBlock('This article has no headings, so it has no sections to select.\n');
 
   const reply = composeWithinBudget([
-    fixedBlock(`*Section "${section}" not found.*\n\n`),
+    fixedBlock(`*Section "${sanitizeMarkdownText(section)}" not found.*\n\n`),
     sections,
     subTopicsBlock(navigation, section),
   ], budget);

@@ -60,11 +60,27 @@ export interface FormatArticleFullOptions {
 // Internal helpers
 // ============================================================================
 
+/**
+ * The article's title as its heading.
+ *
+ * The title, the breadcrumb, the product and version lines and the section
+ * name a caller asked for are text, from Jamf or from the caller, and are
+ * escaped as every other title this server writes is (`sanitizeMarkdownText`).
+ * Until 2026-12-15 they were written as given, while the related articles
+ * and the source line under them were escaped: a title holding `<key>` or
+ * `_` rendered a tag or emphasis, and one holding a newline ended its
+ * heading. The section titles listed below are not escaped here: they are
+ * the article's own headings, read from markdown escaped once already.
+ */
+function formatTitle(title: string): string {
+  return `# ${sanitizeMarkdownText(title)}\n\n`;
+}
+
 function formatBreadcrumb(breadcrumb: string[] | undefined): string {
   if (breadcrumb === undefined || breadcrumb.length === 0) {
     return '';
   }
-  return `*${breadcrumb.join(' > ')}*\n\n`;
+  return `*${breadcrumb.map(sanitizeMarkdownText).join(' > ')}*\n\n`;
 }
 
 function formatFullMetadata(
@@ -75,13 +91,13 @@ function formatFullMetadata(
 ): string {
   const meta: string[] = [];
   if (product !== undefined && product !== '') {
-    meta.push(`**Product**: ${product}`);
+    meta.push(`**Product**: ${sanitizeMarkdownText(product)}`);
   }
   if (version !== undefined && version !== '') {
-    meta.push(`**Version**: ${version}`);
+    meta.push(`**Version**: ${sanitizeMarkdownText(version)}`);
   }
   if (lastUpdated !== undefined && lastUpdated !== '') {
-    meta.push(`**Last Updated**: ${lastUpdated}`);
+    meta.push(`**Last Updated**: ${sanitizeMarkdownText(lastUpdated)}`);
   }
   meta.push(
     `**Tokens**: ${tokenInfo.tokenCount.toLocaleString()}/${tokenInfo.maxTokens.toLocaleString()}`
@@ -98,10 +114,10 @@ function formatCompactMetadata(
 ): string {
   const meta: string[] = [];
   if (product !== undefined && product !== '') {
-    meta.push(product);
+    meta.push(sanitizeMarkdownText(product));
   }
   if (version !== undefined && version !== '') {
-    meta.push(`v${version}`);
+    meta.push(`v${sanitizeMarkdownText(version)}`);
   }
   return meta.length > 0 ? `*${meta.join(' | ')}*\n\n` : '';
 }
@@ -399,7 +415,7 @@ export function formatArticleCompact(
   const view = buildCompactArticleView(article);
   const isPreviewTruncated = view.content.length < article.content.length;
 
-  let markdown = `# ${article.title}\n\n`;
+  let markdown = formatTitle(article.title);
   markdown += formatCompactMetadata(article.product, article.version);
   markdown += view.content;
 
@@ -427,7 +443,7 @@ export function formatArticleFull(
   let markdown = '';
 
   markdown += formatBreadcrumb(options.breadcrumb);
-  markdown += `# ${article.title}\n\n`;
+  markdown += formatTitle(article.title);
   markdown += formatFullMetadata(
     article.product,
     article.version,
@@ -436,7 +452,7 @@ export function formatArticleFull(
   );
 
   if (options.section !== undefined && options.section !== '' && article.sectionNotFound !== true) {
-    markdown += `*Showing section: "${options.section}"*\n\n`;
+    markdown += `*Showing section: "${sanitizeMarkdownText(options.section)}"*\n\n`;
   }
 
   markdown += '---\n\n';

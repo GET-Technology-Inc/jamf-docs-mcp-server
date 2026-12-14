@@ -292,7 +292,7 @@ function hasIds(result: SearchResult): result is SearchResult & { mapId: string;
  */
 function formatSearchResultsAsCompact(view: SearchPageView): string {
   const { query, results, filters, pagination } = view;
-  let markdown = `## "${query}" (${pagination.totalItems} results)\n`;
+  let markdown = `## "${sanitizeMarkdownText(query)}" (${pagination.totalItems} results)\n`;
   markdown += formatFiltersLine(filters);
   markdown += '\n\n';
 
@@ -337,7 +337,7 @@ function formatSearchResultsAsCompact(view: SearchPageView): string {
 
 function formatSearchResultsAsMarkdown(view: SearchPageView): string {
   const { query, results, filters, pagination, tokenInfo } = view;
-  let markdown = `# Search Results for "${query}"\n\n`;
+  let markdown = `# Search Results for "${sanitizeMarkdownText(query)}"\n\n`;
   markdown += `Found ${pagination.totalItems} result(s) | **Page ${pagination.page} of ${pagination.totalPages}** | ${tokenInfo.tokenCount.toLocaleString()} tokens`;
   markdown += formatFiltersLine(filters);
   markdown += '\n\n---\n\n';
@@ -947,7 +947,7 @@ function appendMarkdownNotices(
 ): string {
   let result = markdown;
   if (notices.queryNote !== undefined) {
-    result += `\n> **Query Note:** ${notices.queryNote}\n`;
+    result += `\n> **Query Note:** ${sanitizeMarkdownText(notices.queryNote)}\n`;
   }
   if (notices.filterRelaxation !== undefined) {
     result += `\n> **Note:** ${notices.filterRelaxation.message}\n`;
