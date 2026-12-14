@@ -163,7 +163,7 @@ Content here.`;
   });
 
   it('should calculate token counts for each section', () => {
-    const markdown = `# Short
+    const markdown = `## Short
 
 Brief.
 
@@ -175,6 +175,49 @@ It spans multiple lines and includes various details.`;
     const sections = extractSections(markdown);
 
     expect(sections[0].tokenCount).toBeLessThan(sections[1].tokenCount);
+  });
+
+  // Live on 2026-12-15, support.jamf.com's Troubleshooting Automated Device
+  // Enrollment listed "Specific Issues (~5 tokens)", a heading with nothing
+  // under it but subsections, and `section: "Specific Issues"` returned 1,578.
+  describe('a section with subsections', () => {
+    const body = 'This paragraph is long enough to count for something in the estimate. '.repeat(8);
+    const markdown = [
+      '## Description', '', body, '',
+      '## Specific Issues', '',
+      '### Devices are assigned-pending sync', '', body, '',
+      '### After enrollment devices are not communicating', '', 'Intro.', '',
+      '#### MDM communication', '', body, '',
+      '#### Jamf Binary communication', '', body, '',
+      '## Related', '', 'See also.',
+    ].join('\n');
+
+    it('counts what `section` returns for it, its subsections included', () => {
+      const sections = extractSections(markdown);
+      for (const section of sections) {
+        const extracted = extractSection(markdown, section.id, 50000);
+        expect(extracted.section?.id).toBe(section.id);
+        // extractSection joins its lines without the last newline.
+        expect(Math.abs(section.tokenCount - extracted.tokenInfo.tokenCount)).toBeLessThanOrEqual(1);
+      }
+    });
+
+    it('lists a parent at least as large as everything under it', () => {
+      const byTitle = new Map(extractSections(markdown).map(s => [s.title, s.tokenCount]));
+      const parent = byTitle.get('Specific Issues') ?? 0;
+      const children = (byTitle.get('Devices are assigned-pending sync') ?? 0)
+        + (byTitle.get('After enrollment devices are not communicating') ?? 0);
+      expect(parent).toBeGreaterThanOrEqual(children);
+      expect(byTitle.get('After enrollment devices are not communicating') ?? 0).toBeGreaterThan(
+        (byTitle.get('MDM communication') ?? 0) + (byTitle.get('Jamf Binary communication') ?? 0) - 1,
+      );
+    });
+
+    it('leaves a section without subsections at its own size', () => {
+      const sections = extractSections(markdown);
+      const related = sections.find(s => s.title === 'Related');
+      expect(related?.tokenCount).toBe(estimateTokens('## Related\n\nSee also.\n'));
+    });
   });
 });
 

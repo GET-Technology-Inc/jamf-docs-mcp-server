@@ -215,8 +215,11 @@ describe('paging through a Fluid Topics map', () => {
     expect(text).not.toContain('Root *1* [beta]');
   });
 
+  // Until 2026-12-15 an entry of exactly 50000 advised "`maxTokens: 50000` or
+  // more", and no budget the schema accepts is more.
   it.each([
-    [50000, 'Repeat with `maxTokens: 50000` or more to see it whole', 'It needs'],
+    [49999, 'Repeat with `maxTokens: 49999` or more to see it whole', 'It needs'],
+    [50000, 'Repeat with `maxTokens: 50000` (the largest it can be) to see it whole', 'or more'],
     [50001, 'It needs 50001 tokens, more than `maxTokens` allows (50000).', 'Repeat with'],
   ])('advises only a maxTokens the schema accepts, for an entry of %i tokens', async (tokens, advice, not) => {
     tree = ftRootsCosting([tokens]);
@@ -235,6 +238,27 @@ describe('paging through a Fluid Topics map', () => {
       'It needs 60000 tokens, more than `maxTokens` allows (50000).*',
     );
     expect(text).not.toContain('Repeat with');
+  });
+
+  // A TocProvider's cut entry can cost no more than the budget it was cut to.
+  // Until 2026-12-15 that cost was advised, a budget the call already had, at
+  // the largest too: "Repeat with `maxTokens: 40000` or more" at 50000.
+  it.each([
+    [1000, 'Its cost is given as 800 tokens, although it did not fit. Repeat with a larger `maxTokens` to see it whole;'],
+    [50000, 'Its cost is given as 800 tokens, although it did not fit. `maxTokens` is already the largest it can be (50000).*'],
+  ])('advises no budget the call already had when a TocProvider\'s cut entry costs no more (maxTokens %i)', async (maxTokens, advice) => {
+    ctx.tocProvider = {
+      getTableOfContents: vi.fn().mockResolvedValue({
+        toc: [{ title: 'Provided', url: 'https://learn.jamf.com/r/en-US/x/Provided' }],
+        pagination: { page: 1, pageSize: 10, totalPages: 1, totalItems: 1, hasNext: false, hasPrev: false },
+        tokenInfo: { tokenCount: 90, truncated: true, maxTokens },
+        truncatedEntry: { title: 'Provided', shownEntries: 1, totalEntries: 3, estimatedTokens: 800 },
+      }),
+    };
+    const text = textOf(await getToc({ product: 'jamf-pro', maxTokens }));
+
+    expect(text).toContain(advice);
+    expect(text).not.toContain('`maxTokens: 800`');
   });
 
   it('gives only general advice when a TocProvider reports a cut it does not describe', async () => {

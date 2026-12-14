@@ -229,8 +229,11 @@ describe('a result larger than maxTokens on its own', () => {
     expect(reply.text).toContain('*"Set \\*up\\* \\[SSO\\] for\\_you" is larger than `maxTokens: 100` on its own');
   });
 
+  // Until 2026-12-15 a result of exactly 50000 advised "`maxTokens: 50000` or
+  // more", and no budget the schema accepts is more.
   it.each([
-    [TOKEN_CONFIG.MAX_TOKENS_LIMIT, 'Repeat with `maxTokens: 50000` or more to see it whole'],
+    [TOKEN_CONFIG.MAX_TOKENS_LIMIT - 1, 'Repeat with `maxTokens: 49999` or more to see it whole'],
+    [TOKEN_CONFIG.MAX_TOKENS_LIMIT, 'Repeat with `maxTokens: 50000` (the largest it can be) to see it whole'],
     [TOKEN_CONFIG.MAX_TOKENS_LIMIT + 1, 'It needs 50001 tokens, more than `maxTokens` allows (50000).'],
   ])('costing %i names what shows it whole only when maxTokens can', async (cost, advice) => {
     const { ctx } = searchUpstream({ provider: providerResultsCosting([cost]) });
