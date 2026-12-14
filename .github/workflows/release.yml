@@ -52,7 +52,7 @@ name: Release
 # through the same token exchange. Watch the first scheduled run.
 #
 # Recovering a version that was tagged but never published. semantic-release
-# (25.0.9, index.js) runs `prepare`, where @semantic-release/git commits and
+# (26.0.2, whose run is @semantic-release/core 1.0.0's index.js) runs `prepare`, where @semantic-release/git commits and
 # pushes the version bump, then tags that commit and pushes the tag, and only
 # then publishes. A publish that fails leaves the commit and the tag behind.
 # Dispatching again finds nothing merged since that tag and publishes nothing;
@@ -258,18 +258,24 @@ jobs:
             echo "The next scheduled run checks whatever HEAD is then. To publish this commit anyway: \`gh workflow run release.yml -f skip_ci_check=true\`."
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # '24.x', not an exact 24 release: the release plugins need a recent
-      # one. @semantic-release/changelog 7.0.0 and git 11.0.1 declare
-      # `^22.22.2 || >=24.15`, and semantic-release 25.0.9, npm 13.1.5 and
-      # github 12.0.6 `^22.14.0 || >= 24.10.0`. setup-node takes the runner
-      # image's cached 24 when it has one, so this trails the newest 24 by an
-      # image update: on 2026-09-24 jobs of one CI run for PR #311 got
-      # 24.20.0 and 24.21.0.
+      # '26.x', not 24.x like the other workflows, and not an exact 26
+      # release: the release toolchain needs a recent 26. semantic-release
+      # 26.0.2 and every plugin .releaserc.json loads under it
+      # (commit-analyzer 14.0.0, release-notes-generator 15.0.1, npm 14.0.0,
+      # changelog 8.0.0, exec 8.0.0, git 12.0.0) declare `>=26.13`, the
+      # release that made 26 LTS (2026-10-28); only github 12.0.11 still
+      # accepts 24. The package itself still supports >=24 (package.json
+      # engines), which CI's 24.x leg holds; only the release tooling moved.
+      # setup-node takes the runner image's cached 26 when it has one, so
+      # this trails the newest 26 by an image update: on 2026-12-07 the 26.x
+      # leg of CI for PR #423 found 26.13.1 in the tool cache. Before
+      # semantic-release 26 this said '24.x', for changelog 7.0.0 and git
+      # 11.0.1's `^22.22.2 || >=24.15`.
       - name: Setup Node.js
         if: steps.pending.outputs.any != 'false' && (steps.ci.outputs.ok == 'true' || inputs.skip_ci_check)
         uses: actions/setup-node@v7
         with:
-          node-version: '24.x'
+          node-version: '26.x'
           cache: 'npm'
           registry-url: 'https://registry.npmjs.org'
 
@@ -413,10 +419,11 @@ jobs:
       # semantic-release does not release from a checkout that is behind its
       # remote. It logs "The local branch main is behind the remote one,
       # therefore a new version won't be published" and exits 0 (index.js in
-      # 25.0.9). Under a per-push trigger the newer commit ran a release of its
-      # own; here it waits for the next run, so say so. After a release, HEAD
-      # is the release commit semantic-release pushed, which is main unless
-      # something merged since.
+      # 25.0.9; @semantic-release/core 1.0.0's index.js under 26.0.2). Under a
+      # per-push trigger the newer commit ran a release of its own; here it
+      # waits for the next run, so say so. After a release, HEAD is the
+      # release commit semantic-release pushed, which is main unless something
+      # merged since.
       - name: Did main move while this ran?
         if: steps.release.outcome == 'success'
         run: |
