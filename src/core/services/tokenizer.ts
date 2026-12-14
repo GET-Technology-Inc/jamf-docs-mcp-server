@@ -96,49 +96,46 @@ export function generateSectionId(
 /**
  * Extract sections (headings) from Markdown content
  * Generates unique slugified IDs with duplicate suffix handling
+ *
+ * A section's `tokenCount` is what `section` returns for it: from its heading
+ * to the next heading of the same or a higher level, its subsections
+ * included, as {@link extractSection} cuts it. Until 2026-12-15 it ran only
+ * to the next heading of any level, so a parent was listed at the size of the
+ * text above its first subsection. Live that day, support.jamf.com's
+ * Troubleshooting Automated Device Enrollment listed "Specific Issues (~5
+ * tokens)", and `section: "Specific Issues"` returned 1,578; "After
+ * enrollment devices aren't communicating with Jamf Pro (~17 tokens)"
+ * returned 656. A reader choosing a section to fit a budget chose by those
+ * figures. A leaf's count is unchanged.
  */
 export function extractSections(content: string): ArticleSection[] {
-  const sections: ArticleSection[] = [];
   const lines = content.split('\n');
-  let currentSection: { title: string; level: number } | null = null;
-  let sectionContent = '';
-  const idCounts = new Map<string, number>();
-  let sectionIndex = 0;
-
-  function saveCurrentSection(): void {
-    if (currentSection !== null) {
-      sectionIndex++;
-      const id = generateSectionId(currentSection.title, sectionIndex, idCounts);
-
-      sections.push({
-        id,
-        title: currentSection.title,
-        level: currentSection.level,
-        tokenCount: estimateTokens(sectionContent)
-      });
-    }
-  }
-
-  for (const line of lines) {
+  const headings: { title: string; level: number; line: number }[] = [];
+  lines.forEach((line, index) => {
     const headingMatch = /^(#{1,6})\s+(.+)$/.exec(line);
-
     if (headingMatch !== null) {
-      saveCurrentSection();
       // Turndown converts HTML anchors inside headings to markdown links — strip them for clean titles
       const rawTitle = headingMatch[2]?.trim() ?? '';
-      const cleanTitle = rawTitle.replace(/\[([^\]]*)\]\(#[^)]*\)/g, '$1').trim();
-      currentSection = {
-        title: cleanTitle,
-        level: headingMatch[1]?.length ?? 1
-      };
-      sectionContent = `${line}\n`;
-    } else if (currentSection !== null) {
-      sectionContent += `${line}\n`;
+      headings.push({
+        title: rawTitle.replace(/\[([^\]]*)\]\(#[^)]*\)/g, '$1').trim(),
+        level: headingMatch[1]?.length ?? 1,
+        line: index,
+      });
     }
-  }
+  });
 
-  saveCurrentSection();
-  return sections;
+  const idCounts = new Map<string, number>();
+  return headings.map((heading, index) => {
+    const next = headings.slice(index + 1).find(h => h.level <= heading.level);
+    const end = next?.line ?? lines.length;
+    const sectionContent = lines.slice(heading.line, end).map(line => `${line}\n`).join('');
+    return {
+      id: generateSectionId(heading.title, index + 1, idCounts),
+      title: heading.title,
+      level: heading.level,
+      tokenCount: estimateTokens(sectionContent),
+    };
+  });
 }
 
 /**

@@ -218,13 +218,18 @@ describe('the JSON reply and compact markdown carry no such advice, and are as t
     expect(json.content).not.toMatch(/maxTokens`? \(|summaryOnly/);
   }, 30_000);
 
+  // Full is cut at this budget too, so since 2026-12-15 the preview line no
+  // longer says full is the complete content, and names no larger budget.
   it('compact: the preview line and the section names', async () => {
     const markdown = await article({ contentId: 'TwoHugeSections', maxTokens: LIMIT, outputMode: 'compact' });
 
-    expect(markdown).toContain('*[Showing preview. ');
+    expect(markdown).toContain(
+      '*[Showing preview. outputMode="full" shows more, but is cut to `maxTokens: 50000` too, '
+      + 'the largest `maxTokens` can be: use section="<name>" for specific section.]*',
+    );
     expect(markdown).toContain('## Available Sections (2)\n\n  - First Part\n  - Second Part\n');
     expect(markdown).not.toContain('No section fits');
-    expect(markdown).not.toContain('`maxTokens`');
+    expect(markdown).not.toContain('complete content');
   }, 30_000);
 });
 

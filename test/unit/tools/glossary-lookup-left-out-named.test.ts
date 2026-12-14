@@ -13,8 +13,9 @@
  * device enrollment and Automated Device Enrollment among them.
  *
  * The line is charged to the whole reply as sent, so it never takes a reply
- * over `maxTokens`. A full reply is often over it already, since the cut counts
- * only each entry's `term: definition`, and then gets no line.
+ * over `maxTokens`. A full reply was often over it already, since the cut
+ * counts only each entry's `term: definition`, and then got no line; since
+ * 2026-12-15 a full reply of several entries is cut to fit as it is rendered.
  *
  * The entries here are the four `Apple` entries as learn.jamf.com served them
  * on 2026-09-26 (`glossary-apple-content.ts`): Apple Account 129 tokens, Apple
@@ -158,18 +159,55 @@ describe('a partial answer in markdown', () => {
     expect(tight.endsWith(`${INCREASE}\n`)).toBe(true);
   });
 
-  it('adds nothing to a reply already over maxTokens, as a full one often is', async () => {
+  it('adds nothing to a lone entry\'s reply that is over maxTokens', async () => {
     // Charged to what the cut leaves, maxTokens minus the entries' 129
     // tokens, the line would take this reply from 199 tokens to 228 (live:
-    // 197 to 226).
+    // 197 to 226). A reply keeps its first entry whatever it costs.
     const text = textOf(await lookup({ term: 'Apple', maxTokens: 200 }));
     expect(estimateTokens(text)).toBe(199);
     expect(leftOutLine(text)).toBeUndefined();
+  });
 
-    // At 300 the full reply is 337 tokens before any line, and gets none.
-    const over = textOf(await lookup({ term: 'Apple', maxTokens: 300 }));
-    expect(estimateTokens(over)).toBe(337);
-    expect(leftOutLine(over)).toBeUndefined();
+  // Until 2026-12-15 a full reply was cut by each entry's `term: definition`
+  // alone, so at 300 it showed two entries in 337 tokens and named none left
+  // out. Live that day, `device` at 300 was 5 of 7 in 456 tokens.
+  it('cuts a full reply of several entries to fit maxTokens, and names what it left out', async () => {
+    const full = await lookup({ term: 'Apple', maxTokens: 300 });
+    const text = textOf(full);
+    expect(estimateTokens(text)).toBeLessThanOrEqual(300);
+    expect(text).toContain('*1 of 4 match(es) | 129 tokens*');
+    expect(text).toContain(INCREASE);
+    expect(leftOutLine(text)).toBe(
+      '*Left out: Apple Business (110 tokens), Apple School Manager (134 tokens), Apple File System \\(APFS\\) (82 tokens).*',
+    );
+    // The structured channel carries the answer the reply shows.
+    expect(full.structuredContent).toMatchObject({
+      totalMatches: 4,
+      entries: [{ term: 'Apple Account' }],
+      truncated: true,
+      truncatedContent: {
+        omittedCount: 3,
+        omittedItems: [
+          { title: 'Apple Business', estimatedTokens: 110 },
+          { title: 'Apple School Manager', estimatedTokens: 134 },
+          { title: 'Apple File System (APFS)', estimatedTokens: 82 },
+        ],
+      },
+    });
+  });
+
+  it('keeps every full reply of more than one entry within maxTokens, and its entries in order', async () => {
+    let several = 0;
+    for (let maxTokens = 100; maxTokens <= 700; maxTokens += 3) {
+      const result = await lookup({ term: 'Apple', maxTokens });
+      const terms = (result.structuredContent?.entries as { term: string }[]).map(e => e.term);
+      expect(terms).toEqual(['Apple Account', 'Apple Business', 'Apple School Manager', 'Apple File System (APFS)'].slice(0, terms.length));
+      if (terms.length > 1) {
+        several++;
+        expect(estimateTokens(textOf(result)), `at ${String(maxTokens)}`).toBeLessThanOrEqual(maxTokens);
+      }
+    }
+    expect(several).toBeGreaterThan(50);
   });
 
   it('never takes a reply over maxTokens, at any budget, in full or compact', async () => {
@@ -195,9 +233,9 @@ describe('a partial answer in markdown', () => {
     }
   });
 
-  it('leaves the JSON text and the structured channel as they were', async () => {
+  it('leaves the JSON text and the compact structured channel as they were', async () => {
     const json = await lookup({ term: 'Apple', maxTokens: 300, responseFormat: 'json' });
-    const markdown = await lookup({ term: 'Apple', maxTokens: 300 });
+    const markdown = await lookup({ term: 'Apple', maxTokens: 300, outputMode: 'compact' });
 
     expect(textOf(json)).not.toContain('Left out');
     expect(JSON.parse(textOf(json))).toMatchObject({
@@ -215,7 +253,7 @@ describe('a partial answer in markdown', () => {
   });
 
   it('adds no line to an answer nothing was left out of', async () => {
-    const text = textOf(await lookup({ term: 'Apple', maxTokens: 455 }));
+    const text = textOf(await lookup({ term: 'Apple', maxTokens: 5000 }));
 
     expect(text).toContain('*4 of 4 match(es) | 455 tokens*');
     expect(leftOutLine(text)).toBeUndefined();

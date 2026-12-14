@@ -63,6 +63,53 @@ export function smallestBudgetFitting(costs: readonly number[], pageSize: number
   return high;
 }
 
+/**
+ * A budget to advise, for a cost of at most the largest `maxTokens`:
+ * "`maxTokens: 134` or more", or at the largest itself, "`maxTokens: 50000`
+ * (the largest it can be)", since no budget the schema accepts is more.
+ *
+ * The glossary has said so since #382 (2026-09-28). The search's and the
+ * TOC's lines under a cut result or entry, and the note for pages past the
+ * last one `page` accepts, still said "`maxTokens: 50000` or more" for a
+ * figure of exactly the largest until 2026-12-15; they share this now.
+ */
+export function advisedBudget(needs: number): string {
+  return needs < TOKEN_CONFIG.MAX_TOKENS_LIMIT
+    ? `\`maxTokens: ${String(needs)}\` or more`
+    : `\`maxTokens: ${String(needs)}\` (the largest it can be)`;
+}
+
+/**
+ * What gets an item cut to fit `maxTokens` on a page of its own whole, as the
+ * sentence after the one saying it was cut: the search's result, the TOC's
+ * top-level entry. `estimatedTokens` is what it costs whole and `maxTokens`
+ * the budget it was cut to.
+ *
+ * A budget is advised only when the schema accepts it and it is larger than
+ * the one the page had: the largest itself as the largest (see
+ * {@link advisedBudget}), and none when the cost given is within the budget
+ * the item was cut to, which a `TocProvider` can report. Until 2026-12-15
+ * that case advised its cost, a `maxTokens` the call already had, at
+ * `maxTokens: 50000` too ("Repeat with `maxTokens: 40000` or more"). Below the
+ * largest it now advises a larger `maxTokens` with no figure, as the glossary
+ * does for a cost that disagrees with its cut; at the largest, that no budget
+ * is larger.
+ */
+export function wholeItemAdvice(estimatedTokens: number, maxTokens: number): string {
+  const limit = TOKEN_CONFIG.MAX_TOKENS_LIMIT;
+  const elsewhere = 'pages are cut to `maxTokens`, so it may then be on a different page.';
+  if (estimatedTokens > limit) {
+    return `It needs ${String(estimatedTokens)} tokens, more than \`maxTokens\` allows (${String(limit)}).`;
+  }
+  if (estimatedTokens <= maxTokens) {
+    const given = `Its cost is given as ${String(estimatedTokens)} tokens, although it did not fit.`;
+    return maxTokens < limit
+      ? `${given} Repeat with a larger \`maxTokens\` to see it whole; ${elsewhere}`
+      : `${given} \`maxTokens\` is already the largest it can be (${String(limit)}).`;
+  }
+  return `Repeat with ${advisedBudget(estimatedTokens)} to see it whole; ${elsewhere}`;
+}
+
 /** How a note names what is paged. */
 export interface PagedWhole {
   /** The whole, as the subject of "needs N pages": "this table of contents", "these 150 results". */
@@ -115,13 +162,13 @@ export function pagesPastTheLastNote(costs: readonly number[], cut: BudgetCut, w
 
   const budget = smallestBudgetFitting(costs, pageSize, maxTokens + 1);
   if (budget !== undefined) {
-    return `${over} Repeat with \`maxTokens: ${String(budget)}\` or more to page through all of ${them}.`;
+    return `${over} Repeat with ${advisedBudget(budget)} to page through all of ${them}.`;
   }
   const wide = choosesSize && pageSize < widestPageSize
     ? smallestBudgetFitting(costs, widestPageSize, maxTokens)
     : undefined;
   if (wide !== undefined) {
-    const more = wide > maxTokens ? ` and \`maxTokens: ${String(wide)}\` or more` : '';
+    const more = wide > maxTokens ? ` and ${advisedBudget(wide)}` : '';
     return `${over} Repeat with \`limit: ${String(widestPageSize)}\`${more} to page through all of ${them}.`;
   }
   const largest = choosesSize

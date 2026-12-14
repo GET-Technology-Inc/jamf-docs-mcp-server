@@ -155,14 +155,22 @@ describe('the term is in the glossary but its entry does not fit maxTokens', () 
 
     expect(text).not.toContain(NO_MATCH);
     expect(text).toContain('*0 of 4 match(es) | 0 tokens*');
+    // Since 2026-12-15 a full reply names compact for all of them: at 455 a
+    // full one, with its headings and links, holds fewer (see fitFullReply).
     expect(text).toContain(
       '4 entries match, but not even the first, Apple Account, fits in `maxTokens: 100`. ' +
+      'Repeat the lookup with `maxTokens: 129` or more to get it, ' +
+      'or `maxTokens: 455` with `outputMode: "compact"` for all 4.',
+    );
+    expect(textOf(await lookup({ term: 'Apple', maxTokens: 100, outputMode: 'compact' }))).toContain(
       'Repeat the lookup with `maxTokens: 129` or more to get it, or `maxTokens: 455` for all 4.',
     );
 
-    const all = await lookup({ term: 'Apple', maxTokens: 455 });
+    const all = await lookup({ term: 'Apple', maxTokens: 455, outputMode: 'compact' });
     expect(all.structuredContent?.entries).toHaveLength(4);
     expect(all.structuredContent?.truncated).toBe(false);
+    const first = await lookup({ term: 'Apple', maxTokens: 129 });
+    expect((first.structuredContent?.entries as { term: string }[]).map(e => e.term)).toEqual(['Apple Account']);
   });
 
   it('keeps the usual note when some entries fit, and reports the rest on the structured channel', async () => {

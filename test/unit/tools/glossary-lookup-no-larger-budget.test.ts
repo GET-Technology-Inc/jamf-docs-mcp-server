@@ -213,7 +213,10 @@ describe('a partial answer below the largest maxTokens', () => {
     expect(text).toContain(INCREASE);
     expect(text).not.toContain('no `maxTokens` gets');
 
-    expect(termsOf(await lookup({ term: 'Apple', maxTokens: LIMIT }))).toEqual(['Apple Account', 'Apple Business']);
+    // Compact: a full reply's headings and links take it past 50000 with both
+    // (see fitFullReply in glossary-lookup.ts).
+    expect(termsOf(await lookup({ term: 'Apple', maxTokens: LIMIT, outputMode: 'compact' })))
+      .toEqual(['Apple Account', 'Apple Business']);
   });
 
   it('stops advising it one token past that', async () => {
