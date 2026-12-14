@@ -163,6 +163,16 @@ function cellMarkdown(cell: { innerHTML: string; textContent: string | null }): 
 }
 
 /**
+ * Markdown made safe inside a pipe row: each pipe escaped, as
+ * {@link cellMarkdown} escapes one, and nothing else changed. For markdown
+ * whose text is escaped already, as Turndown escapes it; support.jamf.com's
+ * table cells (intercom-service.ts) since 2026-12-15.
+ */
+export function escapeTableCellPipes(markdown: string): string {
+  return markdown.replace(/\\[\s\S]|\|/g, escapeCellPipe);
+}
+
+/**
  * A pipe escaped: `|` as `\|`, and a code span's `\|` as `\\|`. Any other
  * backslash pair, an escape Turndown wrote or a code span's own, is returned
  * as it is.
