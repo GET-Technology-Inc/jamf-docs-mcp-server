@@ -96,8 +96,10 @@ export interface CacheKeySpaces {
   // v4 (2026-12-15): a cached result's `matchedTopics` are the topics whose
   // keywords its title and excerpt have as words (`matchTopics`), no longer
   // as any run of letters: a v3 entry files a result about Apple Business
-  // Manager under `apps`. The shape is unchanged, and nothing tells the two
-  // on read, so the namespace moves; v3 entries expire on their TTL.
+  // Manager under `apps`. And a short excerpt that is a whole sentence is
+  // its `snippet` (`cleanSnippet`), where a v3 entry holds the title and
+  // product. The shape is unchanged, and nothing tells the two on read, so
+  // the namespace moves; v3 entries expire on their TTL.
   'ft-search-v4': {
     query: string;
     contentLocale: string | null;

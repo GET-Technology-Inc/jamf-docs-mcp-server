@@ -63,3 +63,55 @@ describe('cleanSnippet', () => {
       .toBe('A stray  from a cut fragment, then the text <script> a page shows as text.');
   });
 });
+
+/**
+ * A whole sentence is kept however short. Until 2026-12-15 every excerpt
+ * under 50 characters was replaced by the title and product: live that day,
+ * "Jamf Connect Release Notes", whose whole excerpt is "See what's new with
+ * Jamf Connect.", had the snippet "Jamf Connect Release Notes — Jamf
+ * Connect". The excerpts here are live ones (2026-12-15) but where marked.
+ */
+describe('cleanSnippet with a short excerpt', () => {
+  it.each([
+    ['See what\'s new with Jamf Connect.', 'Jamf Connect Release Notes'],
+    ['See what\'s new with Jamf Protect.', 'Jamf Protect Release Notes'],
+    ['Neuigkeiten bei Jamf Connect.', 'Jamf Connect Versionshinweise'],
+    // Not live: a sentence that ends in a closing quote or bracket, or in ! or ?.
+    ['Use the "Restart" command.', 'Restart'],
+    ['Is my Mac supported?', 'macOS Support'],
+    // Not live: a Japanese sentence of under 50 Latin characters' worth.
+    ['新機能を確認します。', 'リリースノート'],
+  ])('keeps %j, a whole sentence', (excerpt, title) => {
+    expect(cleanSnippet(excerpt, title, 'Jamf Connect')).toBe(excerpt);
+  });
+
+  it('keeps it as the reader sees it: references decoded', () => {
+    expect(cleanSnippet('See what&#x27;s new with Jamf Connect.', 'Notes', 'Jamf Connect'))
+      .toBe('See what\'s new with Jamf Connect.');
+  });
+
+  it('replaces one sent in spans, as cut around the words searched for', () => {
+    // A cut can start with a capital: the first word of this one is a product
+    // name (test/fixtures/search-response.json).
+    expect(cleanSnippet('<b>Pro</b> using <b>Jamf</b> <b>Pro\'s</b> hosted service discovery.', 'Hosting', 'Jamf Pro'))
+      .toBe('Hosting \u2014 Jamf Pro');
+    expect(cleanSnippet('<span class="kwicstring">See what\'s new with Jamf Connect.</span>', 'Notes', 'Jamf Connect'))
+      .toBe('Notes \u2014 Jamf Connect');
+  });
+
+  it.each([
+    // A release note of one line, with no full stop.
+    ['Third-party library update', 'Third-party library update'],
+    ['See also:', 'Test Article'],
+    // A fragment cut from the middle of a sentence.
+    ['and then restart the computer.', 'Restarting'],
+    ['...the computer restarts.', 'Restarting'],
+    ['…the computer restarts.', 'Restarting'],
+    // One word.
+    ['Overview.', 'Overview'],
+    // The title again.
+    ['Managing Apps.', 'Managing Apps.'],
+  ])('replaces %j, which is no sentence of its own', (excerpt, title) => {
+    expect(cleanSnippet(excerpt, title, 'Jamf Pro')).toBe(`${title} — Jamf Pro`);
+  });
+});

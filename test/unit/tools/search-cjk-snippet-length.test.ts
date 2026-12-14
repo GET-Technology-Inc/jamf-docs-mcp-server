@@ -91,9 +91,13 @@ describe('an excerpt in Chinese or Japanese', () => {
 });
 
 describe('an excerpt of Latin text', () => {
-  it('is held to 50 characters, as it was', async () => {
-    // Live, the course "Shared iPad in Jamf School" (37 characters).
+  it('is held to 50 characters, as it was, unless it is a whole sentence', async () => {
+    // Live, the course "Shared iPad in Jamf School" (37 characters). Until
+    // 2026-12-15 it was replaced by "Shared iPad in Jamf School — Jamf Pro";
+    // a whole sentence is now kept however short (cleanSnippet).
     expect(await snippetOf(entry('Shared iPad in Jamf School', 'Enroll Shared iPads into Jamf School.'), 'en-US'))
+      .toBe('Enroll Shared iPads into Jamf School.');
+    expect(await snippetOf(entry('Shared iPad in Jamf School', 'Enroll Shared iPads into Jamf School'), 'en-US'))
       .toBe('Shared iPad in Jamf School — Jamf Pro');
     const fifty = 'Enable the setting to deploy it to managed devices.'.slice(0, 50);
     expect(cleanSnippet(fifty, 'Title', 'Jamf Pro')).toBe(fifty);
@@ -101,10 +105,11 @@ describe('an excerpt of Latin text', () => {
   });
 
   it('counts a combining mark as one, though Unicode lists the dot below as written with Kana too', () => {
-    // "Third-party libraries updated." in Vietnamese, written decomposed: 49
-    // UTF-16 units, three of them the combining dot below (U+0323).
-    const marked = 'Cập nhật các thư viện của bên thứ ba.'.normalize('NFD');
-    expect(marked).toHaveLength(49);
+    // "Third-party libraries updated" in Vietnamese, written decomposed: 48
+    // UTF-16 units, three of them the combining dot below (U+0323). With no
+    // full stop, as a whole sentence is kept however short.
+    const marked = 'Cập nhật các thư viện của bên thứ ba'.normalize('NFD');
+    expect(marked).toHaveLength(48);
     expect(marked.split('\u0323')).toHaveLength(4);
     expect(cleanSnippet(marked, 'Title', 'Jamf Pro')).toBe('Title — Jamf Pro');
   });
