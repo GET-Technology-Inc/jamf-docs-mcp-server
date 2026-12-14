@@ -92,7 +92,13 @@ export interface CacheKeySpaces {
   // The shape is unchanged, but nothing tells an encoded snippet from a
   // decoded one on read, so the namespace moves; v2 entries expire on their
   // TTL.
-  'ft-search-v3': {
+  //
+  // v4 (2026-12-15): a cached result's `matchedTopics` are the topics whose
+  // keywords its title and excerpt have as words (`matchTopics`), no longer
+  // as any run of letters: a v3 entry files a result about Apple Business
+  // Manager under `apps`. The shape is unchanged, and nothing tells the two
+  // on read, so the namespace moves; v3 entries expire on their TTL.
+  'ft-search-v4': {
     query: string;
     contentLocale: string | null;
     sortId: string | null;
@@ -289,7 +295,7 @@ type IsKeyMaterial<T> =
 const CACHE_NAMESPACE_REGISTRY: {
   readonly [N in CacheNamespace]: IsKeyMaterial<CacheKeySpaces[N]>;
 } = {
-  'ft-search-v3': true,
+  'ft-search-v4': true,
   'ft-article-v3': true,
   'ft-toc-v2': true,
   'ft-tocindex-v3': true,

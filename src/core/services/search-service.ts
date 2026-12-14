@@ -87,21 +87,65 @@ interface SearchResultWithMeta {
 
 // ─── Helpers ───────────────────────────────────────────────────
 
-/** Pre-computed lowercase keywords per topic */
-const TOPIC_KEYWORDS_LOWER: Record<TopicId, string[]> = Object.fromEntries(
-  (Object.keys(JAMF_TOPICS) as TopicId[]).map(id => [
-    id,
-    JAMF_TOPICS[id].keywords.map(k => k.toLowerCase()),
-  ])
-) as Record<TopicId, string[]>;
+/**
+ * The endings a topic keyword is still matched with: an English plural, past
+ * tense, participle, agent noun or `-ment` noun, so that `app` matches "Apps",
+ * `enroll` "Enrollment" and `printer` "Printers". A keyword that ends in `y`
+ * is also matched with `ies` in its place, so `proxy` matches "Proxies".
+ */
+const KEYWORD_ENDINGS = ['s', 'es', 'd', 'ed', 'ing', 'er', 'ers', 'ment', 'ments'];
+
+/** What a keyword cannot be next to: a Latin letter or a digit. */
+const IN_A_WORD = String.raw`[\p{Script=Latin}\p{N}]`;
+
+/**
+ * The text a topic's keywords match, as one pattern: each keyword as a word
+ * of its own (see {@link matchTopics}).
+ */
+function topicPattern(keywords: readonly string[]): RegExp {
+  const forms = keywords.flatMap(keyword => {
+    const lower = keyword.toLowerCase();
+    const escaped = lower.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return lower.endsWith('y') ? [escaped, `${escaped.slice(0, -1)}ies`] : [escaped];
+  });
+  return new RegExp(
+    `(?<!${IN_A_WORD})(?:${forms.join('|')})(?:${KEYWORD_ENDINGS.join('|')})?(?!${IN_A_WORD})`,
+    'u',
+  );
+}
+
+/** Each topic's {@link topicPattern}, made once. */
+const TOPIC_PATTERNS: Record<TopicId, RegExp> = Object.fromEntries(
+  (Object.keys(JAMF_TOPICS) as TopicId[]).map(id => [id, topicPattern(JAMF_TOPICS[id].keywords)])
+) as Record<TopicId, RegExp>;
 
 const ALL_TOPIC_IDS = Object.keys(JAMF_TOPICS) as TopicId[];
 
-function matchTopics(title: string, snippet: string): TopicId[] {
+/**
+ * The topics whose keywords `title` or `snippet` has, each as a word: with no
+ * Latin letter or digit either side of it, but for one of the endings in
+ * {@link KEYWORD_ENDINGS}.
+ *
+ * Until 2026-12-15 a keyword matched anywhere in the text, inside any longer
+ * word, so `app` matched "Apple" and French "appareils" ("devices"), `ea`
+ * (extension attributes) "each" and "release", `dep` (enrollment)
+ * "deployment", `port` (network) "supporting", `ios` Spanish "usuarios",
+ * `print` "Blueprints", `log` "catalog", `event` "prevents" and `sso`
+ * "associated". Measured on the live results of 74 searches that day (15
+ * queries in each of en-US, de-DE, fr-FR and es-ES, 7 in ja-JP and zh-TW),
+ * the topics of 1,909 of the 3,452 results changed: 2,789 matches were of a
+ * keyword inside a longer word and are gone, and 4 are new, of a plural in
+ * `ies` (`query` in "queries", `password policy` in "password policies").
+ * In en-US, 548 of 735 results changed. So `topic: "apps"` kept a result
+ * about Apple Business Manager, and `topic: "extension-attributes"` nearly
+ * every result. What is lost with them is a keyword at the end of a German
+ * compound: "Registrierungsprofile" ("enrollment profiles") no longer has
+ * `profile`, 20 of the 506 matches de-DE lost. A Chinese or Japanese
+ * character is not a Latin letter, so "Jamf Pro API的" still has `api`.
+ */
+export function matchTopics(title: string, snippet: string): TopicId[] {
   const searchText = `${title} ${snippet}`.toLowerCase();
-  return ALL_TOPIC_IDS.filter(
-    topicId => TOPIC_KEYWORDS_LOWER[topicId].some(kw => searchText.includes(kw))
-  );
+  return ALL_TOPIC_IDS.filter(topicId => TOPIC_PATTERNS[topicId].test(searchText));
 }
 
 /**
@@ -1756,7 +1800,7 @@ function queryNoteOf(resolved: ResolvedSearchResults): Pick<SearchDocumentationR
  * always fetches one over-fetched page and paginates client-side.
  */
 export function buildSearchCacheKey(request: FtSearchRequest): CacheKey {
-  return cacheKey('ft-search-v3', {
+  return cacheKey('ft-search-v4', {
     query: request.query,
     // `?? null` rather than passing `undefined` through: the space declares
     // these nullable so that "absent" is one value, not two. `cacheKey` drops

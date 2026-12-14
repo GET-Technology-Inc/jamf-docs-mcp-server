@@ -32,7 +32,7 @@
  *
  * What the guard does not check is the shape of a hit. A value under a key
  * is what core stored there: a namespace whose value changes shape moves to a
- * new key (`cache-key.ts`, `ft-search-v3` and the other `-vN`), unless its
+ * new key (`cache-key.ts`, `ft-search-v4` and the other `-vN`), unless its
  * reader tells the shapes apart itself, as since 2026-09-28 the map TOC
  * index does (`ft-tocindex-v3`, read as a miss without the `/toc` it now
  * keeps) and a table of contents does (`ft-toc-v2`, whose download time is
