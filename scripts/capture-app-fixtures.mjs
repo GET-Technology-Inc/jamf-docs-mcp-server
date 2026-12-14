@@ -79,6 +79,13 @@ const CAPTURES = [
     args: { query: 'xyzzyq', responseFormat: 'json' },
   },
   {
+    key: 'search-phrase',
+    label: 'Search — phrase not found',
+    why: 'A phrase quoted in 「」 that no page has as written, so the server searched it again without the quotes and said so in queryNote, which the view shows as a warning: these results are not for the phrase. 「enrollment xyzzy policy」 has 48 results that way (live 2026-12-15). Until that day the view did not show the note, and the harness had no such search.',
+    tool: 'jamf_docs_search',
+    args: { query: '「enrollment xyzzy policy」', responseFormat: 'json' },
+  },
+  {
     key: 'search-training',
     label: 'Search — training courses',
     why: 'Jamf Training Catalog courses among the results, marked external: each opens in a browser rather than in the panel, and names trainingcatalog.jamf.com where an article shows its breadcrumb. The third result is one, so the inline view shows it (live 2026-09-28). Until that day the search dropped them.',

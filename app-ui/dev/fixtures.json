@@ -25,12 +25,14 @@
           "title": "Computer PreStage Enrollments",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Computer_PreStage_Enrollments",
           "snippet": "PreStage enrollments allow you to configure and deploy the Automated Device Enrollment experience to devices. The scope of a PreStage enrollment specifies which devices...instance for the PreStage enrollment are eligible to be included in the scope. Note: If you clone a PreStage enrollment, the scope...",
-          "version": "11.32.0",
+          "version": "11.34.0",
           "docType": "documentation",
-          "mapId": "A4LI4vM0BILraYeOD89WGg",
+          "mapId": "7d~UBKTT6yixcPs3DZYYWA",
           "contentId": "zGNgfc54eSb4O0Kk864Pkg",
-          "mapTitle": "Jamf Pro Documentation 11.32.0",
+          "mapTitle": "Jamf Pro Documentation 11.34.0",
           "otherVersions": [
+            "11.33.0",
+            "11.32.0",
             "11.31.0",
             "11.30.0",
             "11.29.0",
@@ -48,12 +50,14 @@
           "title": "Mobile Device PreStage Enrollments",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Mobile_Device_PreStage_Enrollments",
           "snippet": "PreStage enrollments allow you to configure and deploy the Automated Device Enrollment experience to devices. The scope of a PreStage enrollment specifies which devices...instance for the PreStage enrollment are eligible to be included in the scope. Note: If you clone a PreStage enrollment, the scope...",
-          "version": "11.32.0",
+          "version": "11.34.0",
           "docType": "documentation",
-          "mapId": "A4LI4vM0BILraYeOD89WGg",
+          "mapId": "7d~UBKTT6yixcPs3DZYYWA",
           "contentId": "Hl8kl0VoKUt1_2TFW5Oj~w",
-          "mapTitle": "Jamf Pro Documentation 11.32.0",
+          "mapTitle": "Jamf Pro Documentation 11.34.0",
           "otherVersions": [
+            "11.33.0",
+            "11.32.0",
             "11.31.0",
             "11.30.0",
             "11.29.0",
@@ -71,12 +75,14 @@
           "title": "Automated Device Enrollment Integration",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Automated_Device_Enrollment_Integration",
           "snippet": "...Pro with Automated Device Enrollment involves the following...and displays Automated Device Enrollment updates from Apple every two minutes. Note: Up to a two minute syncing delay may occur, which can cause outdated Automated Device Enrollment to display in...Enrollment and PreStage Enrollments Training...",
-          "version": "11.32.0",
+          "version": "11.34.0",
           "docType": "documentation",
-          "mapId": "A4LI4vM0BILraYeOD89WGg",
+          "mapId": "7d~UBKTT6yixcPs3DZYYWA",
           "contentId": "baBJgkbwWsX2X9emI4I7cQ",
-          "mapTitle": "Jamf Pro Documentation 11.32.0",
+          "mapTitle": "Jamf Pro Documentation 11.34.0",
           "otherVersions": [
+            "11.33.0",
+            "11.32.0",
             "11.31.0",
             "11.30.0",
             "11.29.0",
@@ -104,15 +110,39 @@
           ]
         },
         {
+          "title": "PreStage Enrollment Settings",
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-release-notes-current/PreStage_Enrollment_Settings",
+          "snippet": "Computer PreStage Enrollment Settings Setting Key Requirements Notes The following setting was added to the General pane in computer PreStage enrollments. When...Assistant during Automated Device Enrollment. Liquid Glass...Device PreStage Enrollment Settings...in mobile device PreStage enrollments. When...",
+          "version": "11.34.0",
+          "docType": "release-notes",
+          "mapId": "bg56tLQUskxNahx1d21d2w",
+          "contentId": "M_6WyMydkAbliT9dGPQE3Q",
+          "mapTitle": "Jamf Pro Release Notes 11.34.0",
+          "otherVersions": [
+            "11.33.3",
+            "11.21.0",
+            "11.20.0",
+            "11.16.0",
+            "11.15.2"
+          ],
+          "product": "Jamf Pro",
+          "breadcrumb": [
+            "New Features and Enhancements",
+            "PreStage Enrollment Settings"
+          ]
+        },
+        {
           "title": "PreStage Panes",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/PreStage_Panes",
           "snippet": "PreStage Panes are groups of settings that customize the screens that display during Automated Device Enrollment with Jamf Pro. The PreStage Panes display during the Setup Assistant after...can configure multiple Text PreStage Panes to suit your...enroll devices using the PreStage enrollment. You can add...",
-          "version": "11.32.0",
+          "version": "11.34.0",
           "docType": "documentation",
-          "mapId": "A4LI4vM0BILraYeOD89WGg",
+          "mapId": "7d~UBKTT6yixcPs3DZYYWA",
           "contentId": "xDvE4hyZU2xvC7Ny2nPI1A",
-          "mapTitle": "Jamf Pro Documentation 11.32.0",
+          "mapTitle": "Jamf Pro Documentation 11.34.0",
           "otherVersions": [
+            "11.33.0",
+            "11.32.0",
             "11.31.0",
             "11.30.0",
             "11.29.0",
@@ -144,12 +174,14 @@
           "title": "Automated Device Enrollment for Computers",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Automated_Device_Enrollment_for_Computers",
           "snippet": "...integrate with Automated Device Enrollment, which establishes communication between Jamf Pro and Apple Business or Apple School Manager. For more information, see Automated Device Enrollment Integration. When the integration is complete, you can then use a Jamf Pro PreStage enrollment to configure...",
-          "version": "11.32.0",
+          "version": "11.34.0",
           "docType": "documentation",
-          "mapId": "A4LI4vM0BILraYeOD89WGg",
+          "mapId": "7d~UBKTT6yixcPs3DZYYWA",
           "contentId": "rH8tuWcMS91TkwA9FTk1VA",
-          "mapTitle": "Jamf Pro Documentation 11.32.0",
+          "mapTitle": "Jamf Pro Documentation 11.34.0",
           "otherVersions": [
+            "11.33.0",
+            "11.32.0",
             "11.31.0",
             "11.30.0",
             "11.29.0",
@@ -181,12 +213,14 @@
           "title": "Creating or Editing a Computer PreStage Enrollment",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Configuring_a_Computer_PreStage_Enrollment",
           "snippet": "PreStage enrollments allow you to configure and...sidebar. On the PreStage enrollments page, do one of the following: Click New to create a new PreStage enrollment. Select an...new devices to the PreStage scope, select the Automatically assign new devices checkbox in the PreStage enrollment's General...",
-          "version": "11.32.0",
+          "version": "11.34.0",
           "docType": "documentation",
-          "mapId": "A4LI4vM0BILraYeOD89WGg",
+          "mapId": "7d~UBKTT6yixcPs3DZYYWA",
           "contentId": "CKss94KreyPXT6wPrKvVOg",
-          "mapTitle": "Jamf Pro Documentation 11.32.0",
+          "mapTitle": "Jamf Pro Documentation 11.34.0",
           "otherVersions": [
+            "11.33.0",
+            "11.32.0",
             "11.31.0",
             "11.30.0",
             "11.29.0",
@@ -219,12 +253,14 @@
           "title": "Creating or Editing a Mobile Device PreStage Enrollment",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Configuring_a_Mobile_Device_PreStage_Enrollment",
           "snippet": "PreStage enrollments allow you to configure and...sidebar. On the PreStage enrollments page, do one of the following: Click New to create a new PreStage enrollment. Select an...new devices to the PreStage scope, select the Automatically assign new devices checkbox in the PreStage enrollment's General...",
-          "version": "11.32.0",
+          "version": "11.34.0",
           "docType": "documentation",
-          "mapId": "A4LI4vM0BILraYeOD89WGg",
+          "mapId": "7d~UBKTT6yixcPs3DZYYWA",
           "contentId": "I8Fvf7mokhFCMYU4PkNXeA",
-          "mapTitle": "Jamf Pro Documentation 11.32.0",
+          "mapTitle": "Jamf Pro Documentation 11.34.0",
           "otherVersions": [
+            "11.33.0",
+            "11.32.0",
             "11.31.0",
             "11.30.0",
             "11.29.0",
@@ -257,12 +293,14 @@
           "title": "Computer PreStage Enrollment Payload Reference",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Computer_PreStage_Enrollment_Payload_Reference",
           "snippet": "When you create a PreStage enrollment, you can...a Computer PreStage Enrollment Configuring Remote...scope of the PreStage enrollment. Add only configuration profiles that are essential to the enrollment experience to a PreStage enrollment. Installing too...enrolled using a PreStage enrollment. Certificates...",
-          "version": "11.32.0",
+          "version": "11.34.0",
           "docType": "documentation",
-          "mapId": "A4LI4vM0BILraYeOD89WGg",
+          "mapId": "7d~UBKTT6yixcPs3DZYYWA",
           "contentId": "6nSatuwfoiIV6xzFcmh4ew",
-          "mapTitle": "Jamf Pro Documentation 11.32.0",
+          "mapTitle": "Jamf Pro Documentation 11.34.0",
           "otherVersions": [
+            "11.33.0",
+            "11.32.0",
             "11.31.0",
             "11.30.0",
             "11.29.0",
@@ -280,12 +318,14 @@
           "title": "Automated Device Enrollment for Mobile Devices",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Automated_Device_Enrollment_for_Mobile_Devices",
           "snippet": "...integrate with Automated Device Enrollment, which establishes communication between Jamf Pro and Apple Business or Apple School Manager. For more information, see Automated Device Enrollment Integration. When the integration is complete, you can then use a Jamf Pro PreStage enrollment to configure...",
-          "version": "11.32.0",
+          "version": "11.34.0",
           "docType": "documentation",
-          "mapId": "A4LI4vM0BILraYeOD89WGg",
+          "mapId": "7d~UBKTT6yixcPs3DZYYWA",
           "contentId": "h~jOOwp~1qpI1YxEABhnHQ",
-          "mapTitle": "Jamf Pro Documentation 11.32.0",
+          "mapTitle": "Jamf Pro Documentation 11.34.0",
           "otherVersions": [
+            "11.33.0",
+            "11.32.0",
             "11.31.0",
             "11.30.0",
             "11.29.0",
@@ -311,29 +351,6 @@
             "Enrollment",
             "Enrollment for Mobile Devices",
             "Automated Device Enrollment for Mobile Devices"
-          ]
-        },
-        {
-          "title": "Mobile Device PreStage Enrollment Payload Reference",
-          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Mobile_Device_PreStage_Enrollment_Payload_Reference",
-          "snippet": "...settings for the PreStage enrollment, specify...a Mobile Device PreStage Enrollment Configuring Remote...device enrolled using a PreStage enrollment. This is most useful when devices in scope of the PreStage are associated with a static...device enrolled using a PreStage enrollment. Certificates You can...",
-          "version": "11.32.0",
-          "docType": "documentation",
-          "mapId": "A4LI4vM0BILraYeOD89WGg",
-          "contentId": "r6OBx4MkK4JNOhdh~oxbNg",
-          "mapTitle": "Jamf Pro Documentation 11.32.0",
-          "otherVersions": [
-            "11.31.0",
-            "11.30.0",
-            "11.29.0",
-            "11.28.0"
-          ],
-          "product": "Jamf Pro",
-          "breadcrumb": [
-            "Enrollment",
-            "Enrollment for Mobile Devices",
-            "Automated Device Enrollment for Mobile Devices",
-            "Mobile Device PreStage Enrollment Payload Reference"
           ]
         }
       ],
@@ -385,12 +402,14 @@
           "title": "Generating and Escrowing a New Personal Recovery Key Using Terminal",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Generating_and_Escrowing_a_New_Personal_Recovery_Key_Using_Terminal",
           "snippet": "...circumstances: FileVault is enabled and a valid key is not escrowed. You are switching from an institutional recovery key to a PRK. FileVault was enabled on...and escrow a new key without user interaction, see Issuing a New FileVault Recovery Key...a-tool-for-escrowing-missing-filevault-recovery-keys-jnuc...",
-          "version": "11.32.0",
+          "version": "11.34.0",
           "docType": "documentation",
-          "mapId": "A4LI4vM0BILraYeOD89WGg",
+          "mapId": "7d~UBKTT6yixcPs3DZYYWA",
           "contentId": "8eh_r9Yb54M0xlEKSlQEJA",
-          "mapTitle": "Jamf Pro Documentation 11.32.0",
+          "mapTitle": "Jamf Pro Documentation 11.34.0",
           "otherVersions": [
+            "11.33.0",
+            "11.32.0",
             "11.31.0",
             "11.30.0",
             "11.29.0",
@@ -420,12 +439,14 @@
           "title": "Preparation for FileVault Enablement",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Preparing_for_FileVault_Deployment",
           "snippet": "...key to be automatically escrowed by Jamf Pro during the enablement process. Note: While FileVault can be enabled on...PRK is immediately escrowed by the Jamf binary when FileVault is enabled on the computer. For computers with macOS 26 or later, if a FileVault recovery key escrow profile is installed...",
-          "version": "11.32.0",
+          "version": "11.34.0",
           "docType": "documentation",
-          "mapId": "A4LI4vM0BILraYeOD89WGg",
+          "mapId": "7d~UBKTT6yixcPs3DZYYWA",
           "contentId": "feSmoUH~oJLnnfa2rhwxxA",
-          "mapTitle": "Jamf Pro Documentation 11.32.0",
+          "mapTitle": "Jamf Pro Documentation 11.34.0",
           "otherVersions": [
+            "11.33.0",
+            "11.32.0",
             "11.31.0",
             "11.30.0",
             "11.29.0",
@@ -458,12 +479,14 @@
           "title": "FileVault Encryption",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/FileVault",
           "snippet": "...encryption, FileVault can escrow a personal recovery...their PRKs escrowed in Jamf Pro. You can turn on FileVault using the following...user to turn on FileVault either at login or logout. If configured to use a PRK, the computer escrows the key with Jamf Pro...user to turn on FileVault either at login or...",
-          "version": "11.32.0",
+          "version": "11.34.0",
           "docType": "documentation",
-          "mapId": "A4LI4vM0BILraYeOD89WGg",
+          "mapId": "7d~UBKTT6yixcPs3DZYYWA",
           "contentId": "iFwHWxE2~hu6gknsDyiUWw",
-          "mapTitle": "Jamf Pro Documentation 11.32.0",
+          "mapTitle": "Jamf Pro Documentation 11.34.0",
           "otherVersions": [
+            "11.33.0",
+            "11.32.0",
             "11.31.0",
             "11.30.0",
             "11.29.0",
@@ -495,12 +518,14 @@
           "title": "Turning on FileVault Disk Encryption Using a Configuration Profile",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Activating_FileVault_Disk_Encryption_using_a_Configuration_Profile",
           "snippet": "...to prompt FileVault enablement setting,...Pro. Click Escrow Personal Recovery Key to.... Click Save . The FileVault settings are deployed immediately to computers in the scope. Volumes are encrypted after users authenticate to macOS upon logging out. Related content Turning On FileVault with Jamf Connect",
-          "version": "11.32.0",
+          "version": "11.34.0",
           "docType": "documentation",
-          "mapId": "A4LI4vM0BILraYeOD89WGg",
+          "mapId": "7d~UBKTT6yixcPs3DZYYWA",
           "contentId": "BsIIJtfsIN8yWGQzpIlK7A",
-          "mapTitle": "Jamf Pro Documentation 11.32.0",
+          "mapTitle": "Jamf Pro Documentation 11.34.0",
           "otherVersions": [
+            "11.33.0",
+            "11.32.0",
             "11.31.0",
             "11.30.0",
             "11.29.0",
@@ -534,12 +559,14 @@
           "title": "FileVault Management",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Managing_FileVault_on_Encrypted_Computers",
           "snippet": "After FileVault has been activated on target computers and encryption has completed, you can use Jamf Pro to view the recovery key and issue a new one. You can also query the Jamf Pro database to see information about each time FileVault data in Jamf Pro has been viewed or interacted with.",
-          "version": "11.32.0",
+          "version": "11.34.0",
           "docType": "documentation",
-          "mapId": "A4LI4vM0BILraYeOD89WGg",
+          "mapId": "7d~UBKTT6yixcPs3DZYYWA",
           "contentId": "gAh1wMvGFEN9VY_MxqjX_A",
-          "mapTitle": "Jamf Pro Documentation 11.32.0",
+          "mapTitle": "Jamf Pro Documentation 11.34.0",
           "otherVersions": [
+            "11.33.0",
+            "11.32.0",
             "11.31.0",
             "11.30.0",
             "11.29.0",
@@ -572,12 +599,14 @@
           "title": "Turning on FileVault",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Activating_FileVault_Disk_Encryption_on_managed_computers",
           "snippet": "You can use Jamf Pro to turn on FileVault on managed computers using one of the following methods: Configuration profile Disk encryption configuration and policy Note: Choose only one method to turn on FileVault. Using more than one method per target computer can result in unexpected behaviors.",
-          "version": "11.32.0",
+          "version": "11.34.0",
           "docType": "documentation",
-          "mapId": "A4LI4vM0BILraYeOD89WGg",
+          "mapId": "7d~UBKTT6yixcPs3DZYYWA",
           "contentId": "zzI_bwBnnh7~uWEHhEUAhw",
-          "mapTitle": "Jamf Pro Documentation 11.32.0",
+          "mapTitle": "Jamf Pro Documentation 11.34.0",
           "otherVersions": [
+            "11.33.0",
+            "11.32.0",
             "11.31.0",
             "11.30.0",
             "11.29.0",
@@ -610,12 +639,14 @@
           "title": "FileVault Information Access Auditing",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/jss_audit",
           "snippet": "...of the object that was accessed. audit_where —Where it was accessed in the Jamf Pro server. This allows you to monitor access to FileVault information in Jamf Pro by querying the Jamf Pro database. If you need assistance with querying your Jamf Pro database, or if your environment is hosted in...",
-          "version": "11.32.0",
+          "version": "11.34.0",
           "docType": "documentation",
-          "mapId": "A4LI4vM0BILraYeOD89WGg",
+          "mapId": "7d~UBKTT6yixcPs3DZYYWA",
           "contentId": "vML7B5v8L0x44T44MgTh3g",
-          "mapTitle": "Jamf Pro Documentation 11.32.0",
+          "mapTitle": "Jamf Pro Documentation 11.34.0",
           "otherVersions": [
+            "11.33.0",
+            "11.32.0",
             "11.31.0",
             "11.30.0",
             "11.29.0",
@@ -649,12 +680,14 @@
           "title": "Enabling FileVault Disk Encryption Using a Policy",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Activating_FileVault_Disk_Encryption_via_Policy",
           "snippet": "Enabling FileVault disk encryption using a policy involves the following steps: Creating a disk encryption configuration Deploying the disk encryption configuration to target computers using a policy",
-          "version": "11.32.0",
+          "version": "11.34.0",
           "docType": "documentation",
-          "mapId": "A4LI4vM0BILraYeOD89WGg",
+          "mapId": "7d~UBKTT6yixcPs3DZYYWA",
           "contentId": "96vNQzmQRjk6FlOMwlCw9g",
-          "mapTitle": "Jamf Pro Documentation 11.32.0",
+          "mapTitle": "Jamf Pro Documentation 11.34.0",
           "otherVersions": [
+            "11.33.0",
+            "11.32.0",
             "11.31.0",
             "11.30.0",
             "11.29.0",
@@ -688,12 +721,14 @@
           "title": "Disk Encryption Category",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Disk_Encryption_Category",
           "snippet": "...Validation (\"FileVault 2 Individual Key Validation\" criteria) Displays whether the personal (also known as \"individual\") recovery key on a computer matches the personal recovery key escrowed for that computer in...If the PRK was escrowed using a Jamf Pro...a specified FileVault disk encryption...",
-          "version": "11.32.0",
+          "version": "11.34.0",
           "docType": "documentation",
-          "mapId": "A4LI4vM0BILraYeOD89WGg",
+          "mapId": "7d~UBKTT6yixcPs3DZYYWA",
           "contentId": "d5xGGzG4y_r~UQ5DR6Ri3Q",
-          "mapTitle": "Jamf Pro Documentation 11.32.0",
+          "mapTitle": "Jamf Pro Documentation 11.34.0",
           "otherVersions": [
+            "11.33.0",
+            "11.32.0",
             "11.31.0",
             "11.30.0",
             "11.29.0",
@@ -744,7 +779,7 @@
         "original": {
           "topic": "printers"
         },
-        "message": "No results with all filters applied. Removed filter(s): topic. Try broader search terms or fewer filters."
+        "message": "No results with all filters applied. Removed filter(s): topic. These results are not filtered by topic \"printers\"."
       },
       "otherSources": [
         {
@@ -831,6 +866,425 @@
       "hasMore": false,
       "results": [],
       "suggestions": []
+    }
+  },
+  {
+    "key": "search-phrase",
+    "label": "Search — phrase not found",
+    "why": "A phrase quoted in 「」 that no page has as written, so the server searched it again without the quotes and said so in queryNote, which the view shows as a warning: these results are not for the phrase. 「enrollment xyzzy policy」 has 48 results that way (live 2026-12-15). Until that day the view did not show the note, and the harness had no such search.",
+    "tool": "jamf_docs_search",
+    "arguments": {
+      "query": "「enrollment xyzzy policy」",
+      "responseFormat": "json"
+    },
+    "structuredContent": {
+      "query": "「enrollment xyzzy policy」",
+      "totalResults": 48,
+      "page": 1,
+      "totalPages": 5,
+      "limit": 10,
+      "maxTokens": 5000,
+      "hasMore": true,
+      "results": [
+        {
+          "title": "Policies",
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Policies",
+          "snippet": "Policies allow you to remotely automate common management tasks on managed computers. Using a policy, you can run scripts, manage accounts, and distribute software. When you create a policy, you specify the tasks you want...a preconfigured policy called \"Update...in the policy instructs all computers...",
+          "version": "11.34.0",
+          "docType": "documentation",
+          "mapId": "7d~UBKTT6yixcPs3DZYYWA",
+          "contentId": "0Kv7TU1RQ7Sd8J2yMYv8Ew",
+          "mapTitle": "Jamf Pro Documentation 11.34.0",
+          "otherVersions": [
+            "11.33.0",
+            "11.32.0",
+            "11.31.0",
+            "11.30.0",
+            "11.29.0",
+            "11.28.0",
+            "11.27.0",
+            "11.26.0",
+            "11.25.0",
+            "11.24.0",
+            "11.23.0",
+            "11.22.0",
+            "11.21.0",
+            "11.20.0",
+            "11.19.0",
+            "11.18.0",
+            "11.17.0",
+            "11.16.0",
+            "11.15.0",
+            "11.14.0",
+            "11.13.0"
+          ],
+          "product": "Jamf Pro",
+          "breadcrumb": [
+            "Managing Computers",
+            "Policies"
+          ]
+        },
+        {
+          "title": "Policy Management",
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Policy_Management",
+          "snippet": "...create a policy, you use a payload-based interface to configure settings for the policy and add tasks to it. For more information on the settings you can configure, see Policy Payload Reference....can also flush policy logs. Related content Log Flushing User Interaction with Policies Items Available to...",
+          "version": "11.34.0",
+          "docType": "documentation",
+          "mapId": "7d~UBKTT6yixcPs3DZYYWA",
+          "contentId": "KGltaN4o3nLWOd_zhvw~fA",
+          "mapTitle": "Jamf Pro Documentation 11.34.0",
+          "otherVersions": [
+            "11.33.0",
+            "11.32.0",
+            "11.31.0",
+            "11.30.0",
+            "11.29.0",
+            "11.28.0",
+            "11.27.0",
+            "11.26.0",
+            "11.25.0",
+            "11.24.0",
+            "11.23.0",
+            "11.22.0",
+            "11.21.0",
+            "11.20.0",
+            "11.19.0",
+            "11.18.0",
+            "11.17.0",
+            "11.16.0",
+            "11.15.0",
+            "11.14.0",
+            "11.13.0"
+          ],
+          "product": "Jamf Pro",
+          "breadcrumb": [
+            "Managing Computers",
+            "Policies",
+            "Policy Management"
+          ]
+        },
+        {
+          "title": "Triggers for Policies",
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Triggers_for_Policies",
+          "snippet": "...after a computer completes the enrollment process Recurring Check-In—At the recurring check-in frequency configured in Jamf Pro Note: On computers with macOS 10.15 or later, Jamf Pro must be safelisted in the Privacy Preferences Policy Control payload to run policies that access data on a network...",
+          "version": "11.34.0",
+          "docType": "documentation",
+          "mapId": "7d~UBKTT6yixcPs3DZYYWA",
+          "contentId": "41ey~FnUzQAXPu5nNVmMgw",
+          "mapTitle": "Jamf Pro Documentation 11.34.0",
+          "otherVersions": [
+            "11.33.0",
+            "11.32.0",
+            "11.31.0",
+            "11.30.0",
+            "11.29.0",
+            "11.28.0",
+            "11.27.0",
+            "11.26.0",
+            "11.25.0",
+            "11.24.0",
+            "11.23.0",
+            "11.22.0",
+            "11.21.0",
+            "11.20.0",
+            "11.19.0",
+            "11.18.0",
+            "11.17.0",
+            "11.16.0",
+            "11.15.0",
+            "11.14.0",
+            "11.13.0"
+          ],
+          "product": "Jamf Pro",
+          "breadcrumb": [
+            "Managing Computers",
+            "Policies",
+            "Execution Frequency for Policies",
+            "Triggers for Policies"
+          ]
+        },
+        {
+          "title": "Patch Policies",
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Patch_Policies",
+          "snippet": "Patch policies allow you to perform updates of...configure the patch policy to be installed...of multiple patch policies for the same software title, only one policy is run for a specific title based on the following priority: The policy with the latest...of the following, only the policy with \"id=3\" will...",
+          "version": "11.34.0",
+          "docType": "documentation",
+          "mapId": "7d~UBKTT6yixcPs3DZYYWA",
+          "contentId": "jg4pUT4YqESCyI9hrMrEQg",
+          "mapTitle": "Jamf Pro Documentation 11.34.0",
+          "otherVersions": [
+            "11.33.0",
+            "11.32.0",
+            "11.31.0",
+            "11.30.0",
+            "11.29.0",
+            "11.28.0",
+            "11.27.0",
+            "11.26.0",
+            "11.25.0",
+            "11.24.0",
+            "11.23.0",
+            "11.22.0",
+            "11.21.0",
+            "11.20.0",
+            "11.19.0",
+            "11.18.0",
+            "11.17.0",
+            "11.16.0",
+            "11.15.0",
+            "11.14.0",
+            "11.13.0"
+          ],
+          "product": "Jamf Pro",
+          "breadcrumb": [
+            "Managing Computers",
+            "Software Title Updates",
+            "Patch Management",
+            "Patch Policy Workflow",
+            "Patch Policies"
+          ]
+        },
+        {
+          "title": "Enrollment",
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Enrollment_into_Jamf_MDM",
+          "snippet": "Enrollment adds devices to Jamf Pro and establishes remote...methods: Automated Device Enrollment Apple's Automated Device...Apple's Device Enrollment allows users to manually enroll...mobile device to initiate enrollment. User Enrollment Apple's account-driven User Enrollment is designed for enrolling...",
+          "version": "11.34.0",
+          "docType": "documentation",
+          "mapId": "7d~UBKTT6yixcPs3DZYYWA",
+          "contentId": "NRla0l2U6rgjn~GJtThWeA",
+          "mapTitle": "Jamf Pro Documentation 11.34.0",
+          "otherVersions": [
+            "11.33.0",
+            "11.32.0",
+            "11.31.0",
+            "11.30.0",
+            "11.29.0",
+            "11.28.0",
+            "11.27.0",
+            "11.26.0",
+            "11.25.0",
+            "11.24.0",
+            "11.23.0",
+            "11.22.0",
+            "11.21.0",
+            "11.20.0",
+            "11.19.0",
+            "11.18.0",
+            "11.17.0",
+            "11.16.0",
+            "11.15.0",
+            "11.14.0",
+            "11.13.0"
+          ],
+          "product": "Jamf Pro",
+          "breadcrumb": [
+            "Enrollment"
+          ]
+        },
+        {
+          "title": "Creating a Policy",
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Creating_a_Policy",
+          "snippet": ".... Click Policies in the sidebar. Click New. Use the General payload to configure basic settings for the policy, including the trigger and execution frequency. Use the rest of the payloads to configure the tasks you want to perform. Click the Scope tab and configure the scope of the policy. (Optional...",
+          "version": "11.34.0",
+          "docType": "documentation",
+          "mapId": "7d~UBKTT6yixcPs3DZYYWA",
+          "contentId": "0jGDAFr6X6bAuXRC2sjnlQ",
+          "mapTitle": "Jamf Pro Documentation 11.34.0",
+          "otherVersions": [
+            "11.33.0",
+            "11.32.0",
+            "11.31.0",
+            "11.30.0",
+            "11.29.0",
+            "11.28.0",
+            "11.27.0",
+            "11.26.0",
+            "11.25.0",
+            "11.24.0",
+            "11.23.0",
+            "11.22.0",
+            "11.21.0",
+            "11.20.0",
+            "11.19.0",
+            "11.18.0",
+            "11.17.0",
+            "11.16.0",
+            "11.15.0",
+            "11.14.0",
+            "11.13.0"
+          ],
+          "product": "Jamf Pro",
+          "breadcrumb": [
+            "Managing Computers",
+            "Policies",
+            "Policy Management",
+            "Creating a Policy"
+          ]
+        },
+        {
+          "title": "Patch Policy Workflow",
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Patch_Policy_Workflow",
+          "snippet": "...party macOS software updates using the patch policy workflow in Jamf Pro involves the following steps: Configuring a Patch Management software title. Associating a package to a definition in the Patch Management software title. Creating a patch policy to automatically update the software title to...",
+          "version": "11.34.0",
+          "docType": "documentation",
+          "mapId": "7d~UBKTT6yixcPs3DZYYWA",
+          "contentId": "3bq4LrSqZKKcHMQ03aAKuQ",
+          "mapTitle": "Jamf Pro Documentation 11.34.0",
+          "otherVersions": [
+            "11.33.0",
+            "11.32.0",
+            "11.31.0",
+            "11.30.0",
+            "11.29.0",
+            "11.28.0",
+            "11.27.0",
+            "11.26.0",
+            "11.25.0",
+            "11.24.0",
+            "11.23.0",
+            "11.22.0",
+            "11.21.0",
+            "11.20.0",
+            "11.19.0",
+            "11.18.0",
+            "11.17.0",
+            "11.16.0",
+            "11.15.0",
+            "11.14.0",
+            "11.13.0"
+          ],
+          "product": "Jamf Pro",
+          "breadcrumb": [
+            "Managing Computers",
+            "Software Title Updates",
+            "Patch Management",
+            "Patch Policy Workflow"
+          ]
+        },
+        {
+          "title": "Manually Running a Policy",
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Manually_Running_a_Policy",
+          "snippet": "...you want to run a policy manually, such as when...which will run all policies scoped to the target...computer: sudo jamf policy -event login Replace...Change—networkStateChange Enrollment Complete—enrollmentComplete Recurring Check-in—None (execute sudo jamf policy) Note: If the policy has a custom...",
+          "version": "11.34.0",
+          "docType": "documentation",
+          "mapId": "7d~UBKTT6yixcPs3DZYYWA",
+          "contentId": "gE7v5PG8Va1sfB6hFddwgQ",
+          "mapTitle": "Jamf Pro Documentation 11.34.0",
+          "otherVersions": [
+            "11.33.0",
+            "11.32.0",
+            "11.31.0",
+            "11.30.0",
+            "11.29.0",
+            "11.28.0",
+            "11.27.0",
+            "11.26.0",
+            "11.25.0",
+            "11.24.0",
+            "11.23.0",
+            "11.22.0",
+            "11.21.0",
+            "11.20.0",
+            "11.19.0",
+            "11.18.0",
+            "11.17.0",
+            "11.16.0",
+            "11.15.0",
+            "11.14.0",
+            "11.13.0"
+          ],
+          "product": "Jamf Pro",
+          "breadcrumb": [
+            "Managing Computers",
+            "Policies",
+            "Policy Management",
+            "Manually Running a Policy"
+          ]
+        },
+        {
+          "title": "Enrollment Profiles",
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Enrollment_Profiles",
+          "snippet": "Enrollment profiles are .mobileconfig files that enroll mobile devices with Jamf Pro. This enrollment method involves the following: Creating an enrollment profile in Jamf Pro Connecting a device...download both the enrollment profile and its Trust...how to create enrollment profiles with Apple...",
+          "version": "11.34.0",
+          "docType": "documentation",
+          "mapId": "7d~UBKTT6yixcPs3DZYYWA",
+          "contentId": "v_Y~hIZoni4~~j4SFp~V9A",
+          "mapTitle": "Jamf Pro Documentation 11.34.0",
+          "otherVersions": [
+            "11.33.0",
+            "11.32.0",
+            "11.31.0",
+            "11.30.0",
+            "11.29.0",
+            "11.28.0",
+            "11.27.0",
+            "11.26.0",
+            "11.25.0",
+            "11.24.0",
+            "11.23.0",
+            "11.22.0",
+            "11.21.0",
+            "11.20.0",
+            "11.19.0",
+            "11.18.0",
+            "11.17.0",
+            "11.16.0",
+            "11.15.0",
+            "11.14.0",
+            "11.13.0"
+          ],
+          "product": "Jamf Pro",
+          "breadcrumb": [
+            "Enrollment",
+            "Enrollment for Mobile Devices",
+            "Device Enrollment for Mobile Devices",
+            "Device Enrollment with Jamf Pro Using Apple Configurator",
+            "Enrollment Profiles"
+          ]
+        },
+        {
+          "title": "Execution Order of Policies",
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Execution_Order_of_Policies",
+          "snippet": "If multiple policies are triggered at the same time, the policies will run based on their name in alphanumeric order. Policies with names beginning with a...version. The uninstall policy can be renamed to ensure that it runs prior to the install policy. For example, if policies “Alpha” and “...",
+          "version": "11.34.0",
+          "docType": "documentation",
+          "mapId": "7d~UBKTT6yixcPs3DZYYWA",
+          "contentId": "TchyQQYt5o9F7Ob1g~DKRg",
+          "mapTitle": "Jamf Pro Documentation 11.34.0",
+          "otherVersions": [
+            "11.33.0",
+            "11.32.0",
+            "11.31.0",
+            "11.30.0",
+            "11.29.0",
+            "11.28.0",
+            "11.27.0",
+            "11.26.0",
+            "11.25.0",
+            "11.24.0",
+            "11.23.0",
+            "11.22.0",
+            "11.21.0",
+            "11.20.0",
+            "11.19.0",
+            "11.18.0",
+            "11.17.0",
+            "11.16.0",
+            "11.15.0",
+            "11.14.0",
+            "11.13.0"
+          ],
+          "product": "Jamf Pro",
+          "breadcrumb": [
+            "Managing Computers",
+            "Policies",
+            "Execution Frequency for Policies",
+            "Execution Order of Policies"
+          ]
+        }
+      ],
+      "queryNote": "No page has 「enrollment xyzzy policy」 as written, so these results are for the query searched without those quotes.",
+      "relevanceNote": "Results are ordered by relevance, as ranked by the Fluid Topics search API. The API returns no numeric relevance score, so none is included."
     }
   },
   {
@@ -954,17 +1408,17 @@
           ]
         },
         {
-          "title": "Lesson 16: Device Groups",
-          "url": "https://learn.jamf.com/r/en-US/jamf-100-course-current/Lesson_16",
+          "title": "Lesson 14: Device Groups",
+          "url": "https://learn.jamf.com/r/en-US/jamf-100-course-current/Lesson_14",
           "snippet": "...the latest version of iOS installed Mac computers that do not have FileVault enabled iOS devices that have not updated inventory in more than two...the group. Create a smart computer group that finds all computers without FileVault enabled. Navigate to Computers > Smart Computer Groups. Click New to...",
           "docType": "training",
           "mapId": "rwZ~TKTGRZdL7OMZbgJ7sg",
-          "contentId": "CW~lc9wuDg5rXnULbJmNAg",
+          "contentId": "jgfbJHajW08lmAfcjRKQrA",
           "mapTitle": "Jamf 100 Course",
           "product": "Jamf Pro",
           "breadcrumb": [
             "Section 3: Jamf Pro Management",
-            "Lesson 16: Device Groups"
+            "Lesson 14: Device Groups"
           ]
         },
         {
@@ -1032,12 +1486,14 @@
           "title": "FIDO2 Authentication",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/FIDO2_Authentication",
           "snippet": "...the FIDO2 authentication method for single...It enables passwordless authentication, including passkeys, local biometric access, and hardware keys. FIDO2 must be configured through your IdP and enabled in Jamf Pro. When FIDO2 authentication is enabled,...are required when FIDO2 authentication is active.",
-          "version": "11.32.0",
+          "version": "11.34.0",
           "docType": "documentation",
-          "mapId": "A4LI4vM0BILraYeOD89WGg",
+          "mapId": "7d~UBKTT6yixcPs3DZYYWA",
           "contentId": "_yc94GpIG45H~CTwJlRJ3w",
-          "mapTitle": "Jamf Pro Documentation 11.32.0",
+          "mapTitle": "Jamf Pro Documentation 11.34.0",
           "otherVersions": [
+            "11.33.0",
+            "11.32.0",
             "11.31.0",
             "11.30.0",
             "11.29.0",
@@ -1070,12 +1526,14 @@
           "title": "Enabling FIDO2 Authentication in Jamf Pro",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Enabling_FIDO2_Authentication_in_Jamf_Pro",
           "snippet": "...for Self Service for macOS must be enabled in Jamf Pro. FIDO2 authentication must be configured through your IdP. In Jamf Pro, click Settings in the sidebar. In the Self Service section, click macOS . Click Edit . Under Login, select Single Sign-On. Select Enable FIDO2 authentication. Click Save .",
-          "version": "11.32.0",
+          "version": "11.34.0",
           "docType": "documentation",
-          "mapId": "A4LI4vM0BILraYeOD89WGg",
+          "mapId": "7d~UBKTT6yixcPs3DZYYWA",
           "contentId": "ZTd1oQvvYoJowFWdgifT8A",
-          "mapTitle": "Jamf Pro Documentation 11.32.0",
+          "mapTitle": "Jamf Pro Documentation 11.34.0",
           "otherVersions": [
+            "11.33.0",
+            "11.32.0",
             "11.31.0",
             "11.30.0",
             "11.29.0",
@@ -1123,12 +1581,14 @@
           "title": "Multi-factor Authentication",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Multi-factor_Authentication",
           "snippet": "When Entra ID with multi-factor authentication (MFA) enabled is added as the cloud identity provider, some authentication workflows in Jamf Pro (e.g....SSO in Jamf Pro, see Single Sign...how multi-factor authentication (MFA) status in Entra ID affects Jamf Pro authentication workflows for Entra ID cloud...",
-          "version": "11.32.0",
+          "version": "11.34.0",
           "docType": "documentation",
-          "mapId": "A4LI4vM0BILraYeOD89WGg",
+          "mapId": "7d~UBKTT6yixcPs3DZYYWA",
           "contentId": "vfKRkuy2~ilSw83h0TSeWA",
-          "mapTitle": "Jamf Pro Documentation 11.32.0",
+          "mapTitle": "Jamf Pro Documentation 11.34.0",
           "otherVersions": [
+            "11.33.0",
+            "11.32.0",
             "11.31.0",
             "11.30.0",
             "11.29.0",
@@ -1161,12 +1621,14 @@
           "title": "Enabling OIDC Authentication in Jamf Pro",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Enabling_OIDC_Authentication_in_Jamf_Pro",
           "snippet": "...not currently support authentication with Jamf ID. If administrators will log in to Jamf Pro using a cloud-...select Use SAML authentication for end users (using IdP settings from Jamf Pro). To configure SAML authentication, follow the instructions...process. After OIDC authentication is enabled, you will...",
-          "version": "11.32.0",
+          "version": "11.34.0",
           "docType": "documentation",
-          "mapId": "A4LI4vM0BILraYeOD89WGg",
+          "mapId": "7d~UBKTT6yixcPs3DZYYWA",
           "contentId": "05~5DUKnEeyNY_7RImg~gw",
-          "mapTitle": "Jamf Pro Documentation 11.32.0",
+          "mapTitle": "Jamf Pro Documentation 11.34.0",
           "otherVersions": [
+            "11.33.0",
+            "11.32.0",
             "11.31.0",
             "11.30.0",
             "11.29.0",
@@ -1199,12 +1661,14 @@
           "title": "API Roles and Clients",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/API_Roles_and_Clients",
           "snippet": "The API Roles and Clients functionality in Jamf Pro provides a dedicated interface for controlling access to the Jamf Pro API and the Classic API. You can create custom privilege sets as API roles and then assign them as needed, ensuring API clients have only the necessary capabilities for their...",
-          "version": "11.32.0",
+          "version": "11.34.0",
           "docType": "documentation",
-          "mapId": "A4LI4vM0BILraYeOD89WGg",
+          "mapId": "7d~UBKTT6yixcPs3DZYYWA",
           "contentId": "8~Su3s5iIX75mNlMixbcBg",
-          "mapTitle": "Jamf Pro Documentation 11.32.0",
+          "mapTitle": "Jamf Pro Documentation 11.34.0",
           "otherVersions": [
+            "11.33.0",
+            "11.32.0",
             "11.31.0",
             "11.30.0",
             "11.29.0",
@@ -1235,12 +1699,14 @@
           "title": "Disabling an API Client",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Disabling_an_API_Client",
           "snippet": "...an API client that you no longer want to use to generate access tokens for Jamf Pro. Note: Deleting or disabling a client does not disable access for previously generated access tokens that are still valid. In Jamf Pro, navigate to the API client you want to disable. Click Disable API Client....",
-          "version": "11.32.0",
+          "version": "11.34.0",
           "docType": "documentation",
-          "mapId": "A4LI4vM0BILraYeOD89WGg",
+          "mapId": "7d~UBKTT6yixcPs3DZYYWA",
           "contentId": "~e2jubHFkJ6BZqfbwopB2Q",
-          "mapTitle": "Jamf Pro Documentation 11.32.0",
+          "mapTitle": "Jamf Pro Documentation 11.34.0",
           "otherVersions": [
+            "11.33.0",
+            "11.32.0",
             "11.31.0",
             "11.30.0",
             "11.29.0",
@@ -1272,12 +1738,14 @@
           "title": "Configuring the SMTP Server Settings for Google Authentication",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Configuring_the_SMTP_Server_Settings_for_Google_Authentication",
           "snippet": "...Pro. In Jamf Pro, click Settings in the sidebar. In the System section, click SMTP server . Click Edit . Use the Enable SMTP server switch to enable SMTP server. Choose Google Auth from the Authentication method pop-up...the Google authentication workflow. To.... Click Save . Jamf Pro is now configured to...",
-          "version": "11.32.0",
+          "version": "11.34.0",
           "docType": "documentation",
-          "mapId": "A4LI4vM0BILraYeOD89WGg",
+          "mapId": "7d~UBKTT6yixcPs3DZYYWA",
           "contentId": "5yov0G6IAmAZsLScP~p_5w",
-          "mapTitle": "Jamf Pro Documentation 11.32.0",
+          "mapTitle": "Jamf Pro Documentation 11.34.0",
           "otherVersions": [
+            "11.33.0",
+            "11.32.0",
             "11.31.0",
             "11.30.0",
             "11.29.0",
@@ -1309,12 +1777,14 @@
           "title": "Creating an API Role",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Creating_an_API_Role",
           "snippet": "...to an API client in Jamf Pro, you must first create an API role that defines.... In Jamf Pro, click Settings in the sidebar. In the System section, click API Roles and Clients ....for the API role. In the Jamf Pro API role privileges field...of those apps. Jamf Pro will not allow any API roles to be deleted...",
-          "version": "11.32.0",
+          "version": "11.34.0",
           "docType": "documentation",
-          "mapId": "A4LI4vM0BILraYeOD89WGg",
+          "mapId": "7d~UBKTT6yixcPs3DZYYWA",
           "contentId": "cEv3adB0SK6QIYGzDGweuA",
-          "mapTitle": "Jamf Pro Documentation 11.32.0",
+          "mapTitle": "Jamf Pro Documentation 11.34.0",
           "otherVersions": [
+            "11.33.0",
+            "11.32.0",
             "11.31.0",
             "11.30.0",
             "11.29.0",
@@ -1366,8 +1836,8 @@
       "product": "Jamf Pro",
       "productId": "jamf-pro",
       "version": "current",
-      "mapId": "A4LI4vM0BILraYeOD89WGg",
-      "totalEntries": 794,
+      "mapId": "7d~UBKTT6yixcPs3DZYYWA",
+      "totalEntries": 796,
       "page": 1,
       "totalPages": 3,
       "hasMore": true,
@@ -1642,6 +2112,12 @@
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Enabling_OIDC_Authentication_in_Jamf_Pro",
           "contentId": "05~5DUKnEeyNY_7RImg~gw",
           "depth": 3
+        },
+        {
+          "title": "SSO with OIDC for End Users",
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/SSO_with_OIDC_for_End_Users",
+          "contentId": "6oDrTQIr5mYagRjn1FjFEg",
+          "depth": 2
         },
         {
           "title": "SSO with SAML",
@@ -2574,24 +3050,6 @@
           "depth": 1
         },
         {
-          "title": "Integrating Jamf Parent with Jamf Pro",
-          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Integrating_Jamf_Parent_with_Jamf_Pro",
-          "contentId": "m1~ezW8RQog1mv8~xtRm1g",
-          "depth": 2
-        },
-        {
-          "title": "Parent Experience for Jamf Pro Integrations",
-          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Parent_Experience_for_Jamf_Pro_Integrations",
-          "contentId": "HvpftFSDPtApO_wbME_Zdw",
-          "depth": 2
-        },
-        {
-          "title": "Safelisting Apps from Jamf Parent Restrictions",
-          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Safelisting_Apps_from_Jamf_Parent_Restrictions",
-          "contentId": "TBrSwPiNI1ZG~9K7vkuDRA",
-          "depth": 2
-        },
-        {
           "title": "Jamf Teacher Integration with Jamf Pro",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Jamf_Teacher_Integration_with_Jamf_Pro",
           "contentId": "Job1rsaIlJ7H74ad6ChZfg",
@@ -2773,7 +3231,7 @@
         },
         {
           "title": "Configuring the Branding Settings",
-          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Configuring-the-Branding-Settings",
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-11.34.0/Configuring-the-Branding-Settings",
           "contentId": "0nogkohSmN7SEAGQHhFTbw",
           "depth": 3
         },
@@ -2851,8 +3309,8 @@
         },
         {
           "title": "Configuring the Branding Settings",
-          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Configuring-the-Branding-Settings",
-          "contentId": "0nogkohSmN7SEAGQHhFTbw",
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-11.34.0/Configuring-the-Branding-Settings",
+          "contentId": "KB_miAKqRjBYytfPahnZQA",
           "depth": 3
         },
         {
@@ -3131,13 +3589,13 @@
       "maxTokens": 5000,
       "entries": [
         {
-          "title": "Jamf Routines",
+          "title": "Jamf Routines (Legacy)",
           "url": "https://learn.jamf.com/r/en-US/jamf-routines-documentation/jamf_workflow_automation",
           "contentId": "NMlsAx2ZHiz5S_fdXbdF4g",
           "depth": 0
         },
         {
-          "title": "Signing in to Jamf Routines",
+          "title": "Signing in to Jamf Routines (Legacy)",
           "url": "https://learn.jamf.com/r/en-US/jamf-routines-documentation/Signing_in_to_Jamf_Routines",
           "contentId": "6k7aBfbvcKUyZ8onhs8_KQ",
           "depth": 0
@@ -3226,8 +3684,8 @@
       "product": "Jamf Pro",
       "productId": "jamf-pro",
       "version": "current",
-      "mapId": "A4LI4vM0BILraYeOD89WGg",
-      "totalEntries": 794,
+      "mapId": "7d~UBKTT6yixcPs3DZYYWA",
+      "totalEntries": 796,
       "page": 2,
       "totalPages": 19,
       "hasMore": true,
@@ -3339,14 +3797,15 @@
       "title": "Computer Configuration Profiles",
       "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Computer_Configuration_Profiles",
       "product": "Jamf Pro",
-      "version": "11.32.0",
+      "version": "11.34.0",
       "lastUpdated": "2025-07-31",
       "breadcrumb": [
         "Managing Computers",
         "Settings and Security Management for Computers"
       ],
-      "mapId": "A4LI4vM0BILraYeOD89WGg",
+      "mapId": "7d~UBKTT6yixcPs3DZYYWA",
       "contentId": "fFa7Mu0YJW87Bs~ZXE_j2Q",
+      "contentLocale": "en-US",
       "navigation": {
         "self": {
           "title": "Computer Configuration Profiles",
@@ -3413,11 +3872,11 @@
           },
           {
             "title": "Downloading a Configuration Profile",
-            "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Downloading-a-Configuration-Profile"
+            "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-11.34.0/Downloading-a-Configuration-Profile"
           },
           {
             "title": "Viewing the Status of a Configuration Profile",
-            "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Viewing-the-Status-of-a-Configuration-Profile"
+            "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-11.34.0/Viewing-the-Status-of-a-Configuration-Profile"
           },
           {
             "title": "Troubleshooting a Failed Status of a Configuration Profile",
@@ -3447,15 +3906,16 @@
       "title": "Payload Variables for Configuration Profiles",
       "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Payload_Variables_for_Configuration_Profiles",
       "product": "Jamf Pro",
-      "version": "11.32.0",
+      "version": "11.34.0",
       "lastUpdated": "2025-03-18",
       "breadcrumb": [
         "Managing Computers",
         "Settings and Security Management for Computers",
         "Computer Configuration Profiles"
       ],
-      "mapId": "A4LI4vM0BILraYeOD89WGg",
+      "mapId": "7d~UBKTT6yixcPs3DZYYWA",
       "contentId": "3Mpui0ZOoQ3uGb7cGLsTfQ",
+      "contentLocale": "en-US",
       "navigation": {
         "self": {
           "title": "Payload Variables for Configuration Profiles",
@@ -3484,11 +3944,11 @@
           },
           {
             "title": "Downloading a Configuration Profile",
-            "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Downloading-a-Configuration-Profile"
+            "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-11.34.0/Downloading-a-Configuration-Profile"
           },
           {
             "title": "Viewing the Status of a Configuration Profile",
-            "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Viewing-the-Status-of-a-Configuration-Profile"
+            "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-11.34.0/Viewing-the-Status-of-a-Configuration-Profile"
           },
           {
             "title": "Troubleshooting a Failed Status of a Configuration Profile",
@@ -3522,14 +3982,15 @@
       "title": "Computer Inventory Information",
       "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Computer_Inventory_Information",
       "product": "Jamf Pro",
-      "version": "11.32.0",
+      "version": "11.34.0",
       "lastUpdated": "2023-10-17",
       "breadcrumb": [
         "Managing Computers",
         "Inventory for Computers"
       ],
-      "mapId": "A4LI4vM0BILraYeOD89WGg",
+      "mapId": "7d~UBKTT6yixcPs3DZYYWA",
       "contentId": "7LY8uCD1ZnCrmgDEBpnMcA",
+      "contentLocale": "en-US",
       "navigation": {
         "self": {
           "title": "Computer Inventory Information",
@@ -3602,13 +4063,14 @@
       "title": "智慧型群組",
       "url": "https://learn.jamf.com/r/zh-TW/jamf-pro-documentation-current/Smart_Groups",
       "product": "Jamf Pro",
-      "version": "11.32.0",
+      "version": "11.34.0",
       "lastUpdated": "2026-08-13",
       "breadcrumb": [
         "群組管理"
       ],
-      "mapId": "iWCpIOEGxIfBYl2~6Qfvpg",
+      "mapId": "rJCe~vd__NuXgqwp92fY6Q",
       "contentId": "M~iOG2el1plv1cPmbxTsWg",
+      "contentLocale": "zh-TW",
       "navigation": {
         "self": {
           "title": "智慧型群組",
@@ -3627,11 +4089,11 @@
         "children": [
           {
             "title": "規則運算子",
-            "url": "https://learn.jamf.com/r/zh-TW/jamf-pro-documentation-current/規則運算子"
+            "url": "https://learn.jamf.com/r/zh-TW/jamf-pro-documentation-11.34.0/規則運算子"
           },
           {
             "title": "和/或群組",
-            "url": "https://learn.jamf.com/r/zh-TW/jamf-pro-documentation-current/和/或群組"
+            "url": "https://learn.jamf.com/r/zh-TW/jamf-pro-documentation-11.34.0/和/或群組"
           },
           {
             "title": "目錄服務群組條件",
@@ -3657,8 +4119,8 @@
         "siblingCount": 1,
         "childCount": 7
       },
-      "content": "Jamf Pro 可讓您針對管理式電腦、行動裝置或使用者建立智慧型群組。智慧型群組成員資格會根據您新增至智慧型群組的規則而動態更新。您可以根據一或多個資產規則建立智慧型群組。例如，您可以建立智慧型群組，其中僅包含安裝了最新版本 macOS 的 MacBook 電腦，或僅包含兩週內未更新資產的 iPad 裝置。\n\n智慧型群組規則應合理定義，並且避免發生兩個智慧型群組成員資格彼此依賴而造成使用循環計算。如果兩個智慧型群組皆依賴另一個群組的成員資格，則當任一群組發生變更時，兩個群組都會重新計算其成員資格，這可能會影響伺服器效能。\n\nJamf 建議您將智慧型群組用於範圍設定、部署和可操作項目。若是資訊蒐集、查詢和報告，請使用進階搜尋功能。\n\n重要事項：\n\n建立智慧型群組時，請注意以下事項：\n\n-   如果在智慧型群組或進階搜尋中，將裝置上同一類項目（例如已安裝的 App、憑證或設定描述檔）的兩項規則組合使用，則您所列的規則順序會影響結果。Jamf 建議先列出名稱規則（例如將「App 名稱」列在「App 管理狀態」之前），以取得預期的結果。如果將名稱規則列在後面，則每項規則可能會比對裝置上的不同項目，導致產生比預期寬鬆的比對結果。\n-   智慧型群組過多的 Nesting 是導致伺服器效能下降的常見原因。Jamf 建議僅在絕對必要情況下使用巢狀智慧型群組。\n\n如需可作為智慧型群組之基礎的資產屬性的更多資訊，請參閱下列各部分：\n\n-   [電腦資產和條件參考](https://learn.jamf.com/r/zh-TW/jamf-pro-documentation-current/Computer_Inventory_and_Criteria_Reference)\n    \n-   [行動裝置資產和規則參考](https://learn.jamf.com/r/zh-TW/jamf-pro-documentation-current/Mobile_Device_Inventory_and_Criteria_Reference)\n    \n-   [使用者資產和規則參考](https://learn.jamf.com/r/zh-TW/jamf-pro-documentation-current/User_Inventory_and_Criteria_Reference)\n    \n\n建立智慧型群組後，您可以檢視其成員資格。\n\n**相關資訊**\n\n-   [電腦報告](https://learn.jamf.com/r/zh-TW/jamf-pro-documentation-current/Computer_Reports)\n-   [電腦的大量動作](https://learn.jamf.com/r/zh-TW/jamf-pro-documentation-current/Mass_Actions_for_Computers)\n-   [行動裝置報告](https://learn.jamf.com/r/zh-TW/jamf-pro-documentation-current/Mobile_Device_Reports)\n-   [行動裝置的大量動作](https://learn.jamf.com/r/zh-TW/jamf-pro-documentation-current/Mass_Actions_for_Mobile_Devices)\n\n---\n*Note: Language \"zh-TW\" was requested but this article was resolved from a \"en-US\" URL. Content may be in the original language if a localized version is unavailable.*\n",
-      "tokenCount": 403,
+      "content": "Jamf Pro 可讓您針對管理式電腦、行動裝置或使用者建立智慧型群組。智慧型群組成員資格會根據您新增至智慧型群組的規則而動態更新。您可以根據一或多個資產規則建立智慧型群組。例如，您可以建立智慧型群組，其中僅包含安裝了最新版本 macOS 的 MacBook 電腦，或僅包含兩週內未更新資產的 iPad 裝置。\n\n智慧型群組規則應合理定義，並且避免發生兩個智慧型群組成員資格彼此依賴而造成使用循環計算。如果兩個智慧型群組皆依賴另一個群組的成員資格，則當任一群組發生變更時，兩個群組都會重新計算其成員資格，這可能會影響伺服器效能。\n\nJamf 建議您將智慧型群組用於範圍設定、部署和可操作項目。若是資訊蒐集、查詢和報告，請使用進階搜尋功能。\n\n重要事項：\n\n建立智慧型群組時，請注意以下事項：\n\n-   如果在智慧型群組或進階搜尋中，將裝置上同一類項目（例如已安裝的 App、憑證或設定描述檔）的兩項規則組合使用，則您所列的規則順序會影響結果。Jamf 建議先列出名稱規則（例如將「App 名稱」列在「App 管理狀態」之前），以取得預期的結果。如果將名稱規則列在後面，則每項規則可能會比對裝置上的不同項目，導致產生比預期寬鬆的比對結果。\n-   智慧型群組過多的 Nesting 是導致伺服器效能下降的常見原因。Jamf 建議僅在絕對必要情況下使用巢狀智慧型群組。\n\n如需可作為智慧型群組之基礎的資產屬性的更多資訊，請參閱下列各部分：\n\n-   [電腦資產和條件參考](https://learn.jamf.com/r/zh-TW/jamf-pro-documentation-current/Computer_Inventory_and_Criteria_Reference)\n    \n-   [行動裝置資產和規則參考](https://learn.jamf.com/r/zh-TW/jamf-pro-documentation-current/Mobile_Device_Inventory_and_Criteria_Reference)\n    \n-   [使用者資產和規則參考](https://learn.jamf.com/r/zh-TW/jamf-pro-documentation-current/User_Inventory_and_Criteria_Reference)\n    \n\n建立智慧型群組後，您可以檢視其成員資格。\n\n**相關資訊**\n\n-   [電腦報告](https://learn.jamf.com/r/zh-TW/jamf-pro-documentation-current/Computer_Reports)\n-   [電腦的大量動作](https://learn.jamf.com/r/zh-TW/jamf-pro-documentation-current/Mass_Actions_for_Computers)\n-   [行動裝置報告](https://learn.jamf.com/r/zh-TW/jamf-pro-documentation-current/Mobile_Device_Reports)\n-   [行動裝置的大量動作](https://learn.jamf.com/r/zh-TW/jamf-pro-documentation-current/Mass_Actions_for_Mobile_Devices)\n\n---\n*Note: Showing the zh-TW edition of this article, as `language` asked, under its own address: the url passed is in en-US.*\n",
+      "tokenCount": 392,
       "sections": [],
       "truncated": false
     }
@@ -3716,8 +4178,8 @@
       "url": "https://support.jamf.com/en/collections/12369024-jamf-pro",
       "product": "Jamf Support Knowledge Base",
       "contentLocale": "en-US",
-      "content": "Articles for managing devices using Jamf Pro.\n\n- [Grant Secure Token to Enable FileVault](https://support.jamf.com/en/articles/11584648-grant-secure-token-to-enable-filevault)\n- [Limiting \"Find My\" on iOS/iPadOS with Jamf Pro](https://support.jamf.com/en/articles/11730276-limiting-find-my-on-ios-ipados-with-jamf-pro)\n- [Jamf Pro computer extension attribute to collect OS language](https://support.jamf.com/en/articles/11731521-jamf-pro-computer-extension-attribute-to-collect-os-language)\n- [Jamf Teacher documentation for Jamf Pro](https://support.jamf.com/en/articles/11731608-jamf-teacher-documentation-for-jamf-pro)\n- [Deploying Apple Background Security Updates with DDM and Blueprints](https://support.jamf.com/en/articles/14125447-deploying-apple-background-security-updates-with-ddm-and-blueprints)\n- [Suppressing Rosetta Notifications with Jamf Pro Blueprints](https://support.jamf.com/en/articles/14809650-suppressing-rosetta-notifications-with-jamf-pro-blueprints)\n- [Jamf Pro 11.28.0 and 11.28.1 Releases](https://support.jamf.com/en/articles/15177900-jamf-pro-11-28-0-and-11-28-1-releases)\n- [Managing Session Timeouts for Jamf Pro](https://support.jamf.com/en/articles/15296850-managing-session-timeouts-for-jamf-pro)\n- [MFA Compatibility with Platform SSO and Microsoft Entra ID](https://support.jamf.com/en/articles/15290326-mfa-compatibility-with-platform-sso-and-microsoft-entra-id)\n- [Jamf Pro 11.29.0, 11.29.1, and 11.29.2 Releases](https://support.jamf.com/en/articles/15520000-jamf-pro-11-29-0-11-29-1-and-11-29-2-releases)\n- [Jamf Pro 11.30.x Releases](https://support.jamf.com/en/articles/15934810-jamf-pro-11-30-x-releases)\n\n## Self Service+\n\nSelf Service+ is an end user application for macOS that allows users to access content and updates that have been preconfigured in Jamf Pro.\n\n- [Self Service must be associated with Jamf Server](https://support.jamf.com/en/articles/10631329-self-service-must-be-associated-with-jamf-server)\n- [Self Service Crashes on Launch](https://support.jamf.com/en/articles/11030013-self-service-crashes-on-launch)\n- [Self Service Policy Icons Incorrect](https://support.jamf.com/en/articles/11030014-self-service-policy-icons-incorrect)\n- [Update Icon for Self Service Policy in Jamf Pro](https://support.jamf.com/en/articles/11030069-update-icon-for-self-service-policy-in-jamf-pro)\n- [App request with Self Service](https://support.jamf.com/en/articles/11032396-app-request-with-self-service)\n- [Self Service Header](https://support.jamf.com/en/articles/11032402-self-service-header)\n- [How to Apply \"Feature the app\" Category](https://support.jamf.com/en/articles/11032416-how-to-apply-feature-the-app-category)\n- [Create Custom Notifications for macOS Self Service](https://support.jamf.com/en/articles/11032419-create-custom-notifications-for-macos-self-service)\n- [Editing Self Service Description of Manually Added Mac App Store Apps Including iOS Apps](https://support.jamf.com/en/articles/11032427-editing-self-service-description-of-manually-added-mac-app-store-apps-including-ios-apps)\n- [Self Service - \"Failed to initialize the applications saved data\"](https://support.jamf.com/en/articles/11032447-self-service-failed-to-initialize-the-applications-saved-data)\n- [Jamf Pro Self Service showing \"There was an error enrolling your device: ENROLLMENT\\_STATUS\\_FAIL\"](https://support.jamf.com/en/articles/11032515-jamf-pro-self-service-showing-there-was-an-error-enrolling-your-device-enrollment_status_fail)\n- [Deploy Jamf Pro Self Service Notifications to Specific Users](https://support.jamf.com/en/articles/11032525-deploy-jamf-pro-self-service-notifications-to-specific-users)\n- [Clean Re-install of Self Service for macOS](https://support.jamf.com/en/articles/11032544-clean-re-install-of-self-service-for-macos)\n- [Jamf Pro Branding self service Icon](https://support.jamf.com/en/articles/11032548-jamf-pro-branding-self-service-icon)\n- [Self Service with MFA Auth Crashes Upon Login Due to Fido2 Auth Not Being Enabled in Jamf Pro](https://support.jamf.com/en/articles/11032558-self-service-with-mfa-auth-crashes-upon-login-due-to-fido2-auth-not-being-enabled-in-jamf-pro)\n- [Bundle Identifier for Self Service+](https://support.jamf.com/en/articles/11032599-bundle-identifier-for-self-service)\n- [Adding Jamf Protect to the Security Dashboard in Self Service+](https://support.jamf.com/en/articles/11038489-adding-jamf-protect-to-the-security-dashboard-in-self-service)\n- [Jamf Pro User unable to save Scripts](https://support.jamf.com/en/articles/11030543-jamf-pro-user-unable-to-save-scripts)\n- [Self Service Error - Can't Connect to Server after Jamf Pro Re-enrollment](https://support.jamf.com/en/articles/11032539-self-service-error-can-t-connect-to-server-after-jamf-pro-re-enrollment)\n- [Self Service Unable to Connect to Server on macOS Catalina \\(Jamf Pro 11.11+\\)](https://support.jamf.com/en/articles/11032569-self-service-unable-to-connect-to-server-on-macos-catalina-jamf-pro-11-11)\n- [SMTP Failure in Jamf Pro](https://support.jamf.com/en/articles/11032678-smtp-failure-in-jamf-pro)\n- [Missing MIME Type for In-House Ebooks on Window Servers](https://support.jamf.com/en/articles/11034103-missing-mime-type-for-in-house-ebooks-on-window-servers)\n- [Self Service+ 2.9.x Releases](https://support.jamf.com/en/articles/12401638-self-service-2-9-x-releases)\n- [Communication Errors with Self Service +](https://support.jamf.com/en/articles/16128039-communication-errors-with-self-service)\n- [Self Service+ Installation Troubleshooting on macOS](https://support.jamf.com/en/articles/16892835-self-service-installation-troubleshooting-on-macos)\n- [Uninstalling Self Service +](https://support.jamf.com/en/articles/16988414-uninstalling-self-service)\n- [Troubleshooting Self Service+ Slowness on iOS Devices](https://support.jamf.com/en/articles/17068611-troubleshooting-self-service-slowness-on-ios-devices)\n\n## API & Scripting\n\nAPI, Scripted Extension Attributes, Scripting, Webhooks, etc.\n\n- [Get JAMF computer inventory via API](https://support.jamf.com/en/articles/11729786-get-jamf-computer-inventory-via-api)\n\n## App Packaging & Distribution\n\nApp Installers, JCDS, Local Distribution Points, Other Cloud Distribution Points, Packaging, Patch Management\n\n- [Package Installations from Jamf Failing to Install with \"Authorization Required\"](https://support.jamf.com/en/articles/11024622-package-installations-from-jamf-failing-to-install-with-authorization-required)\n- [Create a Package in Composer with a PostInstall Script](https://support.jamf.com/en/articles/11028789-create-a-package-in-composer-with-a-postinstall-script)\n- [Setting OS Requirement for Packages in Jamf Pro](https://support.jamf.com/en/articles/11028806-setting-os-requirement-for-packages-in-jamf-pro)\n- [The Package Could Not Be Verified when Deployed from Jamf Pro](https://support.jamf.com/en/articles/11028921-the-package-could-not-be-verified-when-deployed-from-jamf-pro)\n- [Downloading and Installing Composer](https://support.jamf.com/en/articles/11028942-downloading-and-installing-composer)\n- [Deploy a .app file with Composer and Jamf Pro](https://support.jamf.com/en/articles/11029020-deploy-a-app-file-with-composer-and-jamf-pro)\n- [Autopkgr Resources](https://support.jamf.com/en/articles/11029044-autopkgr-resources)\n- [Package Installation Failing with \"There was an error.  Message has no content\"](https://support.jamf.com/en/articles/11034122-package-installation-failing-with-there-was-an-error-message-has-no-content)\n- [Upload failed: Undefined error when uploading packages to Jamf Pro](https://support.jamf.com/en/articles/11034126-upload-failed-undefined-error-when-uploading-packages-to-jamf-pro)\n- [Troubleshooting Jamf Pro Package Download Issues with JCDS](https://support.jamf.com/en/articles/11034130-troubleshooting-jamf-pro-package-download-issues-with-jcds)\n- [Troubleshooting Jamf Pro Package Upload Issues with the Jamf Cloud Distribution Service \\(JCDS\\)](https://support.jamf.com/en/articles/11034132-troubleshooting-jamf-pro-package-upload-issues-with-the-jamf-cloud-distribution-service-jcds)\n- [Attain a List of Packages From Your JCDS Using the GET Command With Jamf Pro API](https://support.jamf.com/en/articles/11034133-attain-a-list-of-packages-from-your-jcds-using-the-get-command-with-jamf-pro-api)\n- [Missing MD5 Error When Uploading Packages to JCDS](https://support.jamf.com/en/articles/11037623-missing-md5-error-when-uploading-packages-to-jcds)\n- [Retrieve a Package from the Jamf Cloud Distribution Point](https://support.jamf.com/en/articles/11037716-retrieve-a-package-from-the-jamf-cloud-distribution-point)\n- [No option to upload package in Jamf Pro](https://support.jamf.com/en/articles/11037815-no-option-to-upload-package-in-jamf-pro)\n- [\"Upload failed: undefined\" error when attempting to upload packages to Jamf Cloud Distribution Point](https://support.jamf.com/en/articles/11037826-upload-failed-undefined-error-when-attempting-to-upload-packages-to-jamf-cloud-distribution-point)\n- [File Replication with Jamf Sync for Jamf Pro Packages](https://support.jamf.com/en/articles/11037832-file-replication-with-jamf-sync-for-jamf-pro-packages)\n- [Package Uploads in Jamf Pro 11.4 and Later](https://support.jamf.com/en/articles/11037840-package-uploads-in-jamf-pro-11-4-and-later)\n- [How to Package, Upload, and Deploy Parallels  \"Single App Mode\" Desktop Feature with Jamf Pro](https://support.jamf.com/en/articles/11038470-how-to-package-upload-and-deploy-parallels-single-app-mode-desktop-feature-with-jamf-pro)\n- [Unable to Add Jamf Connect Package to Jamf Pro PreStage Enrollment](https://support.jamf.com/en/articles/11038502-unable-to-add-jamf-connect-package-to-jamf-pro-prestage-enrollment)\n- [Users prompted to installer older version of application from Jamf App Catalog](https://support.jamf.com/en/articles/11025100-users-prompted-to-installer-older-version-of-application-from-jamf-app-catalog)\n- [App installer stuck at \"in progress\" status with Jamf Pro](https://support.jamf.com/en/articles/11025112-app-installer-stuck-at-in-progress-status-with-jamf-pro)\n- [App Installer Network Information](https://support.jamf.com/en/articles/11034037-app-installer-network-information)\n- [New Computer Group Not Visible in Jamf App Catalog App's Target Group List](https://support.jamf.com/en/articles/11034040-new-computer-group-not-visible-in-jamf-app-catalog-app-s-target-group-list)\n- [Error message \"the app installer deployment status cannot be retrieved\" with Jamf Pro App Installers](https://support.jamf.com/en/articles/11034042-error-message-the-app-installer-deployment-status-cannot-be-retrieved-with-jamf-pro-app-installers)\n- [Errors after updating JetBrains Intellij IDEA Ultimate app using Jamf App Installers in Jamf Pro](https://support.jamf.com/en/articles/11038486-errors-after-updating-jetbrains-intellij-idea-ultimate-app-using-jamf-app-installers-in-jamf-pro)\n- [Disabling Self Service Update Notifications For Patch Management Patch Policies](https://support.jamf.com/en/articles/11024993-disabling-self-service-update-notifications-for-patch-management-patch-policies)\n- [Using The Patch Management Update Deadline](https://support.jamf.com/en/articles/11025049-using-the-patch-management-update-deadline)\n- [Mozilla Firefox Has An Extension Attribute Requiring Attention](https://support.jamf.com/en/articles/11025115-mozilla-firefox-has-an-extension-attribute-requiring-attention)\n- [Patch Management Title Not Available in Jamf Pro](https://support.jamf.com/en/articles/11025119-patch-management-title-not-available-in-jamf-pro)\n- [Microsoft Teams classic vs Microsoft Teams in Jamf Pro](https://support.jamf.com/en/articles/11025137-microsoft-teams-classic-vs-microsoft-teams-in-jamf-pro)\n- [Title Editor Instance loads to 400 Error](https://support.jamf.com/en/articles/11025143-title-editor-instance-loads-to-400-error)\n- [Unable to Export Patch Management Results to a .csv file ](https://support.jamf.com/en/articles/11025145-unable-to-export-patch-management-results-to-a-csv-file)\n- [Jamf Pro Patch Management Policy not Updating](https://support.jamf.com/en/articles/11025155-jamf-pro-patch-management-policy-not-updating)\n- [Using Patch management for packages that have separate installers for M1 and Intel processor](https://support.jamf.com/en/articles/11028799-using-patch-management-for-packages-that-have-separate-installers-for-m1-and-intel-processor)\n- [Composer Debug Logging](https://support.jamf.com/en/articles/10998441-composer-debug-logging)\n- [Downgrade Application Versions on Computers Managed by Jamf Pro](https://support.jamf.com/en/articles/11028786-downgrade-application-versions-on-computers-managed-by-jamf-pro)\n- [Download Older Versions of Composer from Jamf Account](https://support.jamf.com/en/articles/11029083-download-older-versions-of-composer-from-jamf-account)\n- [Find the Expiration Date of a Provisioning Profile](https://support.jamf.com/en/articles/11034112-find-the-expiration-date-of-a-provisioning-profile)\n- [Unable to Upload .ipa File](https://support.jamf.com/en/articles/11034110-unable-to-upload-ipa-file)\n- [App Installer Deployment Failed due to Restriction Blocking 'Mounting Disk Images'](https://support.jamf.com/en/articles/12062295-app-installer-deployment-failed-due-to-restriction-blocking-mounting-disk-images)\n- [Using Jamf Sync to Migrate Packages Between Cloud Distribution Points](https://support.jamf.com/en/articles/12870193-using-jamf-sync-to-migrate-packages-between-cloud-distribution-points)\n- [App Installers show indefinitely as in progress](https://support.jamf.com/en/articles/13862288-app-installers-show-indefinitely-as-in-progress)\n- [Jamf Connect Extension Attribute Requires Attention](https://support.jamf.com/en/articles/13933400-jamf-connect-extension-attribute-requires-attention)\n\n## Push Certificates\n\nAPNs, Push Proxy\n\n- [Push Certificate for Jamf Pro downloads as .cer file during renewal attempt](https://support.jamf.com/en/articles/11016566-push-certificate-for-jamf-pro-downloads-as-cer-file-during-renewal-attempt)\n- [Invalid Certificate Signing Request Error](https://support.jamf.com/en/articles/11016577-invalid-certificate-signing-request-error)\n- [Finding the Apple Account used for Push Certificate creation](https://support.jamf.com/en/articles/11016585-finding-the-apple-account-used-for-push-certificate-creation)\n- [Jamf Pro APNs renewal shows \"403 access denied\"](https://support.jamf.com/en/articles/11016591-jamf-pro-apns-renewal-shows-403-access-denied)\n- [\"You have uploaded an invalid file type\" when renewing Jamf Pro Push Certificate](https://support.jamf.com/en/articles/11016594-you-have-uploaded-an-invalid-file-type-when-renewing-jamf-pro-push-certificate)\n- [Renew your MDM Push Notification Certificate in Jamf Pro](https://support.jamf.com/en/articles/11016634-renew-your-mdm-push-notification-certificate-in-jamf-pro)\n- [Jamf Pro Push Proxy Certificate Expired -- Unable to Renew](https://support.jamf.com/en/articles/11032279-jamf-pro-push-proxy-certificate-expired-unable-to-renew)\n- [\"Incorrect Username or Password\" when creating Push Proxy in Jamf Pro](https://support.jamf.com/en/articles/11032299-incorrect-username-or-password-when-creating-push-proxy-in-jamf-pro)\n- [Push Certificate User Permissions Won't Save in Jamf Pro](https://support.jamf.com/en/articles/11032693-push-certificate-user-permissions-won-t-save-in-jamf-pro)\n\n## Apps & Books\n\neBooks, In-House Apps, VPP Token/Locations, VPP Licensing/Distribution\n\n- [App Version vs App Short Version in Jamf Pro Searches](https://support.jamf.com/en/articles/11032641-app-version-vs-app-short-version-in-jamf-pro-searches)\n- [Target Version on Mac App Deployment Missing in Jamf Pro](https://support.jamf.com/en/articles/11034036-target-version-on-mac-app-deployment-missing-in-jamf-pro)\n- [Jamf Pro App Deployment Status is Unqualified for Devices](https://support.jamf.com/en/articles/11034043-jamf-pro-app-deployment-status-is-unqualified-for-devices)\n- [App Updates within Jamf Pro](https://support.jamf.com/en/articles/11034048-app-updates-within-jamf-pro)\n- [What to do when apps do not appear in Jamf Pro](https://support.jamf.com/en/articles/11034053-what-to-do-when-apps-do-not-appear-in-jamf-pro)\n- [Manage an Unmanaged App with Jamf Pro](https://support.jamf.com/en/articles/11034054-manage-an-unmanaged-app-with-jamf-pro)\n- [Volume Content section vs Mobile Device Apps Section in Jamf Pro](https://support.jamf.com/en/articles/11034058-volume-content-section-vs-mobile-device-apps-section-in-jamf-pro)\n- [Install Applications Failed: \"The app with iTunes Store ID xxxx is already scheduled for management\"](https://support.jamf.com/en/articles/11034060-install-applications-failed-the-app-with-itunes-store-id-xxxx-is-already-scheduled-for-management)\n- [How to Reinstall Native iOS Apps to Devices](https://support.jamf.com/en/articles/11034061-how-to-reinstall-native-ios-apps-to-devices)\n- [Universal Applications License Location](https://support.jamf.com/en/articles/11034063-universal-applications-license-location)\n- [AppStore request \\(submitVPPRequest\\) Timed Out for Jamf Pro](https://support.jamf.com/en/articles/11034065-appstore-request-submitvpprequest-timed-out-for-jamf-pro)\n- [Uninstall iOS Apps When MDM Profile is Removed](https://support.jamf.com/en/articles/11034069-uninstall-ios-apps-when-mdm-profile-is-removed)\n- [Mobile Device App Record Accidentally Deleted from Jamf Pro](https://support.jamf.com/en/articles/11034076-mobile-device-app-record-accidentally-deleted-from-jamf-pro)\n- [How to Find the Bundle ID of an App on macOS or iOS](https://support.jamf.com/en/articles/11034093-how-to-find-the-bundle-id-of-an-app-on-macos-or-ios)\n\n---\n\n*[Content truncated due to token limit]*\n\n**Remaining sections:**\n  - Apple Business or Apple School Manager (~99 tokens)\n  - Apple Education Support (~113 tokens)\n  - Client Certificates (~233 tokens)\n  - Directory Services (~325 tokens)\n  - Enrollment (~1202 tokens)\n  - FileVault (~55 tokens)\n  - Jamf Apps (~841 tokens)\n  - Jamf Pro Migration/Cloud Upgrade (~434 tokens)\n  - Jamf Pro Settings (~778 tokens)\n  - Management Framework (~355 tokens)\n\n*...and 9 more sections*\n\n*Use the `section` parameter to retrieve specific sections.*",
-      "tokenCount": 4566,
+      "content": "Articles for managing devices using Jamf Pro.\n\n- [Grant Secure Token to Enable FileVault](https://support.jamf.com/en/articles/11584648-grant-secure-token-to-enable-filevault)\n- [Limiting \"Find My\" on iOS/iPadOS with Jamf Pro](https://support.jamf.com/en/articles/11730276-limiting-find-my-on-ios-ipados-with-jamf-pro)\n- [Jamf Pro computer extension attribute to collect OS language](https://support.jamf.com/en/articles/11731521-jamf-pro-computer-extension-attribute-to-collect-os-language)\n- [Jamf Teacher documentation for Jamf Pro](https://support.jamf.com/en/articles/11731608-jamf-teacher-documentation-for-jamf-pro)\n- [Deploying Apple Background Security Updates with DDM and Blueprints](https://support.jamf.com/en/articles/14125447-deploying-apple-background-security-updates-with-ddm-and-blueprints)\n- [Suppressing Rosetta Notifications with Jamf Pro Blueprints](https://support.jamf.com/en/articles/14809650-suppressing-rosetta-notifications-with-jamf-pro-blueprints)\n- [Jamf Pro 11.28.0 and 11.28.1 Releases](https://support.jamf.com/en/articles/15177900-jamf-pro-11-28-0-and-11-28-1-releases)\n- [Managing Session Timeouts for Jamf Pro](https://support.jamf.com/en/articles/15296850-managing-session-timeouts-for-jamf-pro)\n- [MFA Compatibility with Platform SSO and Microsoft Entra ID](https://support.jamf.com/en/articles/15290326-mfa-compatibility-with-platform-sso-and-microsoft-entra-id)\n- [Jamf Pro 11.29.0, 11.29.1, and 11.29.2 Releases](https://support.jamf.com/en/articles/15520000-jamf-pro-11-29-0-11-29-1-and-11-29-2-releases)\n- [Jamf Pro 11.30.x Releases](https://support.jamf.com/en/articles/15934810-jamf-pro-11-30-x-releases)\n- [Federated Jamf Pro User Receives \"Access Denied\" When Not Assigned to a Group](https://support.jamf.com/en/articles/18476323-federated-jamf-pro-user-receives-access-denied-when-not-assigned-to-a-group)\n\n## Self Service+\n\nSelf Service+ is an end user application for macOS that allows users to access content and updates that have been preconfigured in Jamf Pro.\n\n- [Self Service must be associated with Jamf Server](https://support.jamf.com/en/articles/10631329-self-service-must-be-associated-with-jamf-server)\n- [Self Service Crashes on Launch](https://support.jamf.com/en/articles/11030013-self-service-crashes-on-launch)\n- [Self Service Policy Icons Incorrect](https://support.jamf.com/en/articles/11030014-self-service-policy-icons-incorrect)\n- [Update Icon for Self Service Policy in Jamf Pro](https://support.jamf.com/en/articles/11030069-update-icon-for-self-service-policy-in-jamf-pro)\n- [App request with Self Service](https://support.jamf.com/en/articles/11032396-app-request-with-self-service)\n- [Self Service Header](https://support.jamf.com/en/articles/11032402-self-service-header)\n- [How to Apply \"Feature the app\" Category](https://support.jamf.com/en/articles/11032416-how-to-apply-feature-the-app-category)\n- [Create Custom Notifications for macOS Self Service](https://support.jamf.com/en/articles/11032419-create-custom-notifications-for-macos-self-service)\n- [Editing Self Service Description of Manually Added Mac App Store Apps Including iOS Apps](https://support.jamf.com/en/articles/11032427-editing-self-service-description-of-manually-added-mac-app-store-apps-including-ios-apps)\n- [Self Service - \"Failed to initialize the applications saved data\"](https://support.jamf.com/en/articles/11032447-self-service-failed-to-initialize-the-applications-saved-data)\n- [Jamf Pro Self Service showing \"There was an error enrolling your device: ENROLLMENT\\_STATUS\\_FAIL\"](https://support.jamf.com/en/articles/11032515-jamf-pro-self-service-showing-there-was-an-error-enrolling-your-device-enrollment_status_fail)\n- [Deploy Jamf Pro Self Service Notifications to Specific Users](https://support.jamf.com/en/articles/11032525-deploy-jamf-pro-self-service-notifications-to-specific-users)\n- [Clean Re-install of Self Service for macOS](https://support.jamf.com/en/articles/11032544-clean-re-install-of-self-service-for-macos)\n- [Jamf Pro Branding self service Icon](https://support.jamf.com/en/articles/11032548-jamf-pro-branding-self-service-icon)\n- [Self Service with MFA Auth Crashes Upon Login Due to Fido2 Auth Not Being Enabled in Jamf Pro](https://support.jamf.com/en/articles/11032558-self-service-with-mfa-auth-crashes-upon-login-due-to-fido2-auth-not-being-enabled-in-jamf-pro)\n- [Bundle Identifier for Self Service+](https://support.jamf.com/en/articles/11032599-bundle-identifier-for-self-service)\n- [Adding Jamf Protect to the Security Dashboard in Self Service+](https://support.jamf.com/en/articles/11038489-adding-jamf-protect-to-the-security-dashboard-in-self-service)\n- [Jamf Pro User unable to save Scripts](https://support.jamf.com/en/articles/11030543-jamf-pro-user-unable-to-save-scripts)\n- [Self Service Error - Can't Connect to Server after Jamf Pro Re-enrollment](https://support.jamf.com/en/articles/11032539-self-service-error-can-t-connect-to-server-after-jamf-pro-re-enrollment)\n- [Self Service Unable to Connect to Server on macOS Catalina \\(Jamf Pro 11.11+\\)](https://support.jamf.com/en/articles/11032569-self-service-unable-to-connect-to-server-on-macos-catalina-jamf-pro-11-11)\n- [SMTP Failure in Jamf Pro](https://support.jamf.com/en/articles/11032678-smtp-failure-in-jamf-pro)\n- [Missing MIME Type for In-House Ebooks on Window Servers](https://support.jamf.com/en/articles/11034103-missing-mime-type-for-in-house-ebooks-on-window-servers)\n- [Self Service+ 2.9.x Releases](https://support.jamf.com/en/articles/12401638-self-service-2-9-x-releases)\n- [Communication Errors with Self Service +](https://support.jamf.com/en/articles/16128039-communication-errors-with-self-service)\n- [Self Service+ Installation Troubleshooting on macOS](https://support.jamf.com/en/articles/16892835-self-service-installation-troubleshooting-on-macos)\n- [Uninstalling Self Service +](https://support.jamf.com/en/articles/16988414-uninstalling-self-service)\n- [Troubleshooting Self Service+ Slowness on iOS Devices](https://support.jamf.com/en/articles/17068611-troubleshooting-self-service-slowness-on-ios-devices)\n\n## API & Scripting\n\nAPI, Scripted Extension Attributes, Scripting, Webhooks, etc.\n\n- [Get JAMF computer inventory via API](https://support.jamf.com/en/articles/11729786-get-jamf-computer-inventory-via-api)\n\n## App Packaging & Distribution\n\nApp Installers, JCDS, Local Distribution Points, Other Cloud Distribution Points, Packaging, Patch Management\n\n- [Package Installations from Jamf Failing to Install with \"Authorization Required\"](https://support.jamf.com/en/articles/11024622-package-installations-from-jamf-failing-to-install-with-authorization-required)\n- [Create a Package in Composer with a PostInstall Script](https://support.jamf.com/en/articles/11028789-create-a-package-in-composer-with-a-postinstall-script)\n- [Setting OS Requirement for Packages in Jamf Pro](https://support.jamf.com/en/articles/11028806-setting-os-requirement-for-packages-in-jamf-pro)\n- [The Package Could Not Be Verified when Deployed from Jamf Pro](https://support.jamf.com/en/articles/11028921-the-package-could-not-be-verified-when-deployed-from-jamf-pro)\n- [Downloading and Installing Composer](https://support.jamf.com/en/articles/11028942-downloading-and-installing-composer)\n- [Deploy a .app file with Composer and Jamf Pro](https://support.jamf.com/en/articles/11029020-deploy-a-app-file-with-composer-and-jamf-pro)\n- [Autopkgr Resources](https://support.jamf.com/en/articles/11029044-autopkgr-resources)\n- [Package Installation Failing with \"There was an error. Message has no content\"](https://support.jamf.com/en/articles/11034122-package-installation-failing-with-there-was-an-error-message-has-no-content)\n- [Upload failed: Undefined error when uploading packages to Jamf Pro](https://support.jamf.com/en/articles/11034126-upload-failed-undefined-error-when-uploading-packages-to-jamf-pro)\n- [Troubleshooting Jamf Pro Package Download Issues with JCDS](https://support.jamf.com/en/articles/11034130-troubleshooting-jamf-pro-package-download-issues-with-jcds)\n- [Troubleshooting Jamf Pro Package Upload Issues with the Jamf Cloud Distribution Service \\(JCDS\\)](https://support.jamf.com/en/articles/11034132-troubleshooting-jamf-pro-package-upload-issues-with-the-jamf-cloud-distribution-service-jcds)\n- [Attain a List of Packages From Your JCDS Using the GET Command With Jamf Pro API](https://support.jamf.com/en/articles/11034133-attain-a-list-of-packages-from-your-jcds-using-the-get-command-with-jamf-pro-api)\n- [Missing MD5 Error When Uploading Packages to JCDS](https://support.jamf.com/en/articles/11037623-missing-md5-error-when-uploading-packages-to-jcds)\n- [Retrieve a Package from the Jamf Cloud Distribution Point](https://support.jamf.com/en/articles/11037716-retrieve-a-package-from-the-jamf-cloud-distribution-point)\n- [No option to upload package in Jamf Pro](https://support.jamf.com/en/articles/11037815-no-option-to-upload-package-in-jamf-pro)\n- [\"Upload failed: undefined\" error when attempting to upload packages to Jamf Cloud Distribution Point](https://support.jamf.com/en/articles/11037826-upload-failed-undefined-error-when-attempting-to-upload-packages-to-jamf-cloud-distribution-point)\n- [File Replication with Jamf Sync for Jamf Pro Packages](https://support.jamf.com/en/articles/11037832-file-replication-with-jamf-sync-for-jamf-pro-packages)\n- [Package Uploads in Jamf Pro 11.4 and Later](https://support.jamf.com/en/articles/11037840-package-uploads-in-jamf-pro-11-4-and-later)\n- [How to Package, Upload, and Deploy Parallels \"Single App Mode\" Desktop Feature with Jamf Pro](https://support.jamf.com/en/articles/11038470-how-to-package-upload-and-deploy-parallels-single-app-mode-desktop-feature-with-jamf-pro)\n- [Unable to Add Jamf Connect Package to Jamf Pro PreStage Enrollment](https://support.jamf.com/en/articles/11038502-unable-to-add-jamf-connect-package-to-jamf-pro-prestage-enrollment)\n- [Users prompted to installer older version of application from Jamf App Catalog](https://support.jamf.com/en/articles/11025100-users-prompted-to-installer-older-version-of-application-from-jamf-app-catalog)\n- [App installer stuck at \"in progress\" status with Jamf Pro](https://support.jamf.com/en/articles/11025112-app-installer-stuck-at-in-progress-status-with-jamf-pro)\n- [App Installer Network Information](https://support.jamf.com/en/articles/11034037-app-installer-network-information)\n- [New Computer Group Not Visible in Jamf App Catalog App's Target Group List](https://support.jamf.com/en/articles/11034040-new-computer-group-not-visible-in-jamf-app-catalog-app-s-target-group-list)\n- [Error message \"the app installer deployment status cannot be retrieved\" with Jamf Pro App Installers](https://support.jamf.com/en/articles/11034042-error-message-the-app-installer-deployment-status-cannot-be-retrieved-with-jamf-pro-app-installers)\n- [Errors after updating JetBrains Intellij IDEA Ultimate app using Jamf App Installers in Jamf Pro](https://support.jamf.com/en/articles/11038486-errors-after-updating-jetbrains-intellij-idea-ultimate-app-using-jamf-app-installers-in-jamf-pro)\n- [Disabling Self Service Update Notifications For Patch Management Patch Policies](https://support.jamf.com/en/articles/11024993-disabling-self-service-update-notifications-for-patch-management-patch-policies)\n- [Using The Patch Management Update Deadline](https://support.jamf.com/en/articles/11025049-using-the-patch-management-update-deadline)\n- [Mozilla Firefox Has An Extension Attribute Requiring Attention](https://support.jamf.com/en/articles/11025115-mozilla-firefox-has-an-extension-attribute-requiring-attention)\n- [Patch Management Title Not Available in Jamf Pro](https://support.jamf.com/en/articles/11025119-patch-management-title-not-available-in-jamf-pro)\n- [Microsoft Teams classic vs Microsoft Teams in Jamf Pro](https://support.jamf.com/en/articles/11025137-microsoft-teams-classic-vs-microsoft-teams-in-jamf-pro)\n- [Title Editor Instance loads to 400 Error](https://support.jamf.com/en/articles/11025143-title-editor-instance-loads-to-400-error)\n- [Unable to Export Patch Management Results to a .csv file](https://support.jamf.com/en/articles/11025145-unable-to-export-patch-management-results-to-a-csv-file)\n- [Jamf Pro Patch Management Policy not Updating](https://support.jamf.com/en/articles/11025155-jamf-pro-patch-management-policy-not-updating)\n- [Using Patch management for packages that have separate installers for M1 and Intel processor](https://support.jamf.com/en/articles/11028799-using-patch-management-for-packages-that-have-separate-installers-for-m1-and-intel-processor)\n- [Composer Debug Logging](https://support.jamf.com/en/articles/10998441-composer-debug-logging)\n- [Downgrade Application Versions on Computers Managed by Jamf Pro](https://support.jamf.com/en/articles/11028786-downgrade-application-versions-on-computers-managed-by-jamf-pro)\n- [Download Older Versions of Composer from Jamf Account](https://support.jamf.com/en/articles/11029083-download-older-versions-of-composer-from-jamf-account)\n- [Find the Expiration Date of a Provisioning Profile](https://support.jamf.com/en/articles/11034112-find-the-expiration-date-of-a-provisioning-profile)\n- [Unable to Upload .ipa File](https://support.jamf.com/en/articles/11034110-unable-to-upload-ipa-file)\n- [App Installer Deployment Failed due to Restriction Blocking 'Mounting Disk Images'](https://support.jamf.com/en/articles/12062295-app-installer-deployment-failed-due-to-restriction-blocking-mounting-disk-images)\n- [Using Jamf Sync to Migrate Packages Between Cloud Distribution Points](https://support.jamf.com/en/articles/12870193-using-jamf-sync-to-migrate-packages-between-cloud-distribution-points)\n- [App Installers show indefinitely as in progress](https://support.jamf.com/en/articles/13862288-app-installers-show-indefinitely-as-in-progress)\n- [Jamf Connect Extension Attribute Requires Attention](https://support.jamf.com/en/articles/13933400-jamf-connect-extension-attribute-requires-attention)\n\n## Push Certificates\n\nAPNs, Push Proxy\n\n- [Push Certificate for Jamf Pro downloads as .cer file during renewal attempt](https://support.jamf.com/en/articles/11016566-push-certificate-for-jamf-pro-downloads-as-cer-file-during-renewal-attempt)\n- [Invalid Certificate Signing Request Error](https://support.jamf.com/en/articles/11016577-invalid-certificate-signing-request-error)\n- [Finding the Apple Account used for Push Certificate creation](https://support.jamf.com/en/articles/11016585-finding-the-apple-account-used-for-push-certificate-creation)\n- [Jamf Pro APNs renewal shows \"403 access denied\"](https://support.jamf.com/en/articles/11016591-jamf-pro-apns-renewal-shows-403-access-denied)\n- [\"You have uploaded an invalid file type\" when renewing Jamf Pro Push Certificate](https://support.jamf.com/en/articles/11016594-you-have-uploaded-an-invalid-file-type-when-renewing-jamf-pro-push-certificate)\n- [Renew your MDM Push Notification Certificate in Jamf Pro](https://support.jamf.com/en/articles/11016634-renew-your-mdm-push-notification-certificate-in-jamf-pro)\n- [Jamf Pro Push Proxy Certificate Expired -- Unable to Renew](https://support.jamf.com/en/articles/11032279-jamf-pro-push-proxy-certificate-expired-unable-to-renew)\n- [\"Incorrect Username or Password\" when creating Push Proxy in Jamf Pro](https://support.jamf.com/en/articles/11032299-incorrect-username-or-password-when-creating-push-proxy-in-jamf-pro)\n- [Push Certificate User Permissions Won't Save in Jamf Pro](https://support.jamf.com/en/articles/11032693-push-certificate-user-permissions-won-t-save-in-jamf-pro)\n\n## Apps & Books\n\neBooks, In-House Apps, VPP Token/Locations, VPP Licensing/Distribution\n\n- [App Version vs App Short Version in Jamf Pro Searches](https://support.jamf.com/en/articles/11032641-app-version-vs-app-short-version-in-jamf-pro-searches)\n- [Target Version on Mac App Deployment Missing in Jamf Pro](https://support.jamf.com/en/articles/11034036-target-version-on-mac-app-deployment-missing-in-jamf-pro)\n- [Jamf Pro App Deployment Status is Unqualified for Devices](https://support.jamf.com/en/articles/11034043-jamf-pro-app-deployment-status-is-unqualified-for-devices)\n- [App Updates within Jamf Pro](https://support.jamf.com/en/articles/11034048-app-updates-within-jamf-pro)\n- [What to do when apps do not appear in Jamf Pro](https://support.jamf.com/en/articles/11034053-what-to-do-when-apps-do-not-appear-in-jamf-pro)\n- [Manage an Unmanaged App with Jamf Pro](https://support.jamf.com/en/articles/11034054-manage-an-unmanaged-app-with-jamf-pro)\n- [Volume Content section vs Mobile Device Apps Section in Jamf Pro](https://support.jamf.com/en/articles/11034058-volume-content-section-vs-mobile-device-apps-section-in-jamf-pro)\n- [Install Applications Failed: \"The app with iTunes Store ID xxxx is already scheduled for management\"](https://support.jamf.com/en/articles/11034060-install-applications-failed-the-app-with-itunes-store-id-xxxx-is-already-scheduled-for-management)\n- [How to Reinstall Native iOS Apps to Devices](https://support.jamf.com/en/articles/11034061-how-to-reinstall-native-ios-apps-to-devices)\n- [Universal Applications License Location](https://support.jamf.com/en/articles/11034063-universal-applications-license-location)\n- [AppStore request \\(submitVPPRequest\\) Timed Out for Jamf Pro](https://support.jamf.com/en/articles/11034065-appstore-request-submitvpprequest-timed-out-for-jamf-pro)\n- [Uninstall iOS Apps When MDM Profile is Removed](https://support.jamf.com/en/articles/11034069-uninstall-ios-apps-when-mdm-profile-is-removed)\n\n---\n\n*[Content truncated due to token limit]*\n\n**Remaining sections:**\n  - Apple Business or Apple School Manager (~99 tokens)\n  - Apple Education Support (~113 tokens)\n  - Client Certificates (~233 tokens)\n  - Directory Services (~325 tokens)\n  - Enrollment (~1202 tokens)\n  - FileVault (~55 tokens)\n  - Jamf Apps (~841 tokens)\n  - Jamf Pro Migration/Cloud Upgrade (~430 tokens)\n  - Jamf Pro Settings (~778 tokens)\n  - Management Framework (~355 tokens)\n\n*...and 9 more sections*\n\n*Use the `section` parameter to retrieve specific sections.*",
+      "tokenCount": 4535,
       "sections": [
         {
           "id": "self-service",
@@ -3747,7 +4209,7 @@
           "id": "apps-books",
           "title": "Apps & Books",
           "level": 2,
-          "tokenCount": 2272
+          "tokenCount": 2271
         },
         {
           "id": "apple-business-or-apple-school-manager",
@@ -3795,7 +4257,7 @@
           "id": "jamf-pro-migration-cloud-upgrade",
           "title": "Jamf Pro Migration/Cloud Upgrade",
           "level": 2,
-          "tokenCount": 434
+          "tokenCount": 430
         },
         {
           "id": "jamf-pro-settings",
@@ -3837,7 +4299,7 @@
           "id": "configuration-profiles",
           "title": "Configuration Profiles",
           "level": 2,
-          "tokenCount": 1203
+          "tokenCount": 1241
         },
         {
           "id": "jamf-pro-scoping-groups",
@@ -3881,13 +4343,14 @@
       "title": "Components Installed on Managed Computers",
       "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Components_Installed_on_Managed_Computers",
       "product": "Jamf Pro",
-      "version": "11.32.0",
-      "lastUpdated": "2026-09-15",
+      "version": "11.34.0",
+      "lastUpdated": "2026-11-10",
       "breadcrumb": [
         "Overview of Technologies"
       ],
-      "mapId": "A4LI4vM0BILraYeOD89WGg",
+      "mapId": "7d~UBKTT6yixcPs3DZYYWA",
       "contentId": "gBpAjjSRrqnKsoGVblqeUg",
+      "contentLocale": "en-US",
       "navigation": {
         "self": {
           "title": "Components Installed on Managed Computers",
@@ -3981,15 +4444,16 @@
       "title": "Payload Variables for Configuration Profiles",
       "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Payload_Variables_for_Configuration_Profiles",
       "product": "Jamf Pro",
-      "version": "11.32.0",
+      "version": "11.34.0",
       "lastUpdated": "2025-03-18",
       "breadcrumb": [
         "Managing Computers",
         "Settings and Security Management for Computers",
         "Computer Configuration Profiles"
       ],
-      "mapId": "A4LI4vM0BILraYeOD89WGg",
+      "mapId": "7d~UBKTT6yixcPs3DZYYWA",
       "contentId": "3Mpui0ZOoQ3uGb7cGLsTfQ",
+      "contentLocale": "en-US",
       "navigation": {
         "self": {
           "title": "Payload Variables for Configuration Profiles",
@@ -4018,11 +4482,11 @@
           },
           {
             "title": "Downloading a Configuration Profile",
-            "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Downloading-a-Configuration-Profile"
+            "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-11.34.0/Downloading-a-Configuration-Profile"
           },
           {
             "title": "Viewing the Status of a Configuration Profile",
-            "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Viewing-the-Status-of-a-Configuration-Profile"
+            "url": "https://learn.jamf.com/r/en-US/jamf-pro-documentation-11.34.0/Viewing-the-Status-of-a-Configuration-Profile"
           },
           {
             "title": "Troubleshooting a Failed Status of a Configuration Profile",
@@ -4053,10 +4517,10 @@
       "responseFormat": "json"
     },
     "structuredContent": {
-      "product": "Jamf Pro Release Notes 11.32.0",
+      "product": "Jamf Pro Release Notes 11.34.0",
       "publicationId": "jamf-pro-release-notes",
       "version": "current",
-      "mapId": "OKOMoySz489sf0XO7Ifmvw",
+      "mapId": "bg56tLQUskxNahx1d21d2w",
       "totalEntries": 26,
       "page": 1,
       "totalPages": 1,
@@ -4070,51 +4534,57 @@
           "depth": 0
         },
         {
-          "title": "Compatibility with Apple Operating Systems",
-          "url": "https://learn.jamf.com/r/en-US/jamf-pro-release-notes-current/Compatibility_with_Apple_Operating_Systems",
-          "contentId": "zKiaMJa17gn7_6Fon6Z8yw",
+          "title": "OIDC-Based Single Sign-On for End Users",
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-release-notes-current/OIDC-based_single_sign-on_for_end_users",
+          "contentId": "vgQdHJvUm5NOzhZ6DSjccw",
           "depth": 1
         },
         {
-          "title": "Inventory Reporting",
-          "url": "https://learn.jamf.com/r/en-US/jamf-pro-release-notes-current/Inventory_Reporting",
-          "contentId": "rLGFzVHpVfH~NZQFvYoV5w",
+          "title": "Device Compliance Details in Inventory Information",
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-release-notes-current/device_compliance_details_category",
+          "contentId": "V9c6wrv8Wiig68A~qVGHbA",
           "depth": 1
         },
         {
-          "title": "Platform APIs and Platform API Gateway General Availability",
-          "url": "https://learn.jamf.com/r/en-US/jamf-pro-release-notes-current/Platform_APIs_and_Platform_API_Gateway_General_Availability",
-          "contentId": "RGCEZf0XuDue_rS17FstZA",
+          "title": "Grace Period Settings for Device Compliance",
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-release-notes-current/grace_period_device_compliance",
+          "contentId": "2WZFDhvsjl3A15I1kiE2OQ",
           "depth": 1
         },
         {
-          "title": "UUID Column for Advanced Searches",
-          "url": "https://learn.jamf.com/r/en-US/jamf-pro-release-notes-current/UUID_Column_for_Advanced_Searches",
-          "contentId": "EAmErh~0WJbIHPiTajAUbA",
+          "title": "Action Log for Destructive Device Actions",
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-release-notes-current/action_log_destructive_actions",
+          "contentId": "h92DY9_JqdXbWHyiH9pGCQ",
           "depth": 1
         },
         {
-          "title": "Active Users Display",
-          "url": "https://learn.jamf.com/r/en-US/jamf-pro-release-notes-current/Active_Users",
-          "contentId": "MF7UxCeQFHxKIJ_9DyFy6Q",
+          "title": "Select Platform Features Available for Local Jamf Pro Accounts",
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-release-notes-current/Select_Platform_features_now_available_for_Local_Accounts_in_Jamf_Pro",
+          "contentId": "wIrEqJW1X8RrOl3bM8epJg",
+          "depth": 1
+        },
+        {
+          "title": "PreStage Enrollment Settings",
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-release-notes-current/PreStage_Enrollment_Settings",
+          "contentId": "M_6WyMydkAbliT9dGPQE3Q",
           "depth": 1
         },
         {
           "title": "Other Changes and Improvements",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-release-notes-current/Other_Changes_and_Improvements",
-          "contentId": "a~A4fij19tWQr6~chkqz6w",
+          "contentId": "AOBY8KA9Fc61Dv4CWykYxw",
           "depth": 1
         },
         {
           "title": "Jamf Platform Services and Capabilities Resources",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-release-notes-current/Jamf_Platform_Services_and_Capabilities_Resources",
-          "contentId": "2qUGI9C99R~pRA3266A5gQ",
+          "contentId": "KREj6_APx0McYBZfjZAHGA",
           "depth": 1
         },
         {
           "title": "Further Considerations",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-release-notes-current/Further_Considerations",
-          "contentId": "FVDWk5RGlhj~g~zyG4HeyQ",
+          "contentId": "lCCoVlPRVJp41FehN~7KSA",
           "depth": 1
         },
         {
@@ -4124,87 +4594,81 @@
           "depth": 0
         },
         {
-          "title": "Changes to Microsoft's Baseline Scope Enforcement for Device Compliance with Jamf Pro",
-          "url": "https://learn.jamf.com/r/en-US/jamf-pro-release-notes-current/Changes_to_Microsofts_Baseline_Scope_Enforcement_for_Device_Compliance_with_Jamf_Pro",
-          "contentId": "05NrfXdlQkcbUKG1MjnLPA",
-          "depth": 1
-        },
-        {
           "title": "OS 27 Software Update Deprecations and Affected Jamf Pro Features",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-release-notes-current/OS_27_Software_Update_Deprecations_for_Jamf_Pro",
-          "contentId": "qgs1LYF9RMPPyn1B0kEBRg",
+          "contentId": "nHgSbFMYuh3pxZ57fvZyCg",
           "depth": 1
         },
         {
-          "title": "Upcoming New Privileges for Mass Actions",
-          "url": "https://learn.jamf.com/r/en-US/jamf-pro-release-notes-current/New_Privileges_for_Mass_Actions",
-          "contentId": "9y68AXY3I15jKw31GRd1Rw",
+          "title": "Changes to Microsoft's Baseline Scope Enforcement for Device Compliance with Jamf Pro",
+          "url": "https://learn.jamf.com/r/en-US/jamf-pro-release-notes-current/Changes_to_Microsofts_Baseline_Scope_Enforcement_for_Device_Compliance_with_Jamf_Pro",
+          "contentId": "hmb89S5iGAYfzaQwjh5VCw",
           "depth": 1
         },
         {
           "title": "Notice History by Release",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-release-notes-current/Notice_History_by_Release",
-          "contentId": "4q4yAvofcs8L0O58wOzuUA",
+          "contentId": "wOAffHJfBzL7RWLoDImEzA",
           "depth": 1
         },
         {
           "title": "Jamf Pro System Requirements",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-release-notes-current/System_Requirements",
-          "contentId": "cuQWmxzvBfUHWAtqQ2~EUw",
+          "contentId": "mF0uJp8Jg8rRRnrA5NJhmg",
           "depth": 0
         },
         {
           "title": "Installation",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-release-notes-current/Installation",
-          "contentId": "Ugw09Z4dKO2lt6y4y4hcDQ",
+          "contentId": "n5KG_8KJoBAMoe1dfS4izw",
           "depth": 0
         },
         {
           "title": "New Installations",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-release-notes-current/New_Installations",
-          "contentId": "sYULKM__uc8LzOyffeVdUw",
+          "contentId": "wiNG62koyiYhaP0vhok2kg",
           "depth": 1
         },
         {
           "title": "Upgrades",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-release-notes-current/Upgrades",
-          "contentId": "yh5ToPSRHD5M25x2WjtP3g",
+          "contentId": "7e4w9JyeIduMcSNwHWSv3A",
           "depth": 1
         },
         {
           "title": "Preparing to Upgrade",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-release-notes-current/Preparing_to_Upgrade",
-          "contentId": "bCfDPzn~EXm~_N3r7gAQqg",
+          "contentId": "5YNi4GiO3xwlF8swRq1GeA",
           "depth": 2
         },
         {
           "title": "Installed Components",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-release-notes-current/Installed_Components",
-          "contentId": "TJRW18KLbjQaLCAnCK0E9g",
+          "contentId": "FoWEZmn_xt2BeEdIrtde1g",
           "depth": 2
         },
         {
           "title": "Requirements",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-release-notes-current/Installation_Requirements",
-          "contentId": "BLynJIJUBYXpa80oyrtaYg",
+          "contentId": "3u5U~oVHYJOkHh9gi9b_TA",
           "depth": 2
         },
         {
           "title": "Upgrading Jamf Pro",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-release-notes-current/Upgrading_Jamf_Pro",
-          "contentId": "igZOhTOs0AFUygg_FZxzHw",
+          "contentId": "Nn2X0Jn67s2k4FgeEIfhXA",
           "depth": 2
         },
         {
           "title": "Upgrading Composer",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-release-notes-current/Upgrading_the_Jamf_Pro_Apps",
-          "contentId": "zt1X0lbyTdEJA6dnRTuDSA",
+          "contentId": "~l_rPfpWsS30omtvVBzy9w",
           "depth": 2
         },
         {
           "title": "Deprecations and Removals",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-release-notes-current/Deprecations_and_Removals",
-          "contentId": "9MVTyTmwvF54gFHOm1oKKg",
+          "contentId": "iHUnrN0QQVq8YVKwHy~4eQ",
           "depth": 0
         },
         {
@@ -4216,7 +4680,7 @@
         {
           "title": "Copyright and Trademarks",
           "url": "https://learn.jamf.com/r/en-US/jamf-pro-release-notes-current/Copyright",
-          "contentId": "lELFpjRQmOR4kTuheMoMmg",
+          "contentId": "laUlC~HSkECQP5Q57ArB7A",
           "depth": 0
         }
       ]
