@@ -140,7 +140,11 @@ const ALL_TOPIC_IDS = Object.keys(JAMF_TOPICS) as TopicId[];
  * about Apple Business Manager, and `topic: "extension-attributes"` nearly
  * every result. What is lost with them is a keyword at the end of a German
  * compound: "Registrierungsprofile" ("enrollment profiles") no longer has
- * `profile`, 20 of the 506 matches de-DE lost. A Chinese or Japanese
+ * `profile`, 20 of the 506 matches de-DE lost; a Spanish word an English
+ * keyword starts, as `event` "eventos" (22 of es-ES's); an ending the list
+ * lacks, as `log` "logging" and "logged" (3 in en-US, 2 in ja-JP) and
+ * `installer` "uninstaller" (3 in en-US); and a keyword inside an identifier
+ * a page quotes, as `profile` "ConfigProfile". A Chinese or Japanese
  * character is not a Latin letter, so "Jamf Pro API的" still has `api`.
  */
 export function matchTopics(title: string, snippet: string): TopicId[] {
