@@ -42,12 +42,13 @@ import {
   renderElsewhere,
   renderExternalHit,
   renderNoResults,
-  searchBudgetNote,
+  searchNotices,
   suggestionArgs,
   urlLocale,
 } from './search.js';
 import { hostLanguage, translationNote } from './language.js';
 import { toolErrorText } from './tool-error.js';
+import { notice, textNotice } from './notice.js';
 
 // ---------------------------------------------------------------------------
 // Tool result shapes (mirrors of src/core/schemas/output.ts)
@@ -101,6 +102,8 @@ interface SearchView {
   otherSources?: { title: string; url: string; source: string }[];
   suggestions?: string[];
   filterRelaxation?: { removed: string[]; message: string };
+  /** Set when a 「」 or « » phrase was found nowhere as written: see searchNotices. */
+  queryNote?: string;
   versionNote?: string;
   relevanceNote?: string;
   paginationNote?: string;
@@ -496,13 +499,6 @@ function crumbs(path: string[] | undefined, className: string, ...shownElsewhere
   );
 }
 
-/** An advisory line. Every one the server can send goes through here. */
-function notice(text: unknown, level: 'info' | 'warning' = 'info'): string {
-  return renderableText(text)
-    ? `<p class="notice" data-level="${level}">${inline(esc(text))}</p>`
-    : '';
-}
-
 /**
  * The part of a transport error a reader can act on.
  *
@@ -624,19 +620,12 @@ function searchMore(view: SearchView, hidden: number): string {
 }
 
 function renderSearch(view: SearchView): string {
-  const notices = [
-    notice(view.filterRelaxation?.message, 'warning'),
-    notice(view.versionNote, 'warning'),
-    notice(view.paginationNote, 'warning'),
-    // `relevanceNote` is deliberately not rendered. It is the same sentence or
-    // two on every non-empty search — which backend ranked the results, written
-    // for the model reading the text channel. On screen it is three lines of
-    // grey prose above the first result, every single time.
-    // A page is cut to the budget whole results at a time, and a result
-    // larger than the budget on its own is alone on its page, with its
-    // snippet cut: see search.ts.
-    notice(searchBudgetNote(view)),
-  ].join('');
+  // What the server says about how this page was found: see searchNotices.
+  // `relevanceNote` is deliberately not rendered. It is the same sentence or
+  // two on every non-empty search — which backend ranked the results, written
+  // for the model reading the text channel. On screen it is three lines of
+  // grey prose above the first result, every single time.
+  const notices = searchNotices(view);
 
   // The query stays in the <h1> in every state, empty included: it is the
   // thing the reader is trying to locate on screen. The design this replaced
@@ -738,7 +727,7 @@ function renderToc(view: TocView): string {
         `${String(view.totalEntries)} article${view.totalEntries === 1 ? '' : 's'}`,
         view.totalPages > 1 && `page ${String(view.page)} of ${String(view.totalPages)}`,
       ])}
-      ${notice(view.localeNote)}${notice(view.versionNote, 'warning')}${notice(view.paginationNote, 'warning')}${notice(tocBudgetNote(view))}
+      ${notice(view.localeNote)}${notice(view.versionNote, 'warning')}${notice(view.paginationNote, 'warning')}${textNotice(tocBudgetNote(view))}
     </header>
     ${isFullscreen() ? `<div class="filter" hidden>
       <input type="search" placeholder="Filter these entries" autocomplete="off" spellcheck="false" aria-controls="rows">
