@@ -439,9 +439,14 @@ const askedNode = (): string =>
 
 // semantic-release and every plugin .releaserc.json loads: each is its own
 // package with its own engines, and the run is only as portable as the
-// strictest of them.
+// strictest of them. Since 26, semantic-release is a CLI over
+// @semantic-release/core, which runs every step (its index.js imports
+// core) and is a separate package with its own engines: 1.0.0 says
+// '>=26.13' like semantic-release 26.0.2 does, but a core minor under
+// semantic-release's `^1.0.0` can raise it on its own.
 const toolchain = [
   'semantic-release',
+  '@semantic-release/core',
   ...(JSON.parse(fs.readFileSync(path.join(ROOT, '.releaserc.json'), 'utf8')) as {
     plugins: (string | [string, unknown])[];
   }).plugins.map(plugin => (Array.isArray(plugin) ? plugin[0] : plugin)),
