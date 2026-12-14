@@ -192,8 +192,18 @@ function lookUpByName(entries: TruncatedContentInfo['omittedItems'], which: stri
  * now gets the sentence above. Below it, the reply says the cost it was given
  * and that it did not fit, and advises a larger `maxTokens` with no figure,
  * as when no cost is given.
+ *
+ * The budget for all the matches is what the lookup's cut counts, each
+ * entry's `term: definition`, and a compact reply shows every entry that cut
+ * keeps. A full reply also gives each a heading and a Source link, and is cut
+ * to fit them (see {@link fitFullReply}), so at that budget it shows fewer.
+ * Until 2026-12-15 a full reply advised it all the same: `Apple` at
+ * `maxTokens: 100` advised "`maxTokens: 455` for all 4", where the full reply
+ * at 455 was over budget with all four. A full reply now names compact with
+ * it. The budget for the first entry holds in either: a reply keeps its
+ * first entry whatever it costs.
  */
-function formatNothingFits(result: GlossaryLookupResult): string {
+function formatNothingFits(result: GlossaryLookupResult, full: boolean): string {
   const { totalMatches } = result;
   const { maxTokens } = result.tokenInfo;
   const omitted = result.truncatedContent?.omittedItems ?? [];
@@ -224,7 +234,9 @@ function formatNothingFits(result: GlossaryLookupResult): string {
   // answer. Only said when it is a budget the schema accepts.
   const all = omitted.reduce((sum, e) => sum + e.estimatedTokens, 0);
   if (totalMatches > 1 && omitted.length === totalMatches && all <= limit) {
-    advice += `, or \`maxTokens: ${String(all)}\` for all ${String(totalMatches)}`;
+    advice += full
+      ? `, or \`maxTokens: ${String(all)}\` with \`outputMode: "compact"\` for all ${String(totalMatches)}`
+      : `, or \`maxTokens: ${String(all)}\` for all ${String(totalMatches)}`;
   }
   return `${matched}. ${advice}.`;
 }
@@ -319,13 +331,14 @@ function leftOutLine(result: GlossaryLookupResult, fits: (line: string) => boole
  * cut is made with, and to the `maxTokens` the lookup was asked with, not one
  * a `GlossaryProvider` gives back. So it never takes a reply over
  * `maxTokens`. The cut counts only each entry's `term: definition`, not the
- * headings, links and footer, so a full reply is often over `maxTokens`
- * already, and then gets no line. Live on 2026-09-28, five broad terms at
+ * headings, links and footer, so a full reply was often over `maxTokens`
+ * already, and then got no line. Live on 2026-09-28, five broad terms at
  * `maxTokens` 100 to 400 gave 19 partial answers. In full, 18 of them were
  * over `maxTokens` before any line (`Apple` at 150 was 197 tokens), and the
- * 19th, `Apple` at 200, had 3 tokens left, so none names an entry. In
+ * 19th, `Apple` at 200, had 3 tokens left, so none named an entry. In
  * compact none was over, and 18 name entries left out: `device` at 100 names
- * three of the six in a reply of 98 tokens.
+ * three of the six in a reply of 98 tokens. Since 2026-12-15 a full reply of
+ * more than one entry is cut to fit first (see {@link fitFullReply}).
  */
 function leftOutFooter(reply: string, result: GlossaryLookupResult, maxTokens: number): string {
   if (!result.tokenInfo.truncated || result.entries.length === 0) {
@@ -335,11 +348,91 @@ function leftOutFooter(reply: string, result: GlossaryLookupResult, maxTokens: n
   return line !== undefined ? `*${line}*\n` : '';
 }
 
-function formatTokenFooter(result: GlossaryLookupResult): string {
+/** A full markdown reply, but for the {@link leftOutFooter} line. */
+function formatFullMarkdown(term: string, result: GlossaryLookupResult, langWarning: string, incompleteNote: string): string {
+  let markdown = `# Glossary Lookup: "${term}"\n\n`;
+  markdown += langWarning;
+  markdown += `Found ${result.totalMatches} match${result.totalMatches !== 1 ? 'es' : ''}\n\n`;
+  markdown += incompleteNote;
+  markdown += '---\n\n';
+  for (const entry of result.entries) {
+    markdown += formatEntryMarkdown(entry);
+  }
+  markdown += formatTokenFooter(result, true);
+  return markdown;
+}
+
+/**
+ * The answer a full markdown reply shows: `result`, less the entries at its
+ * end that take the reply, as `render` makes it, past `maxTokens`.
+ *
+ * The lookup cuts its matches by each entry's `term: definition` alone. A full
+ * reply also gives each entry a heading, a Source link and a rule, and the
+ * whole a title, a count and a footer, none of which the cut counted, so it
+ * was over `maxTokens` whenever the cut was close to it, and the
+ * {@link leftOutFooter} line, which is only added within `maxTokens`, never
+ * showed. Live on 2026-12-15, `device` at `maxTokens: 300` was 5 of 7 entries
+ * in a reply of 456 tokens, and `Apple` at 200 one entry in 197, each without
+ * the line. Compact replies were within `maxTokens` (`device` at 100: 98
+ * tokens) and are left as they were.
+ *
+ * Entries left out here are left out as the lookup leaves them: they lead the
+ * `truncatedContent` it gives, at the cost it gives them, and leave
+ * `tokenCount`. The first entry is kept whatever the reply costs, as a page
+ * of search results keeps its first: without it, the reply would advise its
+ * cost as the budget that gets it, which the lookup's own cut already allows.
+ *
+ * Both channels carry the answer this returns, as `jamf_docs_get_article`'s
+ * describe the same view: the structured channel of a full markdown reply
+ * lists the entries it shows. JSON and compact replies are the lookup's.
+ *
+ * The advice under a partial answer still weighs the next entry by the
+ * lookup's costs: within a full reply's headings and links of the largest
+ * `maxTokens`, it says a larger one helps when only compact would show more.
+ * No live lookup comes near it: the glossary has 125 entries (2026-09-24),
+ * and at the 134 tokens of the largest measured, Apple School Manager, all of
+ * them together are under 17,000.
+ */
+function fitFullReply(
+  result: GlossaryLookupAnswer,
+  maxTokens: number,
+  render: (answer: GlossaryLookupAnswer) => string,
+): GlossaryLookupAnswer {
+  if (result.entries.length <= 1 || estimateTokens(render(result)) <= maxTokens) {
+    return result;
+  }
+  const cost = (e: GlossaryEntry): number => estimateTokens(`${e.term}: ${e.definition}`);
+  const omitted = result.truncatedContent?.omittedItems ?? [];
+  let fitted = result;
+  for (let kept = result.entries.length - 1; kept >= 1; kept--) {
+    const dropped = result.entries.slice(kept);
+    const droppedCost = dropped.reduce((sum, e) => sum + cost(e), 0);
+    fitted = {
+      ...result,
+      entries: result.entries.slice(0, kept),
+      tokenInfo: {
+        ...result.tokenInfo,
+        tokenCount: Math.max(0, result.tokenInfo.tokenCount - droppedCost),
+        truncated: true,
+      },
+      truncatedContent: {
+        omittedCount: dropped.length + (result.truncatedContent?.omittedCount ?? 0),
+        omittedItems: [...dropped.map(e => ({ title: e.term, estimatedTokens: cost(e) })), ...omitted],
+      },
+    };
+    if (estimateTokens(render(fitted)) <= maxTokens) {
+      break;
+    }
+  }
+  return fitted;
+}
+
+/** The count line, and for a partial answer what to do; `full` for a full markdown reply. */
+function formatTokenFooter(result: GlossaryLookupResult, full: boolean): string {
   const { tokenInfo, totalMatches } = result;
   let footer = `\n*${result.entries.length} of ${totalMatches} match(es) | ${tokenInfo.tokenCount.toLocaleString()} tokens*`;
   if (tokenInfo.truncated) {
-    footer += `\n*${result.entries.length === 0 ? formatNothingFits(result) : partialAnswerLine(result)}*`;
+    footer += `\n*${result.entries.length === 0 ? formatNothingFits(result, full) : partialAnswerLine(result)}*`;
   }
   return `${footer}\n`;
 }
@@ -446,7 +539,7 @@ export function registerGlossaryLookupTool(server: McpServer, ctx: ServerContext
         await reportProgress(extra, { progress: 0, total: 3, message: 'Looking up term...' });
 
         const maxTokens = params.maxTokens ?? TOKEN_CONFIG.DEFAULT_MAX_TOKENS;
-        const result = await lookupGlossaryTerm(ctx, {
+        const found = await lookupGlossaryTerm(ctx, {
           term: params.term,
           product: params.product as ProductId | undefined,
           language: params.language as LocaleId | undefined,
@@ -454,6 +547,19 @@ export function registerGlossaryLookupTool(server: McpServer, ctx: ServerContext
         });
 
         await reportProgress(extra, { progress: 1, total: 3, message: 'Processing matches...' });
+
+        // A full markdown reply is cut to fit `maxTokens` as it is rendered,
+        // and both channels carry the answer it shows: see fitFullReply.
+        const fullMarkdown = params.responseFormat !== ResponseFormat.JSON
+          && params.outputMode !== OutputMode.COMPACT;
+        const note = languageNote(params, found, codeSpan);
+        const langWarning = note !== undefined ? `> ${note}\n\n` : '';
+        const incompleteNote = found.incomplete !== undefined
+          ? formatIncompleteMarkdown(found.incomplete)
+          : '';
+        const renderFull = (answer: GlossaryLookupAnswer): string =>
+          formatFullMarkdown(params.term, answer, langWarning, incompleteNote);
+        const result = fullMarkdown ? fitFullReply(found, maxTokens, renderFull) : found;
 
         const structuredContent = buildStructuredContent(params.term, result);
 
@@ -497,7 +603,6 @@ export function registerGlossaryLookupTool(server: McpServer, ctx: ServerContext
         // what budget holds them. Until 2026-09-26 that case answered this
         // sentence too, for a term the glossary has.
         if (result.totalMatches === 0 && result.entries.length === 0) {
-          const note = languageNote(params, result, codeSpan);
           const noResultText = `No glossary entries found for "${params.term}".\n\n${
             note !== undefined ? `> ${note}\n\n` : ''
           }*Tip: Try using \`jamf_docs_search\` with \`docType: "glossary"\` for broader results.*`;
@@ -510,11 +615,6 @@ export function registerGlossaryLookupTool(server: McpServer, ctx: ServerContext
         }
 
         // Markdown format
-        const note = languageNote(params, result, codeSpan);
-        const langWarning = note !== undefined ? `> ${note}\n\n` : '';
-        const incompleteNote = result.incomplete !== undefined
-          ? formatIncompleteMarkdown(result.incomplete)
-          : '';
         let markdown: string;
         if (params.outputMode === OutputMode.COMPACT) {
           markdown = `## Glossary: "${params.term}" (${result.totalMatches} match${result.totalMatches !== 1 ? 'es' : ''})\n\n`;
@@ -523,17 +623,9 @@ export function registerGlossaryLookupTool(server: McpServer, ctx: ServerContext
           result.entries.forEach((entry, idx) => {
             markdown += formatEntryCompact(entry, idx + 1);
           });
-          markdown += formatTokenFooter(result);
+          markdown += formatTokenFooter(result, false);
         } else {
-          markdown = `# Glossary Lookup: "${params.term}"\n\n`;
-          markdown += langWarning;
-          markdown += `Found ${result.totalMatches} match${result.totalMatches !== 1 ? 'es' : ''}\n\n`;
-          markdown += incompleteNote;
-          markdown += '---\n\n';
-          for (const entry of result.entries) {
-            markdown += formatEntryMarkdown(entry);
-          }
-          markdown += formatTokenFooter(result);
+          markdown = renderFull(result);
         }
         markdown += leftOutFooter(markdown, result, maxTokens);
 
