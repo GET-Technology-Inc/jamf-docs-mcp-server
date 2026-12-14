@@ -1,3 +1,17 @@
+## [6.2.1](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/compare/v6.2.0...v6.2.1) (2026-12-14)
+
+### Bug Fixes
+
+* **app-ui:** show queryNote, tell an unreadable edition from a missing one, and stop dumping data: images ([#441](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/issues/441)) ([7932520](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/commit/7932520e0143deb8da1d1eab5e7f9f195e07b9a1)), references [#390](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/issues/390)
+* **get-article:** open a topic's edition in the language asked for, and tighten locale and search-url fallbacks ([#440](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/issues/440)) ([d1c4327](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/commit/d1c43272be4c7d5b5421dbba7264bf2056b5f0c2))
+* make token-budget advice and sizes true (sections, compact preview, maxTokens limit, glossary full replies) ([#439](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/issues/439)) ([fe7557f](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/commit/fe7557f4b7b8a90b6181f6790bf562d3c127bfba)), references [#382](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/issues/382)
+* **markdown:** name inline data: images, escape support.jamf.com text and echoed titles, and stop linking to # ([#443](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/issues/443)) ([bfd437b](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/commit/bfd437b960a98f594b6cbe70a1e4c02c84e169dc)), references [#389](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/issues/389)
+* **search:** check suggestions under the search's filters, match topics and katakana as words, keep short sentences, drop 1-2 letter fuzzy junk ([#442](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/issues/442)) ([b8c4f44](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/commit/b8c4f442f291534559fd4025439c12e15239b8e2)), references [#391](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/issues/391) [#391](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/issues/391) [#391](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/issues/391) [#391](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/issues/391)
+
+### Dependencies
+
+* release with semantic-release 26 on Node 26 ([#438](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/issues/438)) ([66e53ba](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/commit/66e53ba74553ece036b0678c1502bed58e3bb867)), references [#423](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/issues/423) [#423](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/issues/423) [#51](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/issues/51) [#436](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/issues/436) [#437](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/issues/437) [#423](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/issues/423)
+
 ## [6.2.0](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/compare/v6.1.1...v6.2.0) (2026-12-07)
 
 ### Features
