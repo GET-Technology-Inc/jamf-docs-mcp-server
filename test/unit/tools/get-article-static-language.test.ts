@@ -51,6 +51,7 @@ import {
 } from '../../helpers/static-editions-upstream.js';
 import { nextDataPage } from '../../helpers/support-upstream.js';
 import { JC_LOGIN_BLACK_SCREEN, RENEW_PUSH_CERTIFICATE } from '../../fixtures/support-editions.js';
+import { translationNote } from '../../../app-ui/language.js';
 
 interface TextContent { type: 'text'; text: string }
 
@@ -504,6 +505,59 @@ describe('an edition that cannot be read, for another reason than a 404', () => 
 
     expect(result.isError).toBe(true);
     expect(textOf(result)).toContain(`HTTP 503 Service Unavailable: ${AI_GOVERNANCE_EN}`);
+  });
+});
+
+/**
+ * What the MCP App's article view says of a page served in place of the
+ * edition asked for, read off `structuredContent` as the App reads it.
+ *
+ * The App says why a page is not in the language asked for from the note the
+ * server ends `content` with (app-ui/language.ts). Until 2026-12-15 it said
+ * "Jamf publishes no ja-JP translation" of a page whose ja-JP edition had
+ * failed with a 503 or a timeout, above a page ending with the note that it
+ * could not be read. Asserted here, on the server's own reply, so the App
+ * and the note it reads cannot drift apart.
+ */
+describe('what the MCP App says of a page not in the language asked for', () => {
+  async function structuredOf(args: Record<string, unknown>): Promise<{ contentLocale?: string; content: string }> {
+    const result = await getArticle({ ...args, responseFormat: 'json' });
+    expect(result.isError, textOf(result)).not.toBe(true);
+    return result.structuredContent as unknown as { contentLocale?: string; content: string };
+  }
+
+  it.each(EDITION_FAILURES)('says the edition could not be read on %s, on either site', async (_label, failure, why) => {
+    const ja = conceptsUrl('ja', AI_GOVERNANCE);
+    upstream.pages.set(ja, failure(ja));
+    upstream.pages.set(RENEW_JA, failure(RENEW_JA));
+
+    for (const url of [AI_GOVERNANCE_EN, RENEW_EN]) {
+      const page = await structuredOf({ url, language: 'ja-JP' });
+      expect(translationNote(page.contentLocale, 'ja-JP', 'en-US', page.content))
+        .toBe(`Shown in en-US — the ja-JP edition could not be read (${why}).`);
+      expect(translationNote(page.contentLocale, 'ja-JP', 'ja-JP', page.content))
+        .toBe(`Shown in en-US — the edition in your locale could not be read (${why}).`);
+    }
+  });
+
+  it('still says Jamf publishes none when it does not', async () => {
+    const page = await structuredOf({ url: conceptsUrl('en', ENGLISH_ONLY_PATH), language: 'ja-JP' });
+
+    expect(page.content).toContain(editionNote('ja-JP', 'en-US'));
+    expect(translationNote(page.contentLocale, 'ja-JP', 'en-US', page.content))
+      .toBe('Shown in en-US — Jamf publishes no ja-JP translation.');
+  });
+
+  it('does not take a note about another edition for one about the edition asked for', async () => {
+    const zh = conceptsUrl('zh-CN', AI_GOVERNANCE);
+    upstream.pages.set(zh, () => { throw new HttpError(503, 'Service Unavailable', zh); });
+    const page = await structuredOf({ url: AI_GOVERNANCE_EN, language: 'zh-CN' });
+
+    expect(translationNote(page.contentLocale, 'zh-CN', 'en-US', page.content))
+      .toBe('Shown in en-US — the zh-CN edition could not be read (HTTP 503 Service Unavailable).');
+    // The same page, said to have been asked for in ja-JP: its note is not about that.
+    expect(translationNote(page.contentLocale, 'ja-JP', 'en-US', page.content))
+      .toBe('Shown in en-US — Jamf publishes no ja-JP translation.');
   });
 });
 

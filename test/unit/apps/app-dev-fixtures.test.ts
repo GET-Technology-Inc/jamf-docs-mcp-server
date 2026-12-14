@@ -22,6 +22,12 @@
  * course, a page shown in another language than asked for, and a page whose
  * markdown escapes characters.
  *
+ * Re-captured on 2026-12-15 from 6.2.0: "Article — zh-TW request" has the
+ * `contentLocale` a learn.jamf.com topic has had since 2026-09-28 (zh-TW; the
+ * capture before had none), and "Search — filter relaxed" says which results
+ * are not filtered by what ("These results are not filtered by topic
+ * \"printers\"."), where it said "Try broader search terms or fewer filters."
+ *
  * This reads the committed capture, so a re-capture that stops showing a
  * state fails here rather than in a preview nobody looks at twice.
  */
@@ -65,6 +71,12 @@ describe('the dev harness fixtures', () => {
     const relaxed = fixture('search-relaxed');
     expect(list((relaxed.filterRelaxation as { removed?: unknown } | undefined)?.removed).length).toBeGreaterThan(0);
     expect(list(relaxed.results).length).toBeGreaterThan(0);
+  });
+
+  it('"Search — phrase not found" has results for the query without its quotes, and says so', () => {
+    const phrase = fixture('search-phrase');
+    expect(list(phrase.results).length).toBeGreaterThan(0);
+    expect(phrase.queryNote).toMatch(/^No page has 「enrollment xyzzy policy」 as written, so these results are for /);
   });
 
   it('"Search — no results" has no results, and suggestions to run instead', () => {
@@ -162,10 +174,12 @@ describe('the dev harness fixtures', () => {
   });
 
   it('"Article — zh-TW request" is in the language it was asked for in, and does not reach that notice', () => {
-    // Whether the capture has a contentLocale is the server's to say: a
-    // learn.jamf.com topic's is its own, zh-TW here, where the server gives
-    // one. Either way the view says nothing of its language.
+    // A learn.jamf.com topic's contentLocale is its own `ft:locale`, zh-TW
+    // here. The capture before 2026-12-15 was taken from a server that gave
+    // such a topic none; re-captured that day, it has zh-TW, so the view's
+    // comparison is the one it makes in use, and still says nothing.
     const page = fixture('article-zh');
+    expect(page.contentLocale).toBe('zh-TW');
     expect(translationNote(page.contentLocale, argumentsOf('article-zh').language, 'en-US')).toBeUndefined();
   });
 

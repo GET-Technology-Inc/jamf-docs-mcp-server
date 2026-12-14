@@ -124,8 +124,17 @@ export function hostLanguage(locale: unknown): string | undefined {
  * the tools do not take was told "Jamf publishes no translation for your
  * locale", which is untrue of a concepts.jamf.com page in `ko` or `pl`: the
  * site publishes both, and no `language` value names either.
+ *
+ * `content` is the page's markdown, read for the server's note that the
+ * edition asked for could not be read (see {@link unreadEdition}), which is
+ * not an absence and is not said to be one.
  */
-export function translationNote(contentLocale: unknown, requested: unknown, hostLocale: unknown): string | undefined {
+export function translationNote(
+  contentLocale: unknown,
+  requested: unknown,
+  hostLocale: unknown,
+  content?: unknown,
+): string | undefined {
   if (typeof contentLocale !== 'string' || contentLocale === '') {
     return undefined;
   }
@@ -137,7 +146,40 @@ export function translationNote(contentLocale: unknown, requested: unknown, host
   if (asked === undefined || toolLocale(contentLocale) === asked) {
     return undefined;
   }
+  const unread = unreadEdition(content, asked);
+  if (unread !== undefined) {
+    return asked === reader
+      ? `Shown in ${contentLocale} — the edition in your locale could not be read (${unread}).`
+      : `Shown in ${contentLocale} — the ${asked} edition could not be read (${unread}).`;
+  }
   return asked === reader
     ? `Shown in ${contentLocale} — Jamf publishes no translation for your locale.`
     : `Shown in ${contentLocale} — Jamf publishes no ${asked} translation.`;
+}
+
+/**
+ * The note a concepts.jamf.com or support.jamf.com page ends with when the
+ * edition asked for could not be read and the page asked for was served in
+ * its place: `unreadEdition` in src/core/services/static-article-service.ts,
+ * which the server appends to `content` as `*Note: …*` and does not put in
+ * `structuredContent` on its own. The edition, and why it could not be read.
+ */
+const UNREAD_EDITION = /The ([A-Za-z]{2}(?:-[A-Za-z]{2})?) edition of this \w+ could not be read \((.+?)\)\. Showing /;
+
+/**
+ * Why the `asked` edition of the page could not be read, as the note `content`
+ * ends with says it ("HTTP 503 Service Unavailable", "the request timed
+ * out"), or undefined when it says no such thing: Jamf publishes none.
+ *
+ * Until 2026-12-15 the view said "Jamf publishes no ja-JP translation" of a
+ * page whose ja-JP edition failed with a 5xx or a timeout, above a page that
+ * ends by saying that edition could not be read. A 503 is not an absence:
+ * the same call can find the edition a minute later.
+ */
+function unreadEdition(content: unknown, asked: string): string | undefined {
+  if (typeof content !== 'string') {
+    return undefined;
+  }
+  const found = UNREAD_EDITION.exec(content);
+  return found !== null && toolLocale(found[1]) === asked ? found[2] : undefined;
 }
