@@ -13,6 +13,15 @@ export const FT_META = {
   BUNDLE: 'bundle',
   LEGACY_TOPICNAME: 'legacy_topicname',
   LEGACY_URL: 'legacy_url',
+  /**
+   * The DITA source file a topic is built from, which is how one topic's
+   * editions in different locales are told apart from other topics: Jamf
+   * names a translation's file after the en-US one with its locale in front,
+   * `JamfPro/Documentation/Topics/ja-jp_t_Configuring_the_Branding_Settings.dita`
+   * for `…/t_Configuring_the_Branding_Settings.dita`. See
+   * `topicSourceKey` in topic-resolver.ts.
+   */
+  TOPIC_PATH: 'dita:topicPath',
   ZOOMIN_METADATA: 'zoominmetadata',
   CONTENT_TYPE: 'jamf:contentType',
   /**

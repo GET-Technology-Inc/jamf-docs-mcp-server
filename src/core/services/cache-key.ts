@@ -135,7 +135,13 @@ export interface CacheKeySpaces {
   // the 2,579 five en-US TOCs listed on 2026-09-28. The shape is unchanged,
   // so nothing tells the two apart on read; the namespace moves and v1
   // entries expire on their TTL.
-  'ft-topic-index-v2': { mapId: string };
+  // v3 (2026-12-15): the value is an object, `{ pages, sources }`, not the
+  // pages' entries alone: `sources` is each topic's `topicSourceKey`, which
+  // finds its edition in another locale's map for a `language` that names no
+  // page by the url's name (`TopicResolver.resolveEdition`). A v2 entry is an
+  // array, which this build cannot read; the namespace moves and v2 entries
+  // expire on their TTL.
+  'ft-topic-index-v3': { mapId: string };
   // `mapId` and nothing else. `fetchGlossaryToc` calls `fetchMapToc(mapId)`
   // and `fetchGlossaryContent` calls `fetchTopicContent(mapId, contentId)`;
   // the `locale` both functions also take never reaches the fetch, and a
@@ -293,7 +299,7 @@ const CACHE_NAMESPACE_REGISTRY: {
   'ft-article-v3': true,
   'ft-toc-v2': true,
   'ft-tocindex-v3': true,
-  'ft-topic-index-v2': true,
+  'ft-topic-index-v3': true,
   'glossary-toc': true,
   'glossary-content': true,
   'static-article-v3': true,
