@@ -69,10 +69,11 @@ describe('a Chinese or Japanese query with no results', () => {
 
   it('leaves out a Japanese word in Hiragana alone, as it does an English stop word', async () => {
     // From a live support.jamf.com title, "Get support from the Jamf account team".
-    // から ("from") would otherwise be the third word.
+    // から ("from") would otherwise be the second word. アカウントチーム is a
+    // run of Katakana, one word since 2026-12-15 (see wordsOf).
     const reply = await suggest('"アカウントチームからのサポートを受ける"', 'ja-JP');
 
-    expect(reply.structured).toEqual(['アカウント チーム サポート']);
+    expect(reply.structured).toEqual(['アカウントチーム サポート 受ける']);
   });
 
   it('keeps a Japanese word of Kanji and Hiragana, which is not Hiragana alone', async () => {

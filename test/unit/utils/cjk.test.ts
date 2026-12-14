@@ -52,6 +52,33 @@ describe('splitWords', () => {
   });
 });
 
+describe('splitWords with katakanaWhole', () => {
+  // Cut by the Unicode rules on Node 26 (2026-12-15), each of these
+  // loanwords is pieces that are no words: コン | フ | ィ | ギ | ュ | レ | ー |
+  // ション | プロファイル, イン | ベン | トリ | プ | リ | ロード, and so on.
+  it.each([
+    ['コンフィギュレーションプロファイル', ['コンフィギュレーションプロファイル']],
+    ['インベントリプリロード の設定', ['インベントリプリロード', 'の', '設定']],
+    ['アクティベーションコードのエラー', ['アクティベーションコード', 'の', 'エラー']],
+    ['エクステンションアトリビュート', ['エクステンションアトリビュート']],
+    // Half-width Katakana, with its long vowel mark ｰ.
+    ['ｱｸﾃｨﾍﾞｰｼｮﾝｺｰﾄﾞ', ['ｱｸﾃｨﾍﾞｰｼｮﾝｺｰﾄﾞ']],
+  ])('keeps each run of Katakana in %j one word', (text, words) => {
+    expect(splitWords(text, latin, { katakanaWhole: true })).toEqual(words);
+  });
+
+  it('cuts at the middle dot, and cuts the rest as without it', () => {
+    expect(splitWords(MIXED, latin, { katakanaWhole: true }))
+      .toEqual(['推送', '證書', '續約', 'renew', 'パスワード', 'リセット']);
+    expect(splitWords('ソフトウェア・アップデートを実行する', latin, { katakanaWhole: true }))
+      .toEqual(['ソフトウェア', 'アップデート', 'を', '実行', 'する']);
+  });
+
+  it('is not the default, which cuts as Fluid Topics does', () => {
+    expect(splitWords('インベントリプリロード', latin)).toEqual(['イン', 'ベン', 'トリ', 'プ', 'リ', 'ロード']);
+  });
+});
+
 describe('NON_LATIN_LETTER', () => {
   it.each(['憑證', 'パスワード', '인증서', 'ใบรับรอง', 'сертификат', 'MDM 設定'])(
     'finds a letter of another script than Latin in %j', (text) => {
