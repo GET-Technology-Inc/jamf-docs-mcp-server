@@ -823,6 +823,42 @@ describe('formatArticleCompact()', () => {
       expect(compact.length).toBeLessThan(full.length);
     });
 
+    // Live on 2026-12-15, a 2,614-token support.jamf.com article at
+    // `maxTokens: 1000` previewed in compact and said full was the complete
+    // content; full at that budget was cut to 987 tokens.
+    describe('what the preview line says full gets', () => {
+      const previewLine = (tokenInfo: Parameters<typeof createTokenInfo>[0]): string => {
+        const output = formatArticleCompact(makeArticle({
+          content: makeLongContent(),
+          tokenInfo: createTokenInfo(tokenInfo),
+        }));
+        return /\*\[Showing preview\.[^\n]*\]\*/.exec(output)?.[0] ?? '';
+      };
+
+      it('the complete content, when the body was not cut to maxTokens', () => {
+        expect(previewLine({ truncated: false, maxTokens: 5000 })).toBe(
+          '*[Showing preview. Use outputMode="full" for complete content, or section="<name>" for specific section.]*',
+        );
+      });
+
+      it('more, cut to the same budget, and a larger maxTokens for the rest, when the body was cut', () => {
+        expect(previewLine({ truncated: true, tokenCount: 987, maxTokens: 1000 })).toBe(
+          '*[Showing preview. outputMode="full" shows more, but is cut to `maxTokens: 1000` too: '
+          + 'raise `maxTokens` with it for complete content, or use section="<name>" for specific section.]*',
+        );
+      });
+
+      it('no larger maxTokens at the largest there is: 49,999 advises one, 50,000 does not', () => {
+        expect(previewLine({ truncated: true, maxTokens: 49999 })).toContain('raise `maxTokens`');
+        const atLimit = previewLine({ truncated: true, maxTokens: 50000 });
+        expect(atLimit).toBe(
+          '*[Showing preview. outputMode="full" shows more, but is cut to `maxTokens: 50000` too, '
+          + 'the largest `maxTokens` can be: use section="<name>" for specific section.]*',
+        );
+        expect(atLimit).not.toContain('complete content');
+      });
+    });
+
     it('should not show truncation notice when content fits in preview', () => {
       // Arrange — short content
       const article = makeArticle({ content: 'Short paragraph.' });

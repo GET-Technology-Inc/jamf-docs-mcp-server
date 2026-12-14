@@ -336,6 +336,30 @@ export function buildArticleContentView(
 }
 
 /**
+ * The line under a compact preview: what else gets the content it withheld.
+ *
+ * `outputMode: "full"` sends the body the pipeline cut to `maxTokens`, so it
+ * is the complete content only when that cut left the article whole. Until
+ * 2026-12-15 the line said "Use outputMode="full" for complete content"
+ * either way. Live that day, support.jamf.com's Troubleshooting Automated
+ * Device Enrollment (2,614 tokens) at `maxTokens: 1000` previewed 269 tokens
+ * and said so; full at the same budget returned 987 tokens and "Content
+ * truncated due to token limit". When the body was cut, the line says full is
+ * cut to the same budget, and advises a larger one, or at the largest
+ * `maxTokens` there is, `section`.
+ */
+function previewAdvice(tokenInfo: TokenInfo): string {
+  const section = 'section="<name>" for specific section';
+  if (!tokenInfo.truncated) {
+    return `Showing preview. Use outputMode="full" for complete content, or ${section}.`;
+  }
+  const cut = `Showing preview. outputMode="full" shows more, but is cut to \`maxTokens: ${String(tokenInfo.maxTokens)}\` too`;
+  return tokenInfo.maxTokens < TOKEN_CONFIG.MAX_TOKENS_LIMIT
+    ? `${cut}: raise \`maxTokens\` with it for complete content, or use ${section}.`
+    : `${cut}, the largest \`maxTokens\` can be: use ${section}.`;
+}
+
+/**
  * Format an article in compact mode.
  *
  * Shows only a preview (~500 tokens) of the content. When the preview withheld
@@ -357,9 +381,7 @@ export function formatArticleCompact(
   markdown += view.content;
 
   if (isPreviewTruncated) {
-    markdown += '\n\n*[Showing preview. '
-      + 'Use outputMode="full" for complete content, '
-      + 'or section="<name>" for specific section.]*';
+    markdown += `\n\n*[${previewAdvice(article.tokenInfo)}]*`;
     markdown += formatCompactSectionsList(article.sections);
   }
 
