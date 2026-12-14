@@ -22,6 +22,15 @@ export interface SearchSuggestions {
    */
   suggestedTopics: { id: TopicId; name: string }[];
   tips: string[];
+  /**
+   * The query with each word marked `+` as a plain word and each marked `-`
+   * left out, set only when that finds something where the query found
+   * nothing: a marked word, which a page must have or must not, is what
+   * emptied the search. Set by
+   * `suggestionsThatFind` (search-suggestion-checks.ts), which searches it;
+   * never by `generateSearchSuggestions`.
+   */
+  withoutMarks?: string;
 }
 
 /**
@@ -732,6 +741,12 @@ export function generateSearchSuggestions(
 export function formatSearchSuggestions(query: string, suggestions: SearchSuggestions): string {
   let output = `No results found for "${query}"\n\n`;
   output += '## Search Suggestions\n\n';
+
+  if (suggestions.withoutMarks !== undefined) {
+    output += 'No page has every word marked `+` and none marked `-`. ' +
+      `**Without those marks**: \`${suggestions.withoutMarks}\` finds results ` +
+      '(each `+word` searched as a plain word, each `-word` left out).\n\n';
+  }
 
   if (suggestions.simplifiedQuery !== null) {
     output += `**Try simpler query**: \`${suggestions.simplifiedQuery}\`\n\n`;

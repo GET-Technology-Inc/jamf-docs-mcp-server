@@ -1,0 +1,127 @@
+/**
+ * The search suggestions a search that found nothing makes, checked against
+ * the search itself: each query suggested is searched, with the filters the
+ * search had, and kept only when that finds something.
+ *
+ * `generateSearchSuggestions` reads only the query, and knows which of the
+ * query's words the backend searched (see `findsMore` there). It cannot know
+ * what a filter leaves: a synonym that finds pages across the documentation
+ * may find none in the product or version searched. Live on 2026-12-15,
+ * `sso` with `product: "jamf-teacher"` had no results and was suggested
+ * `single sign-on`, `authentication`, `identity` and `login`. With the same
+ * product, the first three had no results either, and `login` had 2.
+ *
+ * A filter Fluid Topics applies is a product or a version: a topic is set
+ * aside when it would leave nothing, and a document type is searched again
+ * without it (`applyFiltersWithFallback` and `resolveSearchResults` in
+ * search-service.ts). A SearchProvider is handed every filter, and may apply
+ * any. So a search with none of those is not checked, as what was suggested
+ * for it can be searched just as the suggestion says.
+ *
+ * Each suggestion is a search of its own, of the same cached request a
+ * caller who runs it makes (`buildSearchCacheKey`): the one run here answers
+ * that one from the cache. A search that found nothing makes at most six
+ * suggestions (`generateSearchSuggestions`), all searched at once, as the
+ * other sources are searched beside it (search.ts).
+ */
+
+import type { SearchParams, SearchRanker } from '../types.js';
+import type { ServerContext } from '../types/context.js';
+import { searchDocumentation } from './search-service.js';
+import type { SearchSuggestions } from './search-suggestions.js';
+
+/**
+ * A word with `+` before it, at the start of the query or after a space: one
+ * a page must have, in Fluid Topics (see `MUST_OR_MUST_NOT` in
+ * search-suggestions.ts). A plus inside a word, as in `Self Service+`, is no
+ * such mark.
+ */
+const MUST = /(^|\s)\++(?=[^\s+-])/gu;
+
+/**
+ * A word with `-` before it, at the start of the query or after a space, and
+ * the mark: one a page must not have. A hyphen inside a word, or on its own,
+ * is no such mark (`wi-fi` and `certificate - push` find what `wi fi` and
+ * `certificate push` do).
+ */
+const MUST_NOT = /(^|\s)-+[^\s+-]\S*/gu;
+
+/**
+ * `query` with each word marked `+` as a word a page may have, as any other
+ * is, and each marked `-` left out, or undefined when it has no such mark, or
+ * nothing but words marked `-`.
+ */
+export function withoutMarks(query: string): string | undefined {
+  const unmarked = query.replace(MUST_NOT, '$1').replace(MUST, '$1');
+  if (unmarked === query) { return undefined; }
+  // Only the spaces a word left out leaves are collapsed: any other, such as
+  // an ideographic one, is kept as typed (see queryForFluidTopics).
+  const spaced = unmarked.replace(/ {2,}/gu, ' ').trim();
+  return spaced === '' ? undefined : spaced;
+}
+
+/**
+ * Whether `query`, searched as `params` were, with the same filters, finds
+ * something, and keeps every filter: a search whose filters were relaxed to
+ * find something did not find it under them. A search that could not be
+ * completed says nothing either way, and counts as finding something, so that
+ * an unreachable backend takes no suggestion away.
+ */
+async function findsUnderTheSameFilters(
+  ctx: ServerContext, params: SearchParams, query: string,
+): Promise<boolean> {
+  const found = await searchDocumentation(ctx, { ...params, query, page: 1, limit: 1 });
+  if (found.searchErrorMessage !== undefined) { return true; }
+  return found.pagination.totalItems > 0 && found.filterRelaxation === undefined;
+}
+
+/**
+ * Whether the search had a filter the backend applies (see the module's
+ * comment): a product, a version other than "current", and for a
+ * SearchProvider, a topic or a document type too.
+ */
+function filteredByTheBackend(params: SearchParams, rankedBy: SearchRanker | undefined): boolean {
+  return params.product !== undefined
+    || (params.version !== undefined && params.version !== 'current')
+    || (rankedBy !== 'fluid-topics' && (params.topic !== undefined || params.docType !== undefined));
+}
+
+/**
+ * `suggestions` for the search `params` that found nothing, ranked by
+ * `rankedBy`, with what it can find:
+ *
+ * - When the backend applied a filter, only the suggested queries that find
+ *   something under it (see `findsUnderTheSameFilters`).
+ * - When Fluid Topics searched a query with a word marked `+` or `-`, which a
+ *   page must have or must not, and the query without those marks finds
+ *   something, that query, as `withoutMarks`. Until 2026-12-15 nothing said
+ *   that a marked word was what found nothing: live that day,
+ *   `enrollment +xyzzyq` had no results and was suggested `mdm` alone, and
+ *   `certificate -certificate` `certificates`, `cert`, `ssl` and `tls`,
+ *   while `enrollment xyzzyq` had 49 results, and `certificate` thousands. It is suggested only when it
+ *   finds something: `xyzzyq +qwvzx` finds nothing either way.
+ */
+export async function suggestionsThatFind(
+  ctx: ServerContext,
+  params: SearchParams,
+  suggestions: SearchSuggestions,
+  rankedBy: SearchRanker | undefined,
+): Promise<SearchSuggestions> {
+  const unmarked = rankedBy === 'fluid-topics' ? withoutMarks(params.query) : undefined;
+  const checked = filteredByTheBackend(params, rankedBy);
+  const finds = async (query: string): Promise<boolean> =>
+    !checked || await findsUnderTheSameFilters(ctx, params, query);
+
+  const [simplified, alternatives, withoutMarksFinds] = await Promise.all([
+    suggestions.simplifiedQuery !== null ? finds(suggestions.simplifiedQuery) : false,
+    Promise.all(suggestions.alternativeKeywords.map(finds)),
+    unmarked !== undefined ? findsUnderTheSameFilters(ctx, params, unmarked) : false,
+  ]);
+
+  return {
+    ...suggestions,
+    simplifiedQuery: simplified ? suggestions.simplifiedQuery : null,
+    alternativeKeywords: suggestions.alternativeKeywords.filter((_, i) => alternatives[i] === true),
+    ...(withoutMarksFinds && unmarked !== undefined ? { withoutMarks: unmarked } : {}),
+  };
+}
