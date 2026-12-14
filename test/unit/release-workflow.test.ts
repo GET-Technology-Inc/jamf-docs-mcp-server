@@ -379,9 +379,10 @@ describe('the held day\'s dry run', () => {
 // the floor turns both the held day's dry run and the Release step red while
 // every PR check on the bump itself stays green: semantic-release is a
 // devDependency no test runs, and ci.yml's legs only install it.
-// On 25.0.9 the line and the floor agree; semantic-release 26.0.1 raises the
-// floor to >=26.13 while this step says 24.x, which is the open bump this was
-// written against and what it holds the next one to.
+// It was written against Dependabot's #423 (semantic-release 25.0.9 to
+// 26.0.1), which raised the floor to >=26.13 while this step said 24.x, and
+// failed here and nowhere else. The release now runs on 26.x, which every
+// piece of the 26.0.2 toolchain accepts; this holds the next bump to it.
 //
 // A floor can sit inside a major (>=26.13), so every component is read, not
 // just the first. Each side is read for what it can be: `node-version` names
@@ -438,9 +439,14 @@ const askedNode = (): string =>
 
 // semantic-release and every plugin .releaserc.json loads: each is its own
 // package with its own engines, and the run is only as portable as the
-// strictest of them.
+// strictest of them. Since 26, semantic-release is a CLI over
+// @semantic-release/core, which runs every step (its index.js imports
+// core) and is a separate package with its own engines: 1.0.0 says
+// '>=26.13' like semantic-release 26.0.2 does, but a core minor under
+// semantic-release's `^1.0.0` can raise it on its own.
 const toolchain = [
   'semantic-release',
+  '@semantic-release/core',
   ...(JSON.parse(fs.readFileSync(path.join(ROOT, '.releaserc.json'), 'utf8')) as {
     plugins: (string | [string, unknown])[];
   }).plugins.map(plugin => (Array.isArray(plugin) ? plugin[0] : plugin)),

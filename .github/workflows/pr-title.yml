@@ -8,7 +8,7 @@ name: PR Title
 # On 2026-09-21 that lost a release outright. PR #296 carried sixteen commits
 # including a `feat`, was squashed under a title starting `chore:`, and
 # commit-analyzer reported "Analysis of 1 commits complete: no release".
-# Nothing was published, and because `chore` is `hidden: true` in the changelog
+# Nothing was published, and because `chore` is hidden in the changelog
 # preset the changes would not have surfaced in any later release notes either.
 # Every check was green the whole time.
 #
