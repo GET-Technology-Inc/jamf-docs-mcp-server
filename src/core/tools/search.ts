@@ -761,7 +761,7 @@ async function buildNoResultsResponse(
       searchedLoosely: found.queryNote !== undefined,
       hasDocTypeFilter: params.docType !== undefined,
     },
-  ), found.rankedBy);
+  ), found);
 
   /**
    * Queries a client can run, and nothing else.

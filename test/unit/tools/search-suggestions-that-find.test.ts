@@ -77,6 +77,55 @@ describe('a search with a product filter that found nothing', () => {
   });
 });
 
+describe('a filter the check holds a suggestion to', () => {
+  it('is the product, which a suggestion found only outside of does not find', async () => {
+    // PRESTAGE is Jamf Pro's, and the stub answers whatever the filters: the
+    // local product filter is what finds no Jamf Protect page.
+    const { ctx } = searchUpstream({ clusteredSearch: findsOnly('login') });
+
+    const reply = await callSearch(ctx, { query: 'sso', product: 'jamf-protect' });
+
+    expect(reply.structuredContent?.suggestions).toEqual([]);
+  });
+
+  it('is not a topic Fluid Topics\' results are without, which is set aside as it is with no product', async () => {
+    const { ctx } = searchUpstream({ clusteredSearch: findsOnly('login') });
+
+    const reply = await callSearch(ctx, { query: 'sso', product: 'jamf-pro', topic: 'printers' });
+
+    expect(reply.structuredContent?.suggestions).toEqual(['login']);
+  });
+
+  it('is not a document type Fluid Topics\' results are without', async () => {
+    const { ctx } = searchUpstream({ clusteredSearch: findsOnly('login') });
+
+    const reply = await callSearch(ctx, { query: 'sso', product: 'jamf-pro', docType: 'release-notes' });
+
+    expect(reply.structuredContent?.suggestions).toEqual(['login']);
+  });
+
+  it('is not a product the search could not filter by, as no search made with it can', async () => {
+    // Jamf classifies nothing as Jamf Routines, and the maps list has no map
+    // of its publication: the search went out unlimited by the product.
+    const { ctx, requests } = searchUpstream({ clusteredSearch: findsOnly('login'), maps: [] });
+
+    const reply = await callSearch(ctx, { query: 'sso', product: 'jamf-routines' });
+
+    expect(reply.text).toContain('The product filter "jamf-routines" was not applied');
+    expect(reply.structuredContent?.suggestions).toEqual(['single sign-on', 'authentication', 'identity', 'login']);
+    // Nothing checked: the search had no filter that held.
+    expect(searchRequests(requests)).toHaveLength(1);
+  });
+
+  it('is the version, where a product could not be filtered by', async () => {
+    const { ctx } = searchUpstream({ clusteredSearch: findsOnly('login'), maps: [] });
+
+    const reply = await callSearch(ctx, { query: 'sso', product: 'jamf-routines', version: '11.5.0' });
+
+    expect(reply.structuredContent?.suggestions).toEqual(['login']);
+  });
+});
+
 describe('a search Fluid Topics ran with no filter it applies', () => {
   it('suggests what it did, and searches nothing more', async () => {
     const { ctx, requests } = searchUpstream();

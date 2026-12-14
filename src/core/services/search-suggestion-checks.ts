@@ -25,7 +25,7 @@
  * other sources are searched beside it (search.ts).
  */
 
-import type { SearchParams, SearchRanker } from '../types.js';
+import type { SearchDocumentationResult, SearchParams, SearchRanker } from '../types.js';
 import type { ServerContext } from '../types/context.js';
 import { searchDocumentation } from './search-service.js';
 import type { SearchSuggestions } from './search-suggestions.js';
@@ -61,34 +61,59 @@ export function withoutMarks(query: string): string | undefined {
 }
 
 /**
+ * The filters the backend applies, of those a search names when it sets one
+ * aside (`filterRelaxation.removed`), less those the search that found
+ * nothing could not apply either: a product, for Fluid Topics, and for a
+ * SearchProvider, a topic and a document type too (see the module's comment).
+ *
+ * A product the search could not filter by (Jamf classifies nothing under it,
+ * and no map of its publication was found) is named as set aside by every
+ * search made with it, the one that found nothing too. And a topic or a
+ * document type Fluid Topics' results do not have is set aside for any query.
+ * Until 2026-12-15 a suggestion was dropped for either: with
+ * `product: "jamf-routines"` and no map of its publication, a search that
+ * found nothing was suggested nothing, though `login` found pages in the
+ * search as made, unlimited by the product; and with `product: "jamf-pro"`
+ * and `topic: "printers"`, `sso` was suggested nothing, though the same
+ * search without the product, whose topic is set aside just the same, kept
+ * all four synonyms.
+ */
+function heldFilters(rankedBy: SearchRanker | undefined, notApplied: readonly string[]): (name: string) => boolean {
+  return name => !notApplied.includes(name) && (rankedBy !== 'fluid-topics' || name === 'product');
+}
+
+/**
  * Whether `query`, searched as `params` were, with the same filters, finds
- * something, and keeps every filter: a search whose filters were relaxed to
- * find something did not find it under them. A search that could not be
- * completed says nothing either way, and counts as finding something, so that
- * an unreachable backend takes no suggestion away.
+ * something, and keeps every filter `held` says the backend applied: a search
+ * whose product was set aside to find something did not find it in that
+ * product. A search that could not be completed says nothing either way, and
+ * counts as finding something, so that an unreachable backend takes no
+ * suggestion away.
  */
 async function findsUnderTheSameFilters(
-  ctx: ServerContext, params: SearchParams, query: string,
+  ctx: ServerContext, params: SearchParams, query: string, held: (name: string) => boolean,
 ): Promise<boolean> {
   const found = await searchDocumentation(ctx, { ...params, query, page: 1, limit: 1 });
   if (found.searchErrorMessage !== undefined) { return true; }
-  return found.pagination.totalItems > 0 && found.filterRelaxation === undefined;
+  return found.pagination.totalItems > 0 && found.filterRelaxation?.removed.some(held) !== true;
 }
 
 /**
  * Whether the search had a filter the backend applies (see the module's
- * comment): a product, a version other than "current", and for a
- * SearchProvider, a topic or a document type too.
+ * comment): a product it could filter by, a version other than "current",
+ * and for a SearchProvider, a topic or a document type too.
  */
-function filteredByTheBackend(params: SearchParams, rankedBy: SearchRanker | undefined): boolean {
-  return params.product !== undefined
+function filteredByTheBackend(
+  params: SearchParams, rankedBy: SearchRanker | undefined, notApplied: readonly string[],
+): boolean {
+  return (params.product !== undefined && !notApplied.includes('product'))
     || (params.version !== undefined && params.version !== 'current')
     || (rankedBy !== 'fluid-topics' && (params.topic !== undefined || params.docType !== undefined));
 }
 
 /**
- * `suggestions` for the search `params` that found nothing, ranked by
- * `rankedBy`, with what it can find:
+ * `suggestions` for the search `params` that found nothing, `found`, with
+ * what it can find:
  *
  * - When the backend applied a filter, only the suggested queries that find
  *   something under it (see `findsUnderTheSameFilters`).
@@ -105,17 +130,23 @@ export async function suggestionsThatFind(
   ctx: ServerContext,
   params: SearchParams,
   suggestions: SearchSuggestions,
-  rankedBy: SearchRanker | undefined,
+  found: Pick<SearchDocumentationResult, 'rankedBy' | 'filterRelaxation'>,
 ): Promise<SearchSuggestions> {
+  const { rankedBy } = found;
+  // What the search that found nothing set aside: a product it could not
+  // filter by (see heldFilters). Nothing else, as a search that sets a filter
+  // aside does so to find something.
+  const notApplied = found.filterRelaxation?.removed ?? [];
+  const held = heldFilters(rankedBy, notApplied);
   const unmarked = rankedBy === 'fluid-topics' ? withoutMarks(params.query) : undefined;
-  const checked = filteredByTheBackend(params, rankedBy);
+  const checked = filteredByTheBackend(params, rankedBy, notApplied);
   const finds = async (query: string): Promise<boolean> =>
-    !checked || await findsUnderTheSameFilters(ctx, params, query);
+    !checked || await findsUnderTheSameFilters(ctx, params, query, held);
 
   const [simplified, alternatives, withoutMarksFinds] = await Promise.all([
     suggestions.simplifiedQuery !== null ? finds(suggestions.simplifiedQuery) : false,
     Promise.all(suggestions.alternativeKeywords.map(finds)),
-    unmarked !== undefined ? findsUnderTheSameFilters(ctx, params, unmarked) : false,
+    unmarked !== undefined ? findsUnderTheSameFilters(ctx, params, unmarked, held) : false,
   ]);
 
   return {
