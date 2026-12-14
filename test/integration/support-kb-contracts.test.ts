@@ -470,11 +470,15 @@ describe('support.jamf.com contracts', () => {
    * absolute support.jamf.com url in the article's own locale (2026-09-28).
    * Neither how many nor which host is pinned: an empty list is an answer,
    * and the reader resolves a relative url and keeps one on another host.
+   * `null` is an answer too, read as an empty list: by 2026-12-15 article
+   * 11038481 carried `relatedArticles: null`. What is pinned is that the key
+   * is where the reader looks, and that a list there has the shape it reads.
    */
   it('lists each article\'s related articles where includeRelated reads them', () => {
     for (const article of articles) {
-      expect(Array.isArray(article.relatedArticles), `${article.url} relatedArticles`).toBe(true);
-      for (const related of article.relatedArticles as { title?: unknown; url?: unknown }[]) {
+      const listed = article.relatedArticles;
+      expect(listed === null || Array.isArray(listed), `${article.url} relatedArticles: ${JSON.stringify(listed)}`).toBe(true);
+      for (const related of (listed ?? []) as { title?: unknown; url?: unknown }[]) {
         const what = `${article.url}: ${JSON.stringify(related)}`;
         expect(typeof related.title === 'string' && related.title.trim() !== '', what).toBe(true);
         expect(typeof related.url === 'string' && related.url.trim() !== '', what).toBe(true);

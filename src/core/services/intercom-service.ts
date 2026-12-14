@@ -662,7 +662,8 @@ export function logUnreadBlocks(ctx: ServerContext, url: string, page: IntercomA
  * Until 2026-09-28 they were not read, and `includeRelated` returned none for
  * a support.jamf.com article. Every one of 40 articles sampled across the
  * en, ja and zh-TW collections that day listed some: 37 listed 5, two 3 and
- * one 2, all on support.jamf.com, in the article's own locale.
+ * one 2, all on support.jamf.com, in the article's own locale. By 2026-12-15
+ * some carried `null` there instead, which reads as none.
  */
 function relatedFrom(article: Record<string, unknown>): IntercomRelatedArticle[] {
   return listOf(article.relatedArticles as { title?: unknown; url?: unknown }[] | undefined)
