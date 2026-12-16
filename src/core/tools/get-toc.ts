@@ -257,8 +257,9 @@ interface FlatTocEntry {
  * That is also why there is no `parentContentId` beside it. It would name the
  * parent by a field the parents mostly do not have: `TocEntry.contentId` is
  * optional, and a `TocProvider` serving its own store builds interior nodes
- * without one (the Cloudflare worker's `buildTree` gives every *section* node
- * `{title, url, children}` and attaches `contentId` only to article leaves).
+ * without one: a store that keeps sections apart from the articles under them
+ * has a `contentId` for the leaves and `{title, url, children}` for every
+ * *section* node above them.
  * A link key that is absent on the parents links nothing, while depth is
  * derived here and therefore always present.
  */

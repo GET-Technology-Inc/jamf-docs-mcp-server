@@ -26,9 +26,9 @@
  * from 2026-08-26 on. Each registry tarball was diffed against the one before
  * it. 19 of the 25 were Dependabot devDependency or lockfile bumps typed
  * `deps:`; the other 6 were human PRs typed fix(ci), fix(deps) or deps that
- * changed only CI config or the lockfile. One of them, 4.1.2, was deployed by
- * jamf-docs-mcp-worker to production as if it carried a glossary fix it did
- * not, and the upgrade had to be redone as 4.1.3.
+ * changed only CI config or the lockfile. One of them, 4.1.2, was taken up by
+ * a consumer as if it carried a glossary fix it did not, and that upgrade had
+ * to be redone as 4.1.3.
  *
  * It only ever holds a release back, never forces one: when it says
  * `changed=true`, semantic-release decides exactly as before. Commits it

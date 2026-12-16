@@ -85,8 +85,9 @@ jobs:
               '  `test/integration/data-contracts.test.ts`, support.jamf.com by',
               '  `test/integration/support-kb-contracts.test.ts`, and',
               '  concepts.jamf.com by `test/integration/concepts-contracts.test.ts`.',
-              '- Remember the downstream consumers: `jamf-docs-mcp-worker` (ingestion) and',
-              '  `jamf-docs-chatbot` (via RPC).',
+              '- Remember what reads this package: an application that ingests the',
+              '  documentation into a store of its own, and one that asks it per request.',
+              '  Drift that only degrades a reply reaches both of them.',
             ].join('\n');
 
             const { owner, repo } = context.repo;
