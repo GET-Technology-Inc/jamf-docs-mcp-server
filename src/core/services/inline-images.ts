@@ -181,8 +181,10 @@ export function imageStoreFor(ctx: ServerContext): ImageStore {
  * Only an image that was stored is rewritten. A ref the markdown carries has
  * to be one a read can answer — a dead ref shows a reader nothing and tells
  * them nothing, where the `(image)` placeholder at least names the image — so
- * an image the store refuses keeps that placeholder and the bytes are dropped
- * as they were before. Each failure is logged as a warning.
+ * an image the store refuses, or does not keep, keeps that placeholder and
+ * the bytes are dropped as they were before (see {@link putImage}, which
+ * reads back what it wrote to the default store). Each failure is logged as a
+ * warning.
  *
  * Distinct images are stored once each, however many times a page inlines
  * them: the same toolbar icon repeats inside one article, and two inlined
@@ -223,18 +225,21 @@ export async function storeInlineImages(store: ImageStore, html: string): Promis
     }
   }
 
-  // Stored by digest, not by `src`: two spellings of one image's base64 are
-  // one entry, and one `put` answers for both.
+  // Stored by the whole address a ref is written at, not by `src`: two
+  // spellings of one image's base64 are one entry and one `put` answers for
+  // both, while the same bytes declared under two media types are one digest
+  // under two addresses — `(sha, png)` and `(sha, gif)` are two keys, so a
+  // `put` under one of them stores nothing under the other.
   const stored = new Map<string, boolean>();
   let rewrote = false;
   for (const { image, elements } of found.values()) {
-    let resolvable = stored.get(image.sha);
+    const uri = inlineImageUri(image.sha, image.ext);
+    let resolvable = stored.get(uri);
     if (resolvable === undefined) {
       resolvable = await putImage(store, image);
-      stored.set(image.sha, resolvable);
+      stored.set(uri, resolvable);
     }
     if (resolvable) {
-      const uri = inlineImageUri(image.sha, image.ext);
       for (const node of elements) {
         node.attr('src', uri);
       }
@@ -285,15 +290,40 @@ export async function readInlineImage(
   return { sha, ext, base64 };
 }
 
-/** Store one image, answering whether a ref to it can now be resolved. */
+/**
+ * Store one image, answering whether a ref to it can now be resolved.
+ *
+ * **The default store is read back, not taken at its word.** `ctx.cache` is a
+ * guarded cache (`cache-guard.ts`): its `set` never throws, by design, so that
+ * nothing a cache does can fail a reply — it logs the failure and returns. On
+ * that path, which is every server that configures no `imageProvider`, the
+ * `catch` below cannot fire, so a write that never landed used to answer
+ * `true` and the markdown named an image `resources/read` then could not
+ * answer, for a whole article TTL. So the write is confirmed by making the
+ * read the ref promises: a store that refused it — a full disk, a quota, an
+ * entry over the store's own size ceiling, one it simply did not keep — keeps
+ * the `(image)` placeholder instead.
+ *
+ * A provider is core's own object and is not guarded, so a `put` that throws
+ * or rejects is seen here and is the answer. It is not read back as well: a
+ * `put` that resolves is a host application saying it stored the image, and a
+ * read per image is a round trip to a store core knows nothing about.
+ */
 async function putImage(store: ImageStore, image: InlineImage): Promise<boolean> {
   try {
     if (store.provider !== undefined) {
       await store.provider.put(image);
-    } else {
-      await store.cache.set(imageCacheKey(image.sha, image.ext), image, store.ttl);
+      return true;
     }
-    return true;
+    await store.cache.set(imageCacheKey(image.sha, image.ext), image, store.ttl);
+    if (await readInlineImage(store, image.sha, image.ext) !== null) {
+      return true;
+    }
+    store.logger?.warning(
+      `The store did not keep the inline image ${image.sha}.${image.ext}.`
+      + ' It is named in the article instead of shown.',
+    );
+    return false;
   } catch (error) {
     store.logger?.warning(
       `Could not store the inline image ${image.sha}.${image.ext}: ${String(error)}.`

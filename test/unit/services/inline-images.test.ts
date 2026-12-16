@@ -103,6 +103,29 @@ describe('an inline image', () => {
     expect(cacheCalls(store).writes).toHaveLength(2);
   });
 
+  it('is stored under each media type the page declares it as', async () => {
+    // One digest, two addresses: `(sha, png)` and `(sha, gif)` are two keys and
+    // two refs. Deduping on the digest alone stored the first and rewrote
+    // both, and the second ref then named a key nothing had been written to —
+    // dead for the life of the article entry, and dead again after a recovery
+    // fetch, which repeats the same skip. Rare (of 1,014 images measured,
+    // 98.5% were PNG and the rest JPEG) and silent.
+    const store = memoryStore();
+    const sameBytes = `data:image/gif;base64,${PNG_BASE64}`;
+
+    const html = await storeInlineImages(store, page(PNG, sameBytes));
+
+    expect(cacheCalls(store).writes).toEqual([
+      expect.stringContaining('inline-image'),
+      expect.stringContaining('inline-image'),
+    ]);
+    expect(html).toContain(`${IMAGE_URI_PREFIX}${PNG_SHA}.png`);
+    expect(html).toContain(`${IMAGE_URI_PREFIX}${PNG_SHA}.gif`);
+    // Both refs answer, and each with the media type its own address names.
+    expect(await readInlineImage(store, PNG_SHA, 'png')).toEqual({ sha: PNG_SHA, ext: 'png', base64: PNG_BASE64 });
+    expect(await readInlineImage(store, PNG_SHA, 'gif')).toEqual({ sha: PNG_SHA, ext: 'gif', base64: PNG_BASE64 });
+  });
+
   it('is kept for the longest configured TTL, so a cached article outlives none of its images', () => {
     expect(inlineImageTtl({ search: 1, article: 4, products: 3, toc: 2 })).toBe(4);
     expect(inlineImageTtl({ search: 1, article: 2, products: 9, toc: 2 })).toBe(9);
@@ -124,6 +147,20 @@ describe('an image the store will not take', () => {
 
     expect(htmlToMarkdown(html)).toBe('Step 0 (image: Icon 0).');
     expect(warnings(store)).toEqual([expect.stringContaining(`${PNG_SHA}.png: Error: store is full`)]);
+  });
+
+  it('keeps the placeholder when the default store keeps nothing it was given', async () => {
+    // The failure a `try/catch` cannot see: `ctx.cache` is a guarded cache
+    // (`cache-guard.ts`) whose `set` never throws, so a write that failed, and
+    // one a store silently dropped, both look like a write that worked. The
+    // put is therefore confirmed by making the read the ref promises.
+    const store = memoryStore();
+    vi.mocked(store.cache.get).mockResolvedValue(null);
+
+    const html = await storeInlineImages(store, page(PNG));
+
+    expect(htmlToMarkdown(html)).toBe('Step 0 (image: Icon 0).');
+    expect(warnings(store)).toEqual([expect.stringContaining(`did not keep the inline image ${PNG_SHA}.png`)]);
   });
 
   it('is an SVG, which keeps the placeholder and is handed on byte-identical', async () => {
