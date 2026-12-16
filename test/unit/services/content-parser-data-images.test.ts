@@ -38,6 +38,21 @@ describe('an image held as a data: URI', () => {
     expect(markdown).not.toContain('base64');
   });
 
+  it('in a cell that holds a table of its own, which used to drop it', () => {
+    // A cell holding a nested table was converted by reading its text, and an
+    // image has none: the icon, and every code span and link beside it,
+    // vanished from the cell with nothing to say they had been there. The
+    // nested table itself is still flattened to its cells' text, as the case
+    // below pins — that is what a markdown table can hold.
+    const markdown = htmlToMarkdown(
+      '<table><tr><th>Outer</th></tr><tr><td><table><tr>'
+      + `<td>inner <img src="${PNG}" alt="Gear"> x</td><td><code>jamf recon</code></td>`
+      + '</tr></table></td></tr></table>',
+    );
+
+    expect(markdown).toBe('| Outer |\n| --- |\n| inner (image: Gear) x `jamf recon` |');
+  });
+
   it('while an image at an address is written as an image', () => {
     expect(htmlToMarkdown('<p><img src="https://learn.jamf.com/x.png" alt="Gear"></p>'))
       .toBe('![Gear](https://learn.jamf.com/x.png)');

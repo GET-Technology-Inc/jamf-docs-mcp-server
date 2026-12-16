@@ -299,10 +299,57 @@ Static and dynamic reference data accessible without tool calls:
 | Topics list | `jamf://topics` | Topic categories for filtering documentation searches |
 | Product TOC | `jamf://products/{productId}/toc` | The whole table of contents of a product's current documentation (template resource; see below) |
 | Product versions | `jamf://products/{productId}/versions` | Available documentation versions for a specific product (template resource) |
+| Inline image | `jamf-docs://image/{sha256}.{ext}` | One image an article carries inline, by the SHA-256 of its bytes (template resource; see below) |
 
 Template resources support tab-completion on `productId` in compatible clients. A `productId` of more than 100 characters is refused as invalid params, and one that names no product gets a body that says so and lists the product IDs.
 
 `jamf://products/{productId}/toc` holds the whole table of contents of the product's current en-US documentation, nested as `jamf_docs_get_toc` returns it in JSON, up to 20000 tokens counted from entry titles as that tool counts `maxTokens`. That is a bound on the titles, not on the size of the JSON, which also carries each entry's URL and ids. On 2026-09-28 every product fitted: the largest, Jamf Pro, was about 8,400 such tokens (794 entries, 267 KB of JSON). `complete` says whether `toc` is the whole tree. When it is not, `shownEntries` counts the entries it holds and `missing` says what is left out and, where `jamf_docs_get_toc` can return it, which call does. `mapId` is the map the entries were read from: with an entry's `contentId` it is the pair `jamf_docs_get_article` fetches that entry by. A map is one version in one language, so the pair needs no version or language beside it. `mapId` is absent when no one map is known for the entries; each entry's `url` still fetches it.
+
+### Inline images
+
+learn.jamf.com serves an article's screenshots and toolbar icons inside the
+page, as `data:image/png;base64,…`. Writing that base64 into the markdown cost
+more than the article — one 894-character icon was half of a 1,804-character
+page, and one screenshot made a page 27,203 tokens — so since 6.2.1 the parser
+left `(image)` in its place and dropped the bytes.
+
+The bytes are now kept, and the markdown names each image by the SHA-256 of its
+own bytes:
+
+```markdown
+You must click Expand ![Expand](jamf-docs://image/497790…1581.png) next to an item.
+```
+
+Reading that URI returns the image itself: `blob`, base64, with `mimeType`. The
+address is the digest and nothing else, so one icon inlined on fifty pages is
+stored once and the same page fetched twice names it identically. PNG, JPEG,
+GIF and WebP are kept; an SVG, an unknown media type or an image over 4 MiB
+keeps the `(image)` placeholder, as does any image a store refuses — a ref in
+the markdown is always one a read can answer. An image at an `https://` address
+is written as that address, unchanged.
+
+A read may carry `?mapId=…&contentId=…`, the article the ref was found in, as
+the MCP App's reads do. An image the server no longer holds is then fetched
+again from that article; without the pair, a miss is a not-found error naming
+`jamf_docs_get_article`. Nothing else in the URI is fetched, and the digest of
+what a store answers with is checked against the address before it is served.
+
+The images are kept in the cache, for the longest of the four TTLs, so that no
+cached article outlives its own images. A host application that stores them
+elsewhere sets `imageProvider` on the server context:
+
+```typescript
+import { createMcpServer, type ImageProvider } from '@get-technology-inc/jamf-docs-mcp-server/core';
+
+const imageProvider: ImageProvider = {
+  get: async (sha, ext) => await store.read(`${sha}.${ext}`),   // InlineImage | null
+  put: async (image) => { await store.write(`${image.sha}.${image.ext}`, image); },
+};
+```
+
+`put` is called while the article is being parsed, before it is returned, and a
+`put` that throws leaves that image named as `(image)` rather than as a ref
+nothing answers.
 
 ## MCP Prompts
 
@@ -470,6 +517,29 @@ website. The viewer renders them as *In this section*.
 It is derived from the map's TOC index, the same index the breadcrumb and the
 internal links are resolved from. An article loads that index once and shares
 it between all three.
+
+### Images in the viewer
+
+An article's inline images are shown as images, by reading the
+`jamf-docs://image/…` refs its markdown names (see
+[Inline images](#inline-images)). Each is read through the host, as the MCP
+Apps extension has an app do, so this needs no configuration beyond the host
+advertising `serverResources` — where it does not, every image is its alt text,
+which is also what each one shows until its bytes arrive and if a read fails.
+The reads are made as the images come into view, a few at a time, and each read
+carries the article's `mapId` and `contentId` so that an image the server has
+since dropped is fetched again rather than missing.
+
+No `_meta.ui.csp` is declared for the app, and none is needed. The MCP Apps
+specification fixes the policy for a UI resource that declares none
+(`specification/2026-01-26/apps.mdx`, Resource Format → Host Behavior: "If
+`ui.csp` is omitted, Host MUST use: … `img-src 'self' data:`; …"), and `data:`
+is in that policy where `blob:` is not — so the bytes are set as a `data:` url,
+the one form of them a host is required to render.
+
+An image read once is kept by its ref for as long as the panel is open, so a
+repaint — a theme change, a resize, going fullscreen, a Back — shows it again
+without reading it again.
 
 ### Developing the viewer
 
@@ -653,6 +723,10 @@ What each TTL covers:
   and internal links built when it was fetched; the glossary's term list and
   definitions; each learn.jamf.com map's topic index, which a page URL is
   resolved with; and the `jamf://topics` list.
+- The images an article carries inline are kept for the longest of these four,
+  whichever that is, so that no cached article outlives the images its markdown
+  names. They are addressed by the digest of their own bytes and cannot go
+  stale; the TTL only bounds the store. See [Inline images](#inline-images).
 - `CACHE_TTL_PRODUCTS`: the list of learn.jamf.com maps, which products,
   versions and publications are read from on every call, so the products and
   versions `jamf_docs_list_products` and `jamf://products` list are never

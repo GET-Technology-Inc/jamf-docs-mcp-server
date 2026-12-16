@@ -214,6 +214,11 @@ const KEPT_FOR: Readonly<Record<string, string | null>> = {
   // The titles a concepts.jamf.com section's index page lists, which its
   // table of contents and its search index are titled from.
   'static-section-titles': 'CACHE_TTL_TOC',
+  // The longest of the four, whichever that is (`inlineImageTtl`). An image
+  // is addressed by the digest of its own bytes, so it can never be stale;
+  // what it must not do is expire before an article that names it, and an
+  // article is kept for CACHE_TTL_ARTICLE.
+  'inline-image': null,
   // A minute, and an hour.
   'intercom-collections-failure': null,
   'metadata-product-availability': null,
@@ -403,11 +408,11 @@ describe('fetchArticleFromFt, called with its own TTLs', () => {
 
   it('keeps the map TOC index for tocCacheTtl, and the article for cacheTtl', async () => {
     expect(await writesFor({ cacheTtl: DAY, tocCacheTtl: 60_000 }))
-      .toEqual({ 'ft-tocindex-v3': [60_000], 'ft-article-v3': [DAY] });
+      .toEqual({ 'ft-tocindex-v3': [60_000], 'ft-article-v4': [DAY] });
   });
 
   it('without tocCacheTtl, keeps the index for cacheTtl, as it did before tocCacheTtl existed', async () => {
     expect(await writesFor({ cacheTtl: DAY }))
-      .toEqual({ 'ft-tocindex-v3': [DAY], 'ft-article-v3': [DAY] });
+      .toEqual({ 'ft-tocindex-v3': [DAY], 'ft-article-v4': [DAY] });
   });
 });

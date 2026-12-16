@@ -18,6 +18,7 @@ import {
 import { completeProduct } from '../completions.js';
 import { readProductToc, TOC_RESOURCE_MAX_TOKENS, type ProductTocBody } from './product-toc.js';
 import { failureReason } from '../services/failure-reason.js';
+import { registerInlineImageResource } from './inline-image.js';
 
 /**
  * Cache fields for a `resources/read` result that must not be reused.
@@ -229,5 +230,8 @@ export function registerResources(server: McpServer, ctx: ServerContext): void {
     }
   );
 
-  log.info('Registered resources: jamf://products, jamf://topics, jamf://products/{productId}/toc, jamf://products/{productId}/versions');
+  // The images the articles name: see inline-image.ts.
+  registerInlineImageResource(server, ctx);
+
+  log.info('Registered resources: jamf://products, jamf://topics, jamf://products/{productId}/toc, jamf://products/{productId}/versions, jamf-docs://image/{sha}.{ext}');
 }

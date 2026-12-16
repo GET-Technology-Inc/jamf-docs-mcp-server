@@ -169,10 +169,10 @@ describe('a support.jamf.com collection page, read by get_toc and get_article', 
 
     const kept = vi.mocked(ctx.cache.set).mock.calls
       .map(([key, , ttl]) => [key.split(':')[0], ttl])
-      .filter(([namespace]) => namespace === 'static-article-v3' || namespace === 'intercom-collection-toc-v3');
+      .filter(([namespace]) => namespace === 'static-article-v4' || namespace === 'intercom-collection-toc-v3');
     expect(kept.sort()).toEqual([
       ['intercom-collection-toc-v3', CACHE_TTL.toc],
-      ['static-article-v3', CACHE_TTL.article],
+      ['static-article-v4', CACHE_TTL.article],
     ]);
   });
 

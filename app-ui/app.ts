@@ -49,6 +49,7 @@ import {
 import { hostLanguage, translationNote } from './language.js';
 import { toolErrorText } from './tool-error.js';
 import { notice, textNotice } from './notice.js';
+import { showImages, type ImageBytes } from './images.js';
 
 // ---------------------------------------------------------------------------
 // Tool result shapes (mirrors of src/core/schemas/output.ts)
@@ -158,6 +159,14 @@ interface ArticleView {
   truncated: boolean;
   versionStatus?: 'latest' | 'superseded';
   contentLocale?: string;
+  /**
+   * The pair this article was fetched by, passed on with a read of one of
+   * its images so the server can fetch the image again if it no longer holds
+   * it (app-ui/images.ts). Absent for a concepts.jamf.com or
+   * support.jamf.com page, which has none.
+   */
+  mapId?: string;
+  contentId?: string;
   navigation?: {
     self: { title: string; url: string };
     parent?: { title: string; url: string };
@@ -299,6 +308,13 @@ const env = {
   locale: 'en-US',
   timeZone: undefined as string | undefined,
   canCopy: false,
+  /**
+   * Whether the host will proxy a `resources/read` for this app
+   * (`hostCapabilities.serverResources`). That read is the only way to the
+   * bytes of an image an article carries inline, so without it every one of
+   * them is its alt text, as it was before they were kept at all.
+   */
+  canReadResources: false,
   /** What the host says it has room for, when it says. */
   maxHeight: undefined as number | undefined,
 };
@@ -892,7 +908,7 @@ function articleHeader(view: ArticleView, tree: ArticleView['navigation'], langu
 
 function renderArticle(view: ArticleView, canGoBack: boolean, language: string | undefined): string {
   const prose = inlineProse(view.content);
-  const body = markdown(prose.text, { copy: env.canCopy });
+  const body = markdown(prose.text, { copy: env.canCopy, images: env.canReadResources });
   const sections = Array.isArray(view.sections) ? view.sections : [];
   const { html, used } = stampIds(body, sections);
 
@@ -991,7 +1007,7 @@ function renderGlossary(view: GlossaryView): string {
         ])}
       </header>
       ${incomplete}
-      <div class="prose">${markdown(only.definition, { copy: env.canCopy })}</div>
+      <div class="prose">${markdown(only.definition, { copy: env.canCopy, images: env.canReadResources })}</div>
       ${omitted}`;
   }
 
@@ -1110,6 +1126,32 @@ function paint(): void {
             ? renderGlossary(current.data)
             : renderPending(current.label, current.rows, current.verb);
   root.scrollTop = 0;
+  // After the markup is in the document, so the images to fetch can be found
+  // and so the watch covers the view on screen and no earlier one.
+  if (current.kind === 'article') {
+    showImages(root, readImage, { mapId: current.data.mapId, contentId: current.data.contentId });
+  }
+}
+
+/**
+ * Read one of an article's images through the host.
+ *
+ * `serverResources` is checked before any `<img>` is rendered at all
+ * (`env.canReadResources`), so a host that would refuse this is one for which
+ * there is nothing here to read.
+ */
+async function readImage(uri: string): Promise<ImageBytes | null> {
+  const result = await app.readServerResource({ uri });
+  const content = result.contents.at(0);
+  // `blob` and nothing else: the resource answers with the image's bytes, and
+  // a `text` body would be an error page or another resource entirely.
+  if (content === undefined || !('blob' in content) || content.blob === '') {
+    return null;
+  }
+  return {
+    mimeType: content.mimeType ?? 'application/octet-stream',
+    blob: content.blob,
+  };
 }
 
 function show(view: View, push: boolean): void {
@@ -1328,6 +1370,7 @@ void (async () => {
   }
   applyHostContext(app.getHostContext() ?? {});
   env.canCopy = app.getHostCapabilities()?.sandbox?.permissions?.clipboardWrite !== undefined;
+  env.canReadResources = app.getHostCapabilities()?.serverResources !== undefined;
 })();
 
 // ---------------------------------------------------------------------------

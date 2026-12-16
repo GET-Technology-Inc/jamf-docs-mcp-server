@@ -578,7 +578,7 @@ describe('fetchIntercomCollectionToc', () => {
     // Only what jamf_docs_get_article reads from the page is kept of it
     // (static-article-cache.ts), and no tree.
     expect(vi.mocked(ctx.cache.set).mock.calls.map(([key]) => key.split(':')[0]))
-      .toEqual(['static-article-v3', 'static-article-v3']);
+      .toEqual(['static-article-v4', 'static-article-v4']);
   });
 });
 

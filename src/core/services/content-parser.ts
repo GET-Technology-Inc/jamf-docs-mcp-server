@@ -13,6 +13,7 @@ import TurndownService from 'turndown';
 import { DOCS_BASE_URL, SELECTORS } from '../constants.js';
 import type { SelectorSet } from '../constants/limits.js';
 import { INTERNAL_LINK_SELECTOR, type InternalLinkResolver } from './ft-internal-link.js';
+import { IMAGE_URI_PREFIX } from './inline-images.js';
 import { titleProductSnippet } from './snippet.js';
 import { CJK_CHARACTER } from '../utils/cjk.js';
 
@@ -50,8 +51,47 @@ turndown.addRule('stripScripts', {
 interface ImageNode { nodeName: string; getAttribute: (name: string) => string | null }
 
 /**
- * An image a page carries inline, as a `data:` URI, and what is written for
- * it instead: `(image: <alt>)`, or `(image)` when it has no alt text.
+ * An image's alt text on one line, as both image rules write it. Takes the
+ * node Turndown hands a rule, whose type the library does not narrow.
+ */
+function imageAlt(node: unknown): string {
+  return ((node as ImageNode).getAttribute('alt') ?? '').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * An image whose bytes this server has stored, written as a Markdown image
+ * at the `jamf-docs://image/{sha256}.{ext}` ref that reads them back.
+ *
+ * The ref is written before Turndown runs, onto the `src` of every inline
+ * image the store accepted (`inline-images.ts`), so the rule below no longer
+ * matches it and this one does. Its own rule rather than Turndown's stock
+ * image rule because the alt text is escaped here exactly as the rule below
+ * escapes it — through this module's `turndown.escape`, which escapes a `<`
+ * and the `&` of a character reference as well — and because the ref needs
+ * none of the stock rule's destination escaping: it holds nothing but hex and
+ * one dot.
+ */
+turndown.addRule('storedInlineImages', {
+  filter: (node): boolean => {
+    const image = node as unknown as ImageNode;
+    return image.nodeName === 'IMG'
+      && (image.getAttribute('src') ?? '').trim().startsWith(IMAGE_URI_PREFIX);
+  },
+  replacement: (_content, node): string => {
+    const image = node as unknown as ImageNode;
+    return `![${turndown.escape(imageAlt(node))}](${(image.getAttribute('src') ?? '').trim()})`;
+  },
+});
+
+/**
+ * An image a page carries inline, as a `data:` URI, that was **not** stored,
+ * and what is written for it instead: `(image: <alt>)`, or `(image)` when it
+ * has no alt text.
+ *
+ * What reaches this rule is an SVG, an unregistered media type, a `data:` URI
+ * that is not base64, an image over the size ceiling, or any image at all
+ * when the caller stores none — `parseArticle` is a published deep import and
+ * a call that passes no store parses exactly as it did in 6.2.1.
  *
  * Turndown writes an image as `![alt](src)`, and a `data:` src is the whole
  * image in base64. Scanned live on 2026-12-15, 569 of the 7,198 topics of the
@@ -77,8 +117,7 @@ turndown.addRule('inlineDataImages', {
     return image.nodeName === 'IMG' && /^\s*data:/i.test(image.getAttribute('src') ?? '');
   },
   replacement: (_content, node): string => {
-    const image = node as unknown as ImageNode;
-    const alt = (image.getAttribute('alt') ?? '').replace(/\s+/g, ' ').trim();
+    const alt = imageAlt(node);
     return alt === '' ? '(image)' : `(image: ${turndown.escape(alt)})`;
   },
 });
@@ -126,17 +165,41 @@ const escapeMarkdownSyntax = turndown.escape.bind(turndown);
 turndown.escape = (text: string): string => escapeMarkdownSyntax(text).replace(MARKUP_IN_TEXT, '\\$&');
 
 /**
+ * How many cell conversions are running: zero outside the `tables` rule, one
+ * inside {@link cellMarkdown}, and more only if a cell holds a table whose own
+ * cells are converted. A table met while this is above zero is written flat
+ * (see the `tables` rule), which is what bounds the recursion.
+ *
+ * Module state, like the Turndown instance it belongs to, and sound for the
+ * same reason: a conversion is one synchronous call, so nothing else is
+ * converting while this is non-zero.
+ */
+let cellDepth = 0;
+
+/**
  * A cell's Markdown, flattened onto one line and safe inside a pipe row.
  *
  * Cells are converted through Turndown again so inline markup survives — a
- * `<code>` in a settings table is half the reason the row is worth reading —
- * but a cell holding a nested table falls back to its text, escaped as
- * Turndown escapes a text node, because a table cannot be nested inside a
- * Markdown pipe row at all and the recursion would not terminate usefully.
+ * `<code>` in a settings table is half the reason the row is worth reading.
+ * A cell holding a nested table is converted too, with the inner table
+ * written as the Markdown of its own cells in order rather than as pipes,
+ * because a table cannot be nested inside a Markdown pipe row at all.
+ *
+ * Until 2026-12-16 such a cell fell back to its *text*, which is how an image
+ * inside a nested table was dropped without even the `(image)` placeholder: an
+ * `<img>` has no text, so `textContent` had nothing of it. A `<code>` in one
+ * lost its markup the same way. The inner table still contributes no pipes —
+ * it is one line of its cells' Markdown — so a nested table degrades as it
+ * did, only without taking its contents with it.
  */
 function cellMarkdown(cell: { innerHTML: string; textContent: string | null }): string {
-  const nested = /<table[\s>]/i.test(cell.innerHTML);
-  const markdown = nested ? turndown.escape(cell.textContent ?? '') : turndown.turndown(cell.innerHTML);
+  cellDepth++;
+  let markdown: string;
+  try {
+    markdown = turndown.turndown(cell.innerHTML);
+  } finally {
+    cellDepth--;
+  }
   return markdown
     // A pipe row is one line by definition, so paragraphs and list items in a
     // cell collapse to sentences rather than breaking the table apart.
@@ -210,12 +273,21 @@ function escapeCellPipe(token: string): string {
  */
 turndown.addRule('tables', {
   filter: 'table',
-  replacement: (_content, node): string => {
+  replacement: (content, node): string => {
     interface Row {
       children: ArrayLike<{ innerHTML: string; textContent: string | null; tagName: string }>;
       closest: (s: string) => unknown;
     }
     const table = node as unknown as { querySelectorAll: (s: string) => ArrayLike<Row> };
+
+    // A table inside a cell of another: `content` is its rows' cells as
+    // Turndown's own block handling wrote them, each a block of its own, and
+    // the cell this lands in collapses those to one line. No pipes, so the
+    // outer row stays whole, and nothing of the inner table is lost — an
+    // image in it is named or shown like any other.
+    if (cellDepth > 0) {
+      return content;
+    }
 
     // `querySelectorAll` is a descendant query, so on a table containing
     // another it returns the inner table's rows too — and they were emitted a

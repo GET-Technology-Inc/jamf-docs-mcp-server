@@ -2,8 +2,8 @@
  * Optional data-source provider interfaces
  *
  * These interfaces allow external projects to inject custom backends
- * (e.g., Vectorize search, R2 article storage, D1 glossary database)
- * without modifying core tool handlers.
+ * (e.g., a vector search index, articles in object storage, a glossary in a
+ * database) without modifying core tool handlers.
  *
  * Each provider method returns `T | null`:
  * - Non-null: the provider handled the request; core uses this result.
@@ -44,6 +44,7 @@
  */
 
 import type { ProductId, LocaleId } from '../../constants.js';
+import type { InlineImage, InlineImageExt } from '../inline-images.js';
 import type {
   SearchParams,
   SearchResult,
@@ -56,7 +57,7 @@ import type {
 } from '../../types.js';
 
 /**
- * Custom search backend (e.g., Vectorize semantic search).
+ * Custom search backend (e.g., a semantic search index).
  *
  * A result without a `url` string is left out, and so, since 2026-09-28, is
  * one whose url is blank or not an absolute https URL, which markdown lists as
@@ -128,7 +129,7 @@ export interface SearchProvider {
 }
 
 /**
- * Custom article provider (e.g., R2 local storage).
+ * Custom article provider (e.g., articles kept in object storage).
  * Return null to fall through to the default Fluid Topics API fetch.
  *
  * An article without a `title`, `content` or `url` string, or without a
@@ -227,7 +228,7 @@ export interface ArticleProviderOptions extends FetchArticleOptions {
 }
 
 /**
- * Custom glossary provider (e.g., D1 database).
+ * Custom glossary provider (e.g., a database).
  * Return null to fall through to the default Fluid Topics API glossary.
  *
  * An entry without a `term`, `definition` and `url` string is left out, and
@@ -246,7 +247,7 @@ export interface GlossaryProvider {
 }
 
 /**
- * Custom table-of-contents provider (e.g., D1/R2 stored TOC).
+ * Custom table-of-contents provider (e.g., a stored TOC).
  * Return null to fall through to the default TOC fetching.
  *
  * An entry without a `url` string is left out with its `children`, and so,
@@ -265,7 +266,49 @@ export interface TocProvider {
 }
 
 /**
- * Custom maps provider (e.g., KV storage on Workers).
+ * Custom store for the images an article carries inline (`inline-images.ts`).
+ *
+ * A page serves its screenshots and icons inside the body, as
+ * `data:image/png;base64,…`. Core replaces each one with a
+ * `jamf-docs://image/{sha256}.{ext}` ref and keeps the bytes, so the markdown
+ * names an image rather than carrying it and a client can read the image back
+ * as a resource. Without a provider the bytes go in `ctx.cache`, one entry per
+ * distinct image, which needs no configuration and is what a server run from
+ * the package does. A host application that keeps blobs elsewhere — object
+ * storage, a database, a CDN — implements this instead.
+ *
+ * Unlike the providers above this is not a fallback chain: when it is set it
+ * is the store, and `ctx.cache` holds no images. There is no `null` answer to
+ * fall through on, because nothing else holds the bytes.
+ *
+ * - `put` is called while an article is being parsed, once per distinct image,
+ *   before the article is returned. A ref is written into the markdown only
+ *   for an image `put` accepted, so an image whose `put` throws or rejects
+ *   keeps the `(image)` placeholder and is not referenced: a ref a read
+ *   cannot answer shows a reader nothing and says nothing. Each failure is
+ *   logged as a warning and no reply fails.
+ * - `get` is called from `resources/read`. An answer whose `base64` is not a
+ *   string, does not decode, is over the 4 MiB ceiling, or does
+ *   not hash to the `sha` asked for is read as none: these entries are
+ *   addressed by the digest of their own bytes, so the check is exact, and
+ *   the failure it rules out — one key answered with another's value — shows
+ *   as nothing but the wrong screenshot. A miss is answered as a resource
+ *   that does not exist, or recovered from the article the ref came from
+ *   when the read names it.
+ *
+ * `put` may be called for an image the article's markdown then leaves out:
+ * core stores before the page's chrome is stripped, so an image inside a
+ * stripped element is stored and never referenced. It expires with the rest.
+ */
+export interface ImageProvider {
+  /** The image `sha`.`ext` names, or `null` when this store does not hold it. */
+  get: (sha: string, ext: InlineImageExt) => Promise<InlineImage | null>;
+  /** Store one image. Throwing or rejecting leaves it named, not shown. */
+  put: (image: InlineImage) => Promise<void>;
+}
+
+/**
+ * Custom maps provider (e.g., a key-value store).
  * When present, MapsRegistry uses this instead of the FT API fetchMaps().
  *
  * A map without an `id` string is left out, and so is a metadata entry

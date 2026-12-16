@@ -335,13 +335,13 @@ const READERS: Reader[] = [
   },
   {
     name: 'fetchStaticArticle (a concepts.jamf.com page)',
-    entry: namespaceIs('static-article-v3'),
+    entry: namespaceIs('static-article-v4'),
     page: CONCEPTS_GUIDE_URL,
     read: async ctx => await fetchStaticArticle(ctx, CONCEPTS, CONCEPTS_GUIDE_URL),
   },
   {
     name: 'fetchStaticArticle (a support.jamf.com article)',
-    entry: namespaceIs('static-article-v3'),
+    entry: namespaceIs('static-article-v4'),
     page: SUPPORT_ARTICLE,
     read: async ctx => await fetchStaticArticle(ctx, SUPPORT, SUPPORT_ARTICLE),
   },
@@ -360,7 +360,7 @@ const READERS: Reader[] = [
   {
     // With the map's TOC index, which it reads through a reader of its own.
     name: 'fetchArticleFromFt (a Fluid Topics topic)',
-    entry: namespaceIs('ft-article-v3'),
+    entry: namespaceIs('ft-article-v4'),
     page: TOPIC,
     alsoRequests: [TOPIC_BODY, MAP_TOC],
     read: async ctx => await fetchArticleFromFt(ctx.cache, MAP_ID, 'content-root', '', { http: ctx.http }),
