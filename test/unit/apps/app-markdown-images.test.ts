@@ -28,7 +28,10 @@
 import { describe, it, expect } from 'vitest';
 
 import { markdown } from '../../../app-ui/markdown.js';
+import { htmlToMarkdown } from '../../../src/core/services/content-parser.js';
+import { storeInlineImages, type ImageStore } from '../../../src/core/services/inline-images.js';
 import { bundledFunction, bundledFunctionsContaining } from '../../helpers/app-bundle.js';
+import { createMockCache } from '../../helpers/mock-context.js';
 
 const PLAIN = { copy: false, images: false };
 const WITH_IMAGES = { copy: false, images: true };
@@ -36,6 +39,10 @@ const WITH_IMAGES = { copy: false, images: true };
 /** A ref as the server writes it: the digest of the image's bytes. */
 const SHA = 'a'.repeat(64);
 const REF = `jamf-docs://image/${SHA}.png`;
+
+/** A 1x1 PNG, as the pages inline an icon, and the ref it is stored under. */
+const PNG_BASE64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+const PNG_REF = 'jamf-docs://image/497790947d4666760ce38f3c00e852c71fdb66cae849bae8e9ede352719e1581.png';
 
 /** A data url of `size` base64 characters, as the pages carry them. */
 function dataUrl(size: number): string {
@@ -100,6 +107,34 @@ describe('an image the server holds', () => {
     ]) {
       const html = markdown(`![Gear](${uri})`, WITH_IMAGES);
       expect({ uri, img: html.includes('<img') }).toEqual({ uri, img: false });
+    }
+  });
+
+  it('is an image when its alt text holds a bracket or a backslash', async () => {
+    // Driven from the HTML the server parses, because what is being asserted
+    // is that two modules agree: the parser escapes a `]` in an alt as `\\]`
+    // (Turndown escapes one anywhere), and `inline` holds every backslash
+    // escape before the image rule runs, so no `]` of an alt reaches that
+    // rule's `[^\\]]*`. Were they to come apart the ref would be shown as the
+    // markdown it is, raw, in the middle of the prose.
+    const store: ImageStore = { cache: createMockCache(), ttl: 60_000 };
+
+    const alts: [string, string][] = [
+      ['a ] b', 'a ] b'],
+      ['Step [1] done', 'Step [1] done'],
+      ['back\\slash', 'back\\slash'],
+      ['a `code` ] b', 'a `code` ] b'],
+      ['] [ \\', '] [ \\'],
+    ];
+
+    for (const [alt, shown] of alts) {
+      const html = `<p>Click <img src="data:image/png;base64,${PNG_BASE64}" alt="${alt}"> now.</p>`;
+      const content = htmlToMarkdown(await storeInlineImages(store, html));
+
+      expect({ alt, html: markdown(content, WITH_IMAGES) }).toEqual({
+        alt,
+        html: `<p>Click <img class="figure" data-image="${PNG_REF}" alt="${shown}"> now.</p>`,
+      });
     }
   });
 

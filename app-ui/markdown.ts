@@ -96,6 +96,15 @@ function holdLiterals(escaped: string, hold: (kind: 'code' | 'char', text: strin
  * The whole address, spelled out: the server writes exactly this shape, and
  * the URI is put into an attribute a read is then made from, so anything
  * looser here would be this app sending the host whatever a reply contained.
+ *
+ * The alt text is anything but a `]`, which covers every alt text the server
+ * writes because this rule runs after {@link holdLiterals}: the parser escapes
+ * a `]` in an alt as `\]`, as Turndown escapes one anywhere, and by here every
+ * backslash escape is a held placeholder — so an alt holding `]`, `[` or `\`
+ * carries none of them through this pattern. If those two ever came apart the
+ * image would be shown as the markdown it is, base64-free but raw, in the
+ * middle of the prose; test/unit/apps/app-markdown-images.test.ts drives such
+ * alt text through the real parser to keep them together.
  */
 const IMAGE_REF = /!\[([^\]]*)\]\((jamf-docs:\/\/image\/[0-9a-f]{64}\.(?:png|jpeg|gif|webp))\)/g;
 
