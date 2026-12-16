@@ -1,3 +1,9 @@
+## [6.3.0](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/compare/v6.2.1...v6.3.0) (2026-12-16)
+
+### Features
+
+* **images:** show the images an article carries inline ([#446](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/issues/446)) ([73a4689](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/commit/73a4689257788114fcb13290582da89c8155bf19))
+
 ## [6.2.1](https://github.com/GET-Technology-Inc/jamf-docs-mcp-server/compare/v6.2.0...v6.2.1) (2026-12-14)
 
 ### Bug Fixes
