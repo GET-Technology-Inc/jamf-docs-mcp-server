@@ -530,9 +530,16 @@ The reads are made as the images come into view, a few at a time, and each read
 carries the article's `mapId` and `contentId` so that an image the server has
 since dropped is fetched again rather than missing.
 
-No `_meta.ui.csp` is declared for the app, and none is needed: the policy a host
-must apply to a UI resource that declares none already allows `img-src 'self'
-data:`, which is why the bytes are set as a `data:` url and not as a `blob:` one.
+No `_meta.ui.csp` is declared for the app, and none is needed. The MCP Apps
+specification fixes the policy for a UI resource that declares none
+(`specification/2026-01-26/apps.mdx`, Resource Format → Host Behavior: "If
+`ui.csp` is omitted, Host MUST use: … `img-src 'self' data:`; …"), and `data:`
+is in that policy where `blob:` is not — so the bytes are set as a `data:` url,
+the one form of them a host is required to render.
+
+An image read once is kept by its ref for as long as the panel is open, so a
+repaint — a theme change, a resize, going fullscreen, a Back — shows it again
+without reading it again.
 
 ### Developing the viewer
 
