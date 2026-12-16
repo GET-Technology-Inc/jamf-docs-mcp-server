@@ -11,6 +11,7 @@ import type {
   ArticleProvider,
   GlossaryProvider,
   TocProvider,
+  ImageProvider,
 } from '../services/interfaces/index.js';
 import type { ServerConfig } from '../config.js';
 import type { HttpClient } from '../http-client.js';
@@ -37,4 +38,12 @@ export interface ServerContext {
   articleProvider?: ArticleProvider;
   glossaryProvider?: GlossaryProvider;
   tocProvider?: TocProvider;
+  /**
+   * Where the images an article carries inline are kept. Unlike the
+   * providers above this one is not asked first and fallen back on: when it
+   * is set it is the store, and `ctx.cache` holds no images. Without it the
+   * images go in `ctx.cache`, which is what a server run from the package
+   * does and needs no configuration.
+   */
+  imageProvider?: ImageProvider;
 }

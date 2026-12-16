@@ -27,6 +27,7 @@ import {
 } from './topic-resolver.js';
 import { fetchTopicContent, fetchTopicMetadata } from './ft-client.js';
 import { parseArticle, type ParsedArticleContent } from './content-parser.js';
+import { imageStoreFor, storeInlineImages, type ImageStore } from './inline-images.js';
 import { staticSourceForUrl } from '../constants/sources.js';
 import { buildArticleView, withNote } from './article-view.js';
 import { fetchStaticArticle } from './static-article-service.js';
@@ -110,6 +111,16 @@ export interface FetchArticleFromFtOptions extends FetchArticleOptions {
   /** Used to report a TOC index that would not load; links degrade either way. */
   logger?: Logger | undefined;
   /**
+   * Where to keep the images this article carries inline, so its markdown can
+   * name them rather than carry their base64 (`inline-images.ts`).
+   *
+   * Optional, defaulting to no store, because `fetchArticleFromFt` is a
+   * published deep import: a call without one parses exactly as it did in
+   * 6.2.1, every inline image written as `(image)`. `resolveAndFetchArticle`
+   * always passes one, built from the context.
+   */
+  images?: ImageStore | undefined;
+  /**
    * Whether `articleUrl` is the address this topic was resolved from.
    *
    * True when the url alone chose `mapId`/`contentId`, so it names this very
@@ -155,7 +166,7 @@ export async function fetchArticleFromFt(
 ): Promise<FetchArticleResult> {
   const maxTokens = options.maxTokens ?? TOKEN_CONFIG.DEFAULT_MAX_TOKENS;
 
-  const key = cacheKey('ft-article-v3', { mapId, contentId, articleUrl });
+  const key = cacheKey('ft-article-v4', { mapId, contentId, articleUrl });
   const tocTtl = options.tocCacheTtl ?? options.cacheTtl;
 
   // The topic's own map index, loaded once on an article-cache miss and handed
@@ -240,7 +251,16 @@ export async function fetchArticleFromFt(
       logger: options.logger,
       loaded: [own, ...otherMaps],
     });
-    const parsed = parseArticle(html, displayUrl, {
+    // Before the parse, so the markdown names each inline image by the ref
+    // that reads it back instead of carrying its base64. Nothing is fetched
+    // and no parser runs for a body with no `data:` image, which is 92% of
+    // them. Awaited rather than left to the background: a ref this parse
+    // writes has to be one a read can answer the moment the article is
+    // returned, and an image the store refuses is named, not referenced.
+    const bodyHtml = options.images !== undefined
+      ? await storeInlineImages(options.images, html)
+      : html;
+    const parsed = parseArticle(bodyHtml, displayUrl, {
       includeRelated: true,
       resolveInternalLink,
     });
@@ -467,6 +487,7 @@ export async function resolveAndFetchArticle(
       cacheTtl: ctx.config.cacheTtl.article,
       tocCacheTtl: ctx.config.cacheTtl.toc,
       logger: ctx.logger.createLogger('article-service'),
+      images: imageStoreFor(ctx),
       articleUrlNamesTopic,
       noteFor,
     }

@@ -399,7 +399,7 @@ describe('jamf_docs_get_article: `language` on a support.jamf.com url', () => {
     }
 
     expect(requests).toEqual([RENEW_EN]);
-    expect(vi.mocked(ctx.cache.set).mock.calls.map(([key]) => key).filter(key => key.startsWith('static-article-v3:')))
+    expect(vi.mocked(ctx.cache.set).mock.calls.map(([key]) => key).filter(key => key.startsWith('static-article-v4:')))
       .toEqual([staticArticleKey(SUPPORT, RENEW_EN)]);
   });
 

@@ -118,7 +118,15 @@ export interface CacheKeySpaces {
   // by `mapId`+`contentId` passes `''` for it, so without this part the first
   // such call would cache an article whose `url` is empty and serve it to
   // every later caller that asked by URL.
-  'ft-article-v3': { mapId: string; contentId: string; articleUrl: string };
+  //
+  // v4 (2026-12-16): the cached markdown names each image the page carries
+  // inline by a `jamf-docs://image/{sha256}.{ext}` ref, where a v3 entry
+  // holds the `(image)` placeholder 6.2.1 wrote. Both are valid markdown and
+  // nothing fails on a v3 entry — it shows a reader no images for as long as
+  // CACHE_TTL_ARTICLE keeps it, 24 hours by default, with nothing saying why,
+  // which is the silent stale answer these moves exist to prevent. The
+  // namespace moves and v3 entries expire on their TTL.
+  'ft-article-v4': { mapId: string; contentId: string; articleUrl: string };
   // `product` is a ProductId **or** a bundle family stem: `get_toc` addresses
   // both axes and they land in the same cache. The two id spaces overlap on
   // exactly one value — `jamf-app-catalog` is both a product id and its own
@@ -164,7 +172,7 @@ export interface CacheKeySpaces {
    * An article from a non-Fluid-Topics source, keyed on the URL it was
    * fetched from.
    *
-   * Not folded into `ft-article-v3`: that space is `{mapId, contentId,
+   * Not folded into `ft-article-v4`: that space is `{mapId, contentId,
    * articleUrl}`, and a static page has neither of the first two. `source`
    * rides along so two sources cannot collide on a path, even though the URL
    * alone already carries the hostname — it keeps the namespace readable on
@@ -186,8 +194,13 @@ export interface CacheKeySpaces {
    * for a collection page it reads (static-article-cache.ts). The `url` has
    * no fragment since the same day: one with a fragment was an entry of its
    * own, which is not read again, and one without holds what it held.
+   *
+   * v4 (2026-12-16): the cached markdown names an image the page carries
+   * inline by a `jamf-docs://image/{sha256}.{ext}` ref, as `ft-article-v4`
+   * does; v3 entries hold the `(image)` placeholder. One move for both, so
+   * that the two article caches cannot answer for one upgrade two ways.
    */
-  'static-article-v3': { source: string; url: string };
+  'static-article-v4': { source: string; url: string };
   /** A static source's sitemap, whole. One per source, so no per-locale part. */
   'static-sitemap': { source: string };
   /**
@@ -259,6 +272,18 @@ export interface CacheKeySpaces {
   'metadata-products-v2': null;
   'metadata-topics': null;
   'metadata-product-availability-v2': null;
+  /**
+   * One image a page carries inline, addressed by the SHA-256 of its own
+   * bytes (`inline-images.ts`). The default store, used when no
+   * `ImageProvider` is configured.
+   *
+   * The digest is the whole identity, so this needs no version: an entry can
+   * never be stale, and two builds that disagree about everything else still
+   * agree which bytes hash to a given digest. `ext` rides along because it is
+   * part of the ref the markdown carries and of the address a read asks for,
+   * so a key cannot name one media type while the entry it keys is another's.
+   */
+  'inline-image': { sha: string; ext: string };
 }
 
 /* eslint-enable @typescript-eslint/naming-convention */
@@ -304,13 +329,13 @@ const CACHE_NAMESPACE_REGISTRY: {
   readonly [N in CacheNamespace]: IsKeyMaterial<CacheKeySpaces[N]>;
 } = {
   'ft-search-v4': true,
-  'ft-article-v3': true,
+  'ft-article-v4': true,
   'ft-toc-v2': true,
   'ft-tocindex-v3': true,
   'ft-topic-index-v3': true,
   'glossary-toc': true,
   'glossary-content': true,
-  'static-article-v3': true,
+  'static-article-v4': true,
   'static-sitemap': true,
   'static-search-index-v5': true,
   'static-section-titles': true,
@@ -321,6 +346,7 @@ const CACHE_NAMESPACE_REGISTRY: {
   'metadata-products-v2': true,
   'metadata-topics': true,
   'metadata-product-availability-v2': true,
+  'inline-image': true,
 };
 
 /** Every namespace, at runtime. The only enumerable list of this server's caches. */

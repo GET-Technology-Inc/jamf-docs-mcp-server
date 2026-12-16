@@ -113,7 +113,7 @@ function textOf(result: CallResult): string {
 /** Each static-article entry written, by key, with what it holds and for how long. */
 function staticEntries(): [string, unknown, number | undefined][] {
   return vi.mocked(ctx.cache.set).mock.calls
-    .filter(([key]) => key.startsWith('static-article-v3:'))
+    .filter(([key]) => key.startsWith('static-article-v4:'))
     .map(([key, value, ttl]) => [key, value, ttl]);
 }
 

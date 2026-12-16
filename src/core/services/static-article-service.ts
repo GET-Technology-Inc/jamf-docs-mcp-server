@@ -10,6 +10,7 @@
  */
 
 import { parseArticle } from './content-parser.js';
+import { imageStoreFor, storeInlineImages } from './inline-images.js';
 import { buildArticleView, type ArticleViewOptions } from './article-view.js';
 import { extractSections } from './tokenizer.js';
 import type { CacheKey } from './cache-key.js';
@@ -528,7 +529,12 @@ async function readStaticArticle(
   }
 
   const documentTitle = extractDocumentTitle(html);
-  const parsed = parseArticle(html, url, {
+  // Before the parse, as on the Fluid Topics path: an image the page carries
+  // inline is kept and named by the ref that reads it back. Nothing runs for
+  // a page with no `data:` image, which is every page of these two sources
+  // measured so far.
+  const bodyHtml = await storeInlineImages(imageStoreFor(ctx), html);
+  const parsed = parseArticle(bodyHtml, url, {
     // The source's own markup rules. Parsing a static page with Fluid
     // Topics' selectors finds no content wrapper and falls through to
     // <body>, which is the whole site chrome.

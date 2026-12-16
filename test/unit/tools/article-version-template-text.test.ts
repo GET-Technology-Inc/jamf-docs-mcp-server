@@ -217,7 +217,7 @@ describe('jamf_docs_get_article shows only a version number as a version', () =>
   it('an article cached with the text by an earlier build reads the same, from the cache', async () => {
     // As a build before 2026-09-28 wrote it: the metadata's `version` as it came.
     const ctx = upstream({ maps: MAPS, topicVersion: TEMPLATE });
-    await ctx.cache.set(cacheKey('ft-article-v3', { ...ARTICLE, articleUrl: '' }), {
+    await ctx.cache.set(cacheKey('ft-article-v4', { ...ARTICLE, articleUrl: '' }), {
       title: 'Additional Information',
       parsed: { title: 'Additional Information', content: 'Body.', breadcrumb: [], relatedArticles: [] },
       displayUrl: '',
@@ -243,7 +243,7 @@ describe('jamf_docs_get_article shows only a version number as a version', () =>
     const ctx = upstream({ maps: MAPS, topicVersion });
 
     await call(ctx, 'jamf_docs_get_article', ARTICLE);
-    const entry = await ctx.cache.get<{ version: unknown }>(cacheKey('ft-article-v3', { ...ARTICLE, articleUrl: '' }));
+    const entry = await ctx.cache.get<{ version: unknown }>(cacheKey('ft-article-v4', { ...ARTICLE, articleUrl: '' }));
 
     expect(entry?.version).toBe(cached);
   });

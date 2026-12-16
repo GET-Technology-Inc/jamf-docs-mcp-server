@@ -59,7 +59,7 @@ export function isStaticRedirect(page: CachedStaticPage): page is CachedStaticRe
 
 /** The key the page at `url`, in the source's spelling, is kept under. */
 export function staticArticleKey(source: StaticDocSource, url: string): CacheKey {
-  return cacheKey('static-article-v3', { source: source.id, url });
+  return cacheKey('static-article-v4', { source: source.id, url });
 }
 
 /**

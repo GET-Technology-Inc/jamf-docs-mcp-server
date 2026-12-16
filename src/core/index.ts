@@ -38,7 +38,20 @@ export type {
   GlossaryProvider,
   TocProvider,
   MapsProvider,
+  ImageProvider,
 } from './services/interfaces/index.js';
+
+// The images an article carries inline, which an `ImageProvider` keeps and
+// the `jamf-docs://image/{sha}.{ext}` resource serves. A server that sets no
+// provider keeps them in its cache and needs none of this.
+export type { InlineImage, InlineImageExt } from './services/inline-images.js';
+export {
+  MAX_INLINE_IMAGE_BYTES,
+  IMAGE_URI_PREFIX,
+  inlineImageMimeType,
+  inlineImageUri,
+  parseInlineImageUri,
+} from './services/inline-images.js';
 
 // ============================================================================
 // Configuration

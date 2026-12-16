@@ -44,6 +44,7 @@
  */
 
 import type { ProductId, LocaleId } from '../../constants.js';
+import type { InlineImage, InlineImageExt } from '../inline-images.js';
 import type {
   SearchParams,
   SearchResult,
@@ -262,6 +263,48 @@ export interface TocProvider {
     version: string,
     options?: FetchTocOptions,
   ) => Promise<FetchTocResult | null>;
+}
+
+/**
+ * Custom store for the images an article carries inline (`inline-images.ts`).
+ *
+ * A page serves its screenshots and icons inside the body, as
+ * `data:image/png;base64,…`. Core replaces each one with a
+ * `jamf-docs://image/{sha256}.{ext}` ref and keeps the bytes, so the markdown
+ * names an image rather than carrying it and a client can read the image back
+ * as a resource. Without a provider the bytes go in `ctx.cache`, one entry per
+ * distinct image, which needs no configuration and is what a server run from
+ * the package does. A host application that keeps blobs elsewhere — object
+ * storage, a database, a CDN — implements this instead.
+ *
+ * Unlike the providers above this is not a fallback chain: when it is set it
+ * is the store, and `ctx.cache` holds no images. There is no `null` answer to
+ * fall through on, because nothing else holds the bytes.
+ *
+ * - `put` is called while an article is being parsed, once per distinct image,
+ *   before the article is returned. A ref is written into the markdown only
+ *   for an image `put` accepted, so an image whose `put` throws or rejects
+ *   keeps the `(image)` placeholder and is not referenced: a ref a read
+ *   cannot answer shows a reader nothing and says nothing. Each failure is
+ *   logged as a warning and no reply fails.
+ * - `get` is called from `resources/read`. An answer whose `base64` is not a
+ *   string, does not decode, is over the 4 MiB ceiling, or does
+ *   not hash to the `sha` asked for is read as none: these entries are
+ *   addressed by the digest of their own bytes, so the check is exact, and
+ *   the failure it rules out — one key answered with another's value — shows
+ *   as nothing but the wrong screenshot. A miss is answered as a resource
+ *   that does not exist, or recovered from the article the ref came from
+ *   when the read names it.
+ *
+ * `put` may be called for an image the article's markdown then leaves out:
+ * core stores before the page's chrome is stripped, so an image inside a
+ * stripped element is stored and never referenced. It expires with the rest.
+ */
+export interface ImageProvider {
+  /** The image `sha`.`ext` names, or `null` when this store does not hold it. */
+  get: (sha: string, ext: InlineImageExt) => Promise<InlineImage | null>;
+  /** Store one image. Throwing or rejecting leaves it named, not shown. */
+  put: (image: InlineImage) => Promise<void>;
 }
 
 /**

@@ -19,4 +19,5 @@ export type {
   GlossaryProvider,
   TocProvider,
   MapsProvider,
+  ImageProvider,
 } from './providers.js';

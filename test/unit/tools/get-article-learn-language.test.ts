@@ -305,7 +305,7 @@ describe('jamf_docs_get_article: which language a learn.jamf.com article is serv
   it('reads the language of an article an earlier build cached, which holds no contentLocale, off its own address', async () => {
     // As a build before 2026-09-28 wrote it: no `contentLocale`.
     const ctx = upstream();
-    await ctx.cache.set(cacheKey('ft-article-v3', { mapId: PRO_MAP_JA, contentId: POLICIES_JA, articleUrl: POLICIES_URL }), {
+    await ctx.cache.set(cacheKey('ft-article-v4', { mapId: PRO_MAP_JA, contentId: POLICIES_JA, articleUrl: POLICIES_URL }), {
       title: 'ポリシー',
       parsed: { title: 'ポリシー', content: 'ポリシー本文。', breadcrumb: [], relatedArticles: [] },
       displayUrl: POLICIES_URL,
@@ -327,7 +327,7 @@ describe('jamf_docs_get_article: which language a learn.jamf.com article is serv
     const ctx = upstream(TOPICS, {
       [PRO_MAP_JA]: [{ tocId: 'ja-policies', contentId: POLICIES_JA, title: 'ポリシー', prettyUrl: '/r/ja-JP/jamf-pro-documentation-current/Policies' }],
     });
-    await ctx.cache.set(cacheKey('ft-article-v3', { mapId: PRO_MAP_JA, contentId: POLICIES_JA, articleUrl: POLICIES_URL }), {
+    await ctx.cache.set(cacheKey('ft-article-v4', { mapId: PRO_MAP_JA, contentId: POLICIES_JA, articleUrl: POLICIES_URL }), {
       title: 'ポリシー',
       parsed: { title: 'ポリシー', content: 'ポリシー本文。', breadcrumb: [], relatedArticles: [] },
       displayUrl: POLICIES_URL,

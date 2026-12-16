@@ -85,11 +85,11 @@ describe('cacheKey', () => {
   // passes '', so without articleUrl in the key that call would cache an
   // article with an empty url and serve it to everyone who asked by URL.
   it('distinguishes an article fetched by URL from the same one fetched by ids', () => {
-    const byUrl = cacheKey('ft-article-v3', {
+    const byUrl = cacheKey('ft-article-v4', {
       mapId: 'm1', contentId: 'c1',
       articleUrl: 'https://learn.jamf.com/en-US/bundle/b/page/p.html',
     });
-    const byIds = cacheKey('ft-article-v3', { mapId: 'm1', contentId: 'c1', articleUrl: '' });
+    const byIds = cacheKey('ft-article-v4', { mapId: 'm1', contentId: 'c1', articleUrl: '' });
     expect(byUrl).not.toBe(byIds);
   });
 
