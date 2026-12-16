@@ -408,7 +408,21 @@ a.txt:hover { text-decoration: underline; text-underline-offset: 2px; }
   border: 0; margin: var(--sp-5) 0;
   border-top: var(--border-width-regular) solid var(--color-border-tertiary);
 }
-.prose img { max-width: 100%; height: auto; }
+/*
+ * An image the article carries inline, fetched through the host
+ * (app-ui/images.ts). Most are toolbar icons inside a sentence — "click
+ * Expand [icon] next to an item" — so they stay inline, on the text's middle
+ * rather than its baseline, which an icon taller than the line would push its
+ * descenders below. One standing alone in its own paragraph is a screenshot,
+ * and is laid out as one. Until the bytes arrive, and if they never do, an
+ * image element with no src shows its alt text, which is what every inline
+ * image showed before they were kept at all.
+ */
+.prose img { max-width: 100%; height: auto; vertical-align: middle; }
+.prose p > img:only-child { display: block; margin-inline: auto; }
+/* An inline panel is a summary and does not scroll, so a screenshot in one is
+   bounded by its share of the card rather than by its own height. */
+:root:not([data-mode="fullscreen"]) .prose img { max-height: 40vh; object-fit: contain; object-position: left; }
 .prose blockquote {
   margin: var(--sp-3) 0; padding-inline-start: var(--sp-3);
   border-inline-start: 2px solid var(--color-border-tertiary);

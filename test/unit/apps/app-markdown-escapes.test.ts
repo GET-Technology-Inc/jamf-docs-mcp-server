@@ -68,7 +68,7 @@ const TITLES = [
 const LINK = 'https://support.jamf.com/en/articles/11034132-troubleshooting';
 
 /** Rendered with no Copy button, which these tests do not look at. */
-const PLAIN = { copy: false };
+const PLAIN = { copy: false, images: false };
 
 /**
  * A table row whose cells hold what Turndown escapes in a paragraph's text,

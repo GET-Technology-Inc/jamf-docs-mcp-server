@@ -34,8 +34,8 @@ function buttons(html: string): number {
 /** That `render` gives a code block a Copy button with the grant, in a quotation too, and none without it. */
 function expectGated(render: typeof markdown): void {
   for (const source of [FENCE, QUOTED]) {
-    expect({ source, buttons: buttons(render(source, { copy: true })) }).toEqual({ source, buttons: 1 });
-    expect({ source, buttons: buttons(render(source, { copy: false })) }).toEqual({ source, buttons: 0 });
+    expect({ source, buttons: buttons(render(source, { copy: true, images: false })) }).toEqual({ source, buttons: 1 });
+    expect({ source, buttons: buttons(render(source, { copy: false, images: false })) }).toEqual({ source, buttons: 0 });
   }
 }
 
@@ -88,14 +88,18 @@ describe('the built bundle', () => {
     expect(quote).toBeDefined();
     expect(inQuote?.arguments.at(1)?.getText()).toBe(quote?.parameters.at(2)?.name.getText());
 
-    // app.ts: `markdown(prose.text, { copy: env.canCopy })` in
-    // `renderArticle`, and `markdown(only.definition, { copy: env.canCopy })`
-    // in the glossary's single-definition layout.
+    // app.ts: `markdown(prose.text, { copy: env.canCopy, images:
+    // env.canReadResources })` in `renderArticle`, and the same options on
+    // `markdown(only.definition, …)` in the glossary's single-definition
+    // layout. `images` is the other host gate, checked by
+    // app-markdown-images.test.ts; it is named here so that a call losing one
+    // option cannot pass by keeping the other.
     const rendered = calls.filter(call => !joins(call));
     expect(rendered.map(call => call.arguments.at(0)?.getText().replace(/^[\w$]+/, '')).sort())
       .toEqual(['.definition', '.text']);
     for (const call of rendered) {
-      expect(call.arguments.at(1)?.getText()).toBe(`{copy:${grant ?? ''}.canCopy}`);
+      expect(call.arguments.at(1)?.getText())
+        .toBe(`{copy:${grant ?? ''}.canCopy,images:${grant ?? ''}.canReadResources}`);
     }
   });
 });

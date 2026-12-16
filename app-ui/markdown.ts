@@ -91,6 +91,15 @@ function holdLiterals(escaped: string, hold: (kind: 'code' | 'char', text: strin
 }
 
 /**
+ * An image the server holds, as `![alt](jamf-docs://image/{sha256}.{ext})`.
+ *
+ * The whole address, spelled out: the server writes exactly this shape, and
+ * the URI is put into an attribute a read is then made from, so anything
+ * looser here would be this app sending the host whatever a reply contained.
+ */
+const IMAGE_REF = /!\[([^\]]*)\]\((jamf-docs:\/\/image\/[0-9a-f]{64}\.(?:png|jpeg|gif|webp))\)/g;
+
+/**
  * Inline markdown: code spans, backslash escapes, images, links, bold,
  * italics. Operates on escaped text.
  *
@@ -99,8 +108,15 @@ function holdLiterals(escaped: string, hold: (kind: 'code' | 'char', text: strin
  * `\*` is an asterisk and not the start of an italic, `\[` starts no link,
  * and a span's `**` is two asterisks. Until 2026-09-28 the rules ran over
  * each other's output, so a code span's `**x**` was also bold.
+ *
+ * `images` is whether the host will proxy a `resources/read` for this app
+ * (`hostCapabilities.serverResources`). Only then is an image the server
+ * holds rendered as one, because only then can its bytes be fetched; without
+ * it — and for every caller that passes nothing, which is every notice and
+ * every search snippet — it is the alt text, exactly as an inline image has
+ * been shown since 6.2.1.
  */
-export function inline(escaped: string): string {
+export function inline(escaped: string, images = false): string {
   const held: string[] = [];
   const text = holdLiterals(escaped.replace(/\0/g, '\uFFFD'), (kind, content) => {
     held.push(kind === 'code' ? `<code>${content}</code>` : content);
@@ -108,6 +124,17 @@ export function inline(escaped: string): string {
   });
   return (
     text
+      // An image the server holds, which `showImages` in images.ts then reads
+      // through the host and sets as the element's `src`. Rendered with no
+      // `src` at all rather than with a placeholder image: an `<img>` with
+      // none shows its alt text, which is both the loading state and, if the
+      // read fails, the final one — the same thing every inline image showed
+      // before this. Ahead of the two rules below for the same reason the
+      // first of those is ahead of the link rule.
+      .replace(IMAGE_REF, (_m, alt: string, uri: string) =>
+        images
+          ? `<img class="figure" data-image="${uri}" alt="${alt}">`
+          : (alt === '' ? 'image' : alt))
       // Images first, and as links rather than as `<img>`: the host's sandbox
       // CSP blocks external image loads, so an `<img>` is a guaranteed broken
       // icon. Ahead of the link rule because `![a](b)` contains `[a](b)`, and
@@ -194,6 +221,16 @@ function startsBlock(line: string): boolean {
 /** How the markdown is shown. */
 export interface MarkdownOptions {
   /**
+   * Whether an image the server holds is shown as an image rather than as its
+   * alt text: only when the host will proxy a `resources/read`
+   * (`hostCapabilities.serverResources`), which is how its bytes are
+   * fetched. See {@link inline}.
+   *
+   * Required, for the reason `copy` is: a call that left it out would show no
+   * images and say nothing.
+   */
+  images: boolean;
+  /**
    * Whether a code block gets a Copy button: only when the host granted
    * `clipboardWrite`. The resource asks for it in `_meta.ui.permissions`,
    * but a host may decline, and `navigator.clipboard.writeText` in a
@@ -244,14 +281,14 @@ function readFence(lines: string[], start: number, options: MarkdownOptions): Bl
  * *smaller than body text* — a heading that renders smaller than the paragraph
  * beneath it inverts the hierarchy in the middle of an article.
  */
-function readHeading(lines: string[], start: number): Block | null {
+function readHeading(lines: string[], start: number, options: MarkdownOptions): Block | null {
   const match = /^(#{1,6})\s+(.*)$/.exec(lines[start] ?? '');
   if (match === null) {
     return null;
   }
   const level = Math.min((match[1] ?? '').length + 1, 4);
   return {
-    html: `<h${String(level)}>${inline(esc(match[2] ?? ''))}</h${String(level)}>`,
+    html: `<h${String(level)}>${inline(esc(match[2] ?? ''), options.images)}</h${String(level)}>`,
     next: start + 1,
   };
 }
@@ -270,7 +307,7 @@ function readRule(lines: string[], start: number): Block | null {
  * docstring claiming "tables collapsed to rows" — so a Jamf settings reference
  * rendered as a run of literal pipe characters.
  */
-function readTable(lines: string[], start: number): Block | null {
+function readTable(lines: string[], start: number, options: MarkdownOptions): Block | null {
   const header = (lines[start] ?? '').trim();
   if (!header.includes('|') || !isTableDivider(lines[start + 1])) {
     return null;
@@ -286,10 +323,10 @@ function readTable(lines: string[], start: number): Block | null {
     index++;
   }
   const head = tableCells(header)
-    .map((cell) => `<th>${inline(esc(cell))}</th>`)
+    .map((cell) => `<th>${inline(esc(cell), options.images)}</th>`)
     .join('');
   const rows = body
-    .map((cells) => `<tr>${cells.map((c) => `<td>${inline(esc(c))}</td>`).join('')}</tr>`)
+    .map((cells) => `<tr>${cells.map((c) => `<td>${inline(esc(c), options.images)}</td>`).join('')}</tr>`)
     .join('');
   return {
     html:
@@ -321,7 +358,7 @@ function readQuote(lines: string[], start: number, options: MarkdownOptions): Bl
  * nothing in it, and left the sentence it was meant to contain outside as an
  * unrelated paragraph.
  */
-function readCallout(lines: string[], start: number): Block | null {
+function readCallout(lines: string[], start: number, options: MarkdownOptions): Block | null {
   const first = (lines[start] ?? '').trim();
   const match = CALLOUT_KINDS.find(([pattern]) => pattern.test(first));
   if (match === undefined) {
@@ -354,7 +391,7 @@ function readCallout(lines: string[], start: number): Block | null {
   return {
     html:
       `<div class="callout" data-kind="${kind}"><span class="callout-label">${label}</span>`
-      + `<p>${inline(esc(text))}</p></div>`,
+      + `<p>${inline(esc(text), options.images)}</p></div>`,
     next: index,
   };
 }
@@ -413,7 +450,7 @@ export function markdown(source: string, options: MarkdownOptions): string {
         out.push(`<${tag}>`);
         lists.push({ tag, indent });
       }
-      out.push(`<li>${inline(esc(item[2] ?? ''))}</li>`);
+      out.push(`<li>${inline(esc(item[2] ?? ''), options.images)}</li>`);
       index++;
       continue;
     }
@@ -430,7 +467,7 @@ export function markdown(source: string, options: MarkdownOptions): string {
     }
 
     closeLists();
-    out.push(`<p>${inline(esc(line.trim()))}</p>`);
+    out.push(`<p>${inline(esc(line.trim()), options.images)}</p>`);
     index++;
   }
 

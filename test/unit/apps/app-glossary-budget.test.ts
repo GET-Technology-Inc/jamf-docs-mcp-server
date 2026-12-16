@@ -131,9 +131,10 @@ describe('the built bundle', () => {
   // Asserted on the compiled template, as the other bundle checks are: the
   // renderer is not importable. esbuild renames identifiers but keeps template
   // literals, so the layouts are recognisable by their markup.
-  // `markdown(only.definition, { copy: env.canCopy })`: the options argument
-  // since 2026-09-28, when the renderer moved to app-ui/markdown.ts.
-  const single = /<div class="prose">\$\{[\w$]+\([\w$]+\.definition,\{copy:[\w$]+\.canCopy\}\)\}<\/div>\s*\$\{([\w$]+)\}`;/
+  // `markdown(only.definition, { copy: env.canCopy, images: env.canReadResources })`:
+  // the options argument since 2026-09-28, when the renderer moved to
+  // app-ui/markdown.ts, and `images` since 2026-12-16 (app-markdown-images).
+  const single = /<div class="prose">\$\{[\w$]+\([\w$]+\.definition,\{copy:[\w$]+\.canCopy,images:[\w$]+\.canReadResources\}\)\}<\/div>\s*\$\{([\w$]+)\}`;/
     .exec(APP_HTML);
 
   it('ships the note, and renders it in the single-definition layout too', () => {
