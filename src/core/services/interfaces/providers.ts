@@ -2,8 +2,8 @@
  * Optional data-source provider interfaces
  *
  * These interfaces allow external projects to inject custom backends
- * (e.g., Vectorize search, R2 article storage, D1 glossary database)
- * without modifying core tool handlers.
+ * (e.g., a vector search index, articles in object storage, a glossary in a
+ * database) without modifying core tool handlers.
  *
  * Each provider method returns `T | null`:
  * - Non-null: the provider handled the request; core uses this result.
@@ -57,7 +57,7 @@ import type {
 } from '../../types.js';
 
 /**
- * Custom search backend (e.g., Vectorize semantic search).
+ * Custom search backend (e.g., a semantic search index).
  *
  * A result without a `url` string is left out, and so, since 2026-09-28, is
  * one whose url is blank or not an absolute https URL, which markdown lists as
@@ -129,7 +129,7 @@ export interface SearchProvider {
 }
 
 /**
- * Custom article provider (e.g., R2 local storage).
+ * Custom article provider (e.g., articles kept in object storage).
  * Return null to fall through to the default Fluid Topics API fetch.
  *
  * An article without a `title`, `content` or `url` string, or without a
@@ -228,7 +228,7 @@ export interface ArticleProviderOptions extends FetchArticleOptions {
 }
 
 /**
- * Custom glossary provider (e.g., D1 database).
+ * Custom glossary provider (e.g., a database).
  * Return null to fall through to the default Fluid Topics API glossary.
  *
  * An entry without a `term`, `definition` and `url` string is left out, and
@@ -247,7 +247,7 @@ export interface GlossaryProvider {
 }
 
 /**
- * Custom table-of-contents provider (e.g., D1/R2 stored TOC).
+ * Custom table-of-contents provider (e.g., a stored TOC).
  * Return null to fall through to the default TOC fetching.
  *
  * An entry without a `url` string is left out with its `children`, and so,
@@ -308,7 +308,7 @@ export interface ImageProvider {
 }
 
 /**
- * Custom maps provider (e.g., KV storage on Workers).
+ * Custom maps provider (e.g., a key-value store).
  * When present, MapsRegistry uses this instead of the FT API fetchMaps().
  *
  * A map without an `id` string is left out, and so is a metadata entry
